@@ -1072,8 +1072,11 @@ update_x-ui() {
         else
             _fail "ERROR: Failed to download x-ui, please be sure that your server can access GitHub"
         fi
+    if [[ ${panel_only_update} -eq 0 ]]; then
+        if ! tar tzf "${archive_file}" 2>/dev/null | grep -Fxq 'x-ui/bin/xray-linux-amd64'; then
+            panel_only_update=1
+        fi
     fi
-    if [[ ! -s "${archive_file}" ]]; then
         rm -f "${archive_file}" > /dev/null 2>&1
         _fail "ERROR: Downloaded x-ui release archive is empty, please be sure that your server can access GitHub"
     fi
