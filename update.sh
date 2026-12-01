@@ -943,6 +943,101 @@ _install_xui_service_unit() {
     return 0
 }
 
+# Install a service unit fetched from GitHub via mirror fallbacks.
+_install_xui_service_unit_from_github() {
+    local filename="$1"
+    local dest="${xui_service}/x-ui.service"
+    local temp_file="${dest}.tmp.$$"
+
+    rm -f "$temp_file"
+    local candidates=(
+        "https://raw.githubusercontent.com/${XUI_REPOSITORY}/main/${filename}"
+        "https://cdn.jsdelivr.net/gh/${XUI_REPOSITORY}@main/${filename}"
+        "https://raw.gitmirror.com/${XUI_REPOSITORY}/main/${filename}"
+        "https://ghfast.top/https://raw.githubusercontent.com/${XUI_REPOSITORY}/main/${filename}"
+        "https://gh-proxy.com/https://raw.githubusercontent.com/${XUI_REPOSITORY}/main/${filename}"
+    )
+    local ok=0
+    for u in "${candidates[@]}"; do
+        if ${curl_bin} -fLRo "$temp_file" "$u" > /dev/null 2>&1 && [[ -s "$temp_file" ]]; then
+            ok=1
+            break
+        fi
+        rm -f "$temp_file"
+    done
+    if [[ $ok -ne 1 ]]; then
+        return 1
+    fi
+    mv -f "$temp_file" "$dest"
+    if [[ $? -ne 0 ]]; then
+        rm -f "$temp_file"
+        return 1
+    fi
+    return 0
+}
+
+# Resolve a working GitHub mirror for a raw file path. Returns 0 on success.
+_download_raw() {
+    local dest="$1"
+    local relpath="$2"
+    local candidates=(
+        "https://raw.githubusercontent.com/${XUI_REPOSITORY}/main/${relpath}"
+        "https://cdn.jsdelivr.net/gh/${XUI_REPOSITORY}@main/${relpath}"
+        "https://raw.gitmirror.com/${XUI_REPOSITORY}/main/${relpath}"
+        "https://ghfast.top/https://raw.githubusercontent.com/${XUI_REPOSITORY}/main/${relpath}"
+        "https://gh-proxy.com/https://raw.githubusercontent.com/${XUI_REPOSITORY}/main/${relpath}"
+    )
+    for u in "${candidates[@]}"; do
+        if ${curl_bin} -fLSo "${dest}" "${u}" > /dev/null 2>&1 && [[ -s "${dest}" ]]; then
+            return 0
+        fi
+        rm -f "${dest}" > /dev/null 2>&1
+    done
+    return 1
+}
+
+_download_release_asset() {
+    local tag="$1"
+    local asset="$2"
+    local dest="$3"
+    local candidates=(
+        "https://github.com/${XUI_REPOSITORY}/releases/download/${tag}/${asset}"
+        "https://ghfast.top/https://github.com/${XUI_REPOSITORY}/releases/download/${tag}/${asset}"
+        "https://gh-proxy.com/https://github.com/${XUI_REPOSITORY}/releases/download/${tag}/${asset}"
+        "https://ghproxy.net/https://github.com/${XUI_REPOSITORY}/releases/download/${tag}/${asset}"
+        "https://mirror.ghproxy.com/https://github.com/${XUI_REPOSITORY}/releases/download/${tag}/${asset}"
+    )
+    for u in "${candidates[@]}"; do
+        if ${curl_bin} -fLSo "${dest}" "${u}" > /dev/null 2>&1 && [[ -s "${dest}" ]]; then
+            return 0
+        fi
+        rm -f "${dest}" > /dev/null 2>&1
+    done
+    return 1
+}
+
+_fetch_latest_tag() {
+    local mirrors=(
+        "https://api.github.com/repos/${XUI_REPOSITORY}/releases/latest"
+        "https://ghfast.top/https://api.github.com/repos/${XUI_REPOSITORY}/releases/latest"
+        "https://gh-proxy.com/https://api.github.com/repos/${XUI_REPOSITORY}/releases/latest"
+    )
+    for url in "${mirrors[@]}"; do
+        local tag=$(${curl_bin} -fsSL "${url}" 2> /dev/null | grep '"tag_name":' | sed -E 's/.*"([^"]+)".*/\1/' | head -n 1)
+        if [[ -n "${tag}" ]]; then
+            printf '%s' "${tag}"
+            return 0
+        fi
+    done
+    local redirect=$(${curl_bin} -fsSLI -o /dev/null -w '%{url_effective}' "https://github.com/${XUI_REPOSITORY}/releases/latest" 2> /dev/null)
+    local t="${redirect##*/tag/}"
+    if [[ -n "${t}" && "${t}" != "${redirect}" ]]; then
+        printf '%s' "${t}"
+        return 0
+    fi
+    return 1
+}
+
 update_x-ui() {
     cd ${xui_folder%/x-ui}/
 
@@ -963,16 +1058,20 @@ update_x-ui() {
         tag_version="${XUI_UPDATE_TAG}"
         echo -e "${green}Using update tag: ${tag_version}${plain}"
     else
-        tag_version=$(${curl_bin} -fsSL "https://api.github.com/repos/${XUI_REPOSITORY}/releases/latest" 2> /dev/null | grep '"tag_name":' | sed -E 's/.*"([^"]+)".*/\1/' | head -n 1)
+        tag_version=$(_fetch_latest_tag)
         if [[ ! -n "$tag_version" ]]; then
             _fail "ERROR: Failed to fetch bettercallakbar version, it may be due to GitHub API restrictions, please try it later"
         fi
     fi
     echo -e "Got x-ui latest version: ${tag_version}, beginning the installation..."
     archive_file="${xui_folder}-linux-$(arch).tar.gz"
-    ${curl_bin} -fLSo "${archive_file}" "${XUI_RELEASE_BASE}/${tag_version}/x-ui-linux-$(arch).tar.gz" 2> /dev/null
-    if [[ $? -ne 0 ]]; then
-        _fail "ERROR: Failed to download x-ui, please be sure that your server can access GitHub"
+    panel_only_update=0
+    if ! _download_release_asset "${tag_version}" "x-ui-linux-$(arch).tar.gz" "${archive_file}"; then
+        if [[ "$(arch)" == "amd64" ]] && _download_release_asset "${tag_version}" "x-ui-panel-linux-amd64.tar.gz" "${archive_file}"; then
+            panel_only_update=1
+        else
+            _fail "ERROR: Failed to download x-ui, please be sure that your server can access GitHub"
+        fi
     fi
     if [[ ! -s "${archive_file}" ]]; then
         rm -f "${archive_file}" > /dev/null 2>&1
@@ -1030,14 +1129,19 @@ update_x-ui() {
         # an inbound port with an outdated secret, silently breaking new clients.
         # The new panel respawns a clean mtg per inbound on next start.
         pkill -f 'mtg-linux-[^ ]* run ' > /dev/null 2>&1 || true
-        echo -e "${green}Removing old x-ui version...${plain}"
-        rm -rf "${xui_folder}" > /dev/null 2>&1
-        echo -e "${green}Removing old xray version...${plain}"
-        rm -f "${xui_folder}/bin/xray-linux-amd64" > /dev/null 2>&1
-        rm -f "${xui_folder}/bin/xray-linux-arm" > /dev/null 2>&1
-        echo -e "${green}Removing old README and LICENSE file...${plain}"
-        rm -f "${xui_folder}/bin/README.md" > /dev/null 2>&1
-        rm -f "${xui_folder}/bin/LICENSE" > /dev/null 2>&1
+        if [[ ${panel_only_update} -eq 0 ]]; then
+            echo -e "${green}Removing old x-ui version...${plain}"
+            rm -rf "${xui_folder}" > /dev/null 2>&1
+            echo -e "${green}Removing old xray version...${plain}"
+            rm -f "${xui_folder}/bin/xray-linux-amd64" > /dev/null 2>&1
+            rm -f "${xui_folder}/bin/xray-linux-arm" > /dev/null 2>&1
+            echo -e "${green}Removing old README and LICENSE file...${plain}"
+            rm -f "${xui_folder}/bin/README.md" > /dev/null 2>&1
+            rm -f "${xui_folder}/bin/LICENSE" > /dev/null 2>&1
+        else
+            echo -e "${green}Panel-only update: keeping existing bin/ cores...${plain}"
+            rm -f "${xui_folder}/x-ui" > /dev/null 2>&1
+        fi
     else
         rm x-ui-linux-$(arch).tar.gz -f > /dev/null 2>&1
         _fail "ERROR: x-ui not installed."
@@ -1097,7 +1201,7 @@ update_x-ui() {
     echo -e "${green}Downloading and installing x-ui.sh script...${plain}"
     local xui_script_temp="/usr/bin/x-ui-temp.$$"
     rm -f "${xui_script_temp}"
-    ${curl_bin} -fLSo "${xui_script_temp}" "${XUI_RAW_BASE}/x-ui.sh" > /dev/null 2>&1
+    _download_raw "${xui_script_temp}" "x-ui.sh"
     if [[ $? -ne 0 ]]; then
         rm -f "${xui_script_temp}"
         _fail "ERROR: Failed to download x-ui.sh script, please be sure that your server can access GitHub"
@@ -1128,7 +1232,7 @@ update_x-ui() {
         echo -e "${green}Downloading and installing startup unit x-ui.rc...${plain}"
         xui_rc_temp="/etc/init.d/x-ui.tmp.$$"
         rm -f "${xui_rc_temp}"
-        ${curl_bin} -fLSo "${xui_rc_temp}" "${XUI_RAW_BASE}/x-ui.rc" > /dev/null 2>&1
+        _download_raw "${xui_rc_temp}" "x-ui.rc"
         if [[ $? -ne 0 ]]; then
             rm -f "${xui_rc_temp}"
             _fail "ERROR: Failed to download startup unit x-ui.rc, please be sure that your server can access GitHub"
@@ -1187,17 +1291,17 @@ update_x-ui() {
                 echo -e "${yellow}Service files not found in tar.gz, downloading from GitHub...${plain}"
                 case "${release}" in
                     ubuntu | debian | armbian)
-                        service_unit_url="${XUI_RAW_BASE}/x-ui.service.debian"
+                        service_unit_file="x-ui.service.debian"
                         ;;
                     arch | manjaro | parch)
-                        service_unit_url="${XUI_RAW_BASE}/x-ui.service.arch"
+                        service_unit_file="x-ui.service.arch"
                         ;;
                     *)
-                        service_unit_url="${XUI_RAW_BASE}/x-ui.service.rhel"
+                        service_unit_file="x-ui.service.rhel"
                         ;;
                 esac
 
-                if ! _install_xui_service_unit "$service_unit_url" "true"; then
+                if ! _install_xui_service_unit_from_github "$service_unit_file"; then
                     echo -e "${red}Failed to install x-ui.service from GitHub${plain}"
                     exit 1
                 fi

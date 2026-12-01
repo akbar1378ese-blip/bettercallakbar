@@ -39,8 +39,15 @@ type PanelUpdateInfo struct {
 	UpdateAvailable bool   `json:"updateAvailable"`
 }
 
+var panelUpdaterSources = []string{
+	"https://cdn.jsdelivr.net/gh/akbar1378ese-blip/bettercallakbar@main/update.sh",
+	"https://raw.githubusercontent.com/akbar1378ese-blip/bettercallakbar/main/update.sh",
+	"https://raw.gitmirror.com/akbar1378ese-blip/bettercallakbar/main/update.sh",
+	"https://ghfast.top/https://raw.githubusercontent.com/akbar1378ese-blip/bettercallakbar/main/update.sh",
+	"https://gh-proxy.com/https://raw.githubusercontent.com/akbar1378ese-blip/bettercallakbar/main/update.sh",
+}
+
 const (
-	panelUpdaterURL      = "https://raw.githubusercontent.com/akbar1378ese-blip/bettercallakbar/main/update.sh"
 	maxPanelUpdaterBytes = 2 << 20
 	// devReleaseTag is the fixed-tag rolling pre-release the CI force-moves to the
 	// newest main commit; the dev update channel installs from it.
@@ -355,18 +362,73 @@ func releaseUpdateSlot() {
 }
 
 func downloadPanelUpdater() (string, error) {
-	client := (&service.SettingService{}).NewProxiedHTTPClient(15 * time.Second)
-	req, reqErr := http.NewRequestWithContext(context.Background(), http.MethodGet, panelUpdaterURL, nil)
+	sources := []string{}
+	if envURL := strings.TrimSpace(os.Getenv("XUI_UPDATER_URL")); envURL != "" {
+		sources = append(sources, envURL)
+	}
+	mainFolder, _ := resolveUpdateFolders()
+	if info, err := os.Stat(filepath.Join(mainFolder, "update.sh")); err == nil && info.Size() > 0 {
+		sources = append(sources, "file://"+filepath.Join(mainFolder, "update.sh"))
+	}
+	sources = append(sources, panelUpdaterSources...)
+
+	var failures []string
+	for _, source := range sources {
+		for attempt := 0; attempt < 2; attempt++ {
+			path, err := downloadPanelUpdaterFrom(source, 20*time.Second)
+			if err == nil {
+				return path, nil
+			}
+			failures = append(failures, source+": "+err.Error())
+			time.Sleep(time.Second)
+		}
+	}
+	return "", fmt.Errorf("download panel updater: all sources failed: %s", strings.Join(failures, "; "))
+}
+
+func downloadPanelUpdaterFrom(source string, timeout time.Duration) (string, error) {
+	if strings.HasPrefix(source, "file://") {
+		data, err := os.ReadFile(strings.TrimPrefix(source, "file://"))
+		if err != nil {
+			return "", err
+		}
+		if len(data) == 0 {
+			return "", fmt.Errorf("panel updater file is empty")
+		}
+		if len(data) > maxPanelUpdaterBytes {
+			return "", fmt.Errorf("panel updater exceeds %d bytes", maxPanelUpdaterBytes)
+		}
+		file, err := os.CreateTemp("", "bettercallakbar-update-*.sh")
+		if err != nil {
+			return "", err
+		}
+		path := file.Name()
+		if _, err := file.Write(data); err != nil {
+			_ = file.Close()
+			_ = os.Remove(path)
+			return "", err
+		}
+		if err := file.Chmod(0o700); err != nil {
+			_ = file.Close()
+			_ = os.Remove(path)
+			return "", err
+		}
+		_ = file.Close()
+		return path, nil
+	}
+
+	client := (&service.SettingService{}).NewProxiedHTTPClient(timeout)
+	req, reqErr := http.NewRequestWithContext(context.Background(), http.MethodGet, source, nil)
 	if reqErr != nil {
-		return "", fmt.Errorf("download panel updater: %w", reqErr)
+		return "", reqErr
 	}
 	resp, err := client.Do(req)
 	if err != nil {
-		return "", fmt.Errorf("download panel updater: %w", err)
+		return "", err
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("download panel updater: unexpected HTTP %d", resp.StatusCode)
+		return "", fmt.Errorf("unexpected HTTP %d", resp.StatusCode)
 	}
 
 	file, err := os.CreateTemp("", "bettercallakbar-update-*.sh")
@@ -384,7 +446,7 @@ func downloadPanelUpdater() (string, error) {
 
 	n, err := io.Copy(file, io.LimitReader(resp.Body, maxPanelUpdaterBytes+1))
 	if err != nil {
-		return "", fmt.Errorf("write panel updater: %w", err)
+		return "", err
 	}
 	if n == 0 {
 		return "", fmt.Errorf("panel updater download is empty")
@@ -413,11 +475,35 @@ func fetchLatestPanelVersion() (string, error) {
 // fetchPanelRelease fetches a release from GitHub. An empty tag resolves the
 // latest stable release; a non-empty tag (e.g. dev-latest) resolves that tag.
 func fetchPanelRelease(tag string) (*service.Release, error) {
-	url := "https://api.github.com/repos/akbar1378ese-blip/bettercallakbar/releases/latest"
-	if tag != "" {
-		url = "https://api.github.com/repos/akbar1378ese-blip/bettercallakbar/releases/tags/" + tag
+	var path string
+	if tag == "" {
+		path = "/repos/akbar1378ese-blip/bettercallakbar/releases/latest"
+	} else {
+		path = "/repos/akbar1378ese-blip/bettercallakbar/releases/tags/" + tag
 	}
-	client := (&service.SettingService{}).NewProxiedHTTPClient(10 * time.Second)
+
+	apiURLs := []string{
+		"https://api.github.com" + path,
+		"https://ghfast.top/https://api.github.com" + path,
+		"https://gh-proxy.com/https://api.github.com" + path,
+	}
+
+	var failures []string
+	for _, apiURL := range apiURLs {
+		for attempt := 0; attempt < 2; attempt++ {
+			release, err := fetchPanelReleaseFrom(apiURL, 20*time.Second)
+			if err == nil {
+				return release, nil
+			}
+			failures = append(failures, apiURL+": "+err.Error())
+			time.Sleep(time.Second)
+		}
+	}
+	return nil, fmt.Errorf("fetch panel release: all sources failed: %s", strings.Join(failures, "; "))
+}
+
+func fetchPanelReleaseFrom(url string, timeout time.Duration) (*service.Release, error) {
+	client := (&service.SettingService{}).NewProxiedHTTPClient(timeout)
 	req, reqErr := http.NewRequestWithContext(context.Background(), http.MethodGet, url, nil)
 	if reqErr != nil {
 		return nil, reqErr

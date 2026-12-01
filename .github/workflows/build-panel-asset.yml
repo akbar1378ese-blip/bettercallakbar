@@ -1,0 +1,89 @@
+name: Build Panel Release Asset
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to attach the asset to (e.g. v1.6.0)"
+        required: true
+        default: "v1.6.0"
+      ref:
+        description: "Git ref to build from"
+        required: false
+        default: "main"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Build frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+      - name: Verify embedded dist
+        run: test -f internal/web/dist/index.html
+
+      - name: Build panel binary
+        env:
+          CGO_ENABLED: "1"
+          GOOS: linux
+          GOARCH: amd64
+          GOAMD64: v1
+        run: |
+          go build -trimpath -buildvcs=false -ldflags='-s -w' -o build/x-ui github.com/mhsanaei/3x-ui/v3
+          test -s build/x-ui
+          ./build/x-ui -v
+
+      - name: Stage release payload
+        run: |
+          set -e
+          rm -rf stage/x-ui && mkdir -p stage/x-ui/bin stage/x-ui/sub_templates/ourenus
+          install -m 0755 build/x-ui stage/x-ui/x-ui
+          for f in x-ui.sh x-ui.rc x-ui.service.debian x-ui.service.arch x-ui.service.rhel LICENSE; do
+            test -f "$f"
+            install -m 0644 "$f" "stage/x-ui/$f"
+          done
+          chmod +x stage/x-ui/x-ui.sh
+          install -m 0755 packaging/scripts/y-ui.sh stage/x-ui/y-ui.sh
+          install -m 0755 packaging/migrations/y-ui-migration-center.py stage/x-ui/y-ui-migration-center.py
+          for f in index.html index.php; do
+            test -f "sub_templates/ourenus/$f"
+            install -m 0644 "sub_templates/ourenus/$f" "stage/x-ui/sub_templates/ourenus/$f"
+          done
+          test -f sub_templates/ourenus-src/LICENSE && install -m 0644 sub_templates/ourenus-src/LICENSE stage/x-ui/sub_templates/ourenus/LICENSE
+          printf '%s\n' "$(tr -d '[:space:]' < internal/config/version)" > stage/x-ui/RELEASE_VERSION
+          printf 'VERSION=%s\nARCH=linux-amd64\n' "$(tr -d '[:space:]' < internal/config/version)" > stage/x-ui/RELEASE_MANIFEST
+
+      - name: Create archive
+        run: |
+          set -e
+          cd stage
+          tar czf ../x-ui-panel-linux-amd64.tar.gz x-ui
+          cd ..
+          ls -lh x-ui-panel-linux-amd64.tar.gz
+          tar tzf x-ui-panel-linux-amd64.tar.gz | grep -Fxq 'x-ui/x-ui'
+
+      - name: Upload to release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release upload "${{ inputs.tag }}" x-ui-panel-linux-amd64.tar.gz --repo akbar1378ese-blip/bettercallakbar --clobber
