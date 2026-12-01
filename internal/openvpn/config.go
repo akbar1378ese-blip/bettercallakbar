@@ -211,7 +211,8 @@ func authCommand(usersPath string) string {
 	if err != nil || exe == "" {
 		exe = "x-ui"
 	}
-	return fmt.Sprintf("%q %q %q", exe, "openvpn-auth", usersPath)
+	cmd := exe + " openvpn-auth " + usersPath
+	return strconv.Quote(cmd)
 }
 
 func RenderClientConfig(inst Instance, pki pkiPaths, host string) string {

@@ -2,6 +2,12 @@
 
 Notable bettercallakbar changes are documented here.
 
+## 1.7.1
+
+### Fixed
+
+- OpenVPN server startup no longer fails on OpenVPN 2.6+ with `Options error: the --auth-user-pass-verify directive should have at most 2 parameters`. The generated `auth-user-pass-verify` command is now passed as a single quoted argument, so panel-managed OpenVPN inbounds actually start and accept connections.
+
 ## 1.7.0
 
 ### Fixed
