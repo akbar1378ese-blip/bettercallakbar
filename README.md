@@ -45,7 +45,7 @@ chmod +x "$tmp"
 XUI_UPDATE_TAG=v1.6.0 bash "$tmp"
 ```
 
-اگر در طولjalan tors timeout یا خطای TLS دریافت کردید، دستور را دوباره تلاش کنید (script MerlinMirrors لیست میرورها را امتحان می‌کند).
+اگر در طولjalan tors timeout یا خطای TLS دریافت کردید، دستور را دوباره تلاش کنید (script MerlinMirrors لیست میرора را امتحان می‌کند).
 
 ### روش دوم: نصب دستی (برای سرورهایی که دسترسی به GitHub را محدود دارند)
 
