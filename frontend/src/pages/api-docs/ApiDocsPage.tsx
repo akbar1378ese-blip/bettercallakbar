@@ -24,7 +24,7 @@ export default function ApiDocsPage() {
   return (
     <ConfigProvider theme={antdThemeConfig}>
       <Layout className={pageClass}>
-        
+
         <Layout className="content-shell">
           <Layout.Content className="content-area">
             <div className="docs-wrapper" role="region" aria-label={t('menu.apiDocs')}>

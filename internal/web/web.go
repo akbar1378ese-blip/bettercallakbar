@@ -20,6 +20,7 @@ import (
 	"github.com/mhsanaei/3x-ui/v3/internal/eventbus"
 	"github.com/mhsanaei/3x-ui/v3/internal/logger"
 	"github.com/mhsanaei/3x-ui/v3/internal/mtproto"
+	"github.com/mhsanaei/3x-ui/v3/internal/openvpn"
 	"github.com/mhsanaei/3x-ui/v3/internal/util/common"
 	"github.com/mhsanaei/3x-ui/v3/internal/util/sys"
 	"github.com/mhsanaei/3x-ui/v3/internal/web/controller"
@@ -289,6 +290,7 @@ const (
 	cadenceXrayTraffic    = "@every 5s"
 	cadenceClientPresence = "@every 1s"
 	cadenceMtproto        = "@every 10s"
+	cadenceOpenvpn        = "@every 10s"
 	cadenceClientIPScan   = "@every 10s"
 	cadenceNodeHeartbeat  = "@every 5s"
 	cadenceNodeTraffic    = "@every 5s"
@@ -363,6 +365,11 @@ func (s *Server) startTask(restartXray bool) {
 	mtJob := job.NewMtprotoJob()
 	_, _ = s.cron.AddJob(cadenceMtproto, mtJob)
 	go mtJob.Run()
+
+	// Reconcile OpenVPN servers and scrape their per-client traffic
+	ovJob := job.NewOpenvpnJob()
+	_, _ = s.cron.AddJob(cadenceOpenvpn, ovJob)
+	go ovJob.Run()
 
 	// Xray watches these files and applies limit changes without a restart.
 	_, _ = s.cron.AddJob("@every 2s", clientIPLimitsJob)
@@ -726,6 +733,7 @@ func (s *Server) stop(stopXray bool, stopTgBot bool) error {
 	if stopXray {
 		_ = s.xrayService.StopXray()
 		mtproto.GetManager().StopAll()
+		openvpn.GetManager().StopAll()
 	}
 	if s.cron != nil {
 		s.cron.Stop()

@@ -1912,7 +1912,8 @@
               "mixed",
               "tunnel",
               "tun",
-              "mtproto"
+              "mtproto",
+              "openvpn"
             ],
             "example": "vless",
             "type": "string"

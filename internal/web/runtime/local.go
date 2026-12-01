@@ -10,6 +10,7 @@ import (
 
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
 	"github.com/mhsanaei/3x-ui/v3/internal/mtproto"
+	"github.com/mhsanaei/3x-ui/v3/internal/openvpn"
 	"github.com/mhsanaei/3x-ui/v3/internal/xray"
 )
 
@@ -114,6 +115,13 @@ func (l *Local) AddInbound(_ context.Context, ib *model.Inbound) error {
 		}
 		return mtproto.GetManager().Ensure(inst)
 	}
+	if ib.Protocol == model.OpenVPN {
+		inst, ok := openvpn.InstanceFromInbound(ib)
+		if !ok {
+			return nil
+		}
+		return openvpn.GetManager().Ensure(inst)
+	}
 	runtimeInbound := localRuntimeInbound(ib)
 	body, err := json.MarshalIndent(runtimeInbound.GenXrayInboundConfig(), "", "  ")
 	if err != nil {
@@ -129,6 +137,10 @@ func (l *Local) DelInbound(_ context.Context, ib *model.Inbound) error {
 		mtproto.GetManager().Remove(ib.Id)
 		return nil
 	}
+	if ib.Protocol == model.OpenVPN {
+		openvpn.GetManager().Remove(ib.Id)
+		return nil
+	}
 	return l.withAPI(func(api *xray.XrayAPI) error {
 		return api.DelInbound(ib.Tag)
 	})
@@ -137,6 +149,9 @@ func (l *Local) DelInbound(_ context.Context, ib *model.Inbound) error {
 func (l *Local) UpdateInbound(ctx context.Context, oldIb, newIb *model.Inbound) error {
 	if oldIb.Protocol == model.MTProto || newIb.Protocol == model.MTProto {
 		return l.updateMtprotoInbound(ctx, oldIb, newIb)
+	}
+	if oldIb.Protocol == model.OpenVPN || newIb.Protocol == model.OpenVPN {
+		return l.updateOpenvpnInbound(ctx, oldIb, newIb)
 	}
 	_ = l.DelInbound(ctx, oldIb)
 	if !newIb.Enable {
@@ -174,8 +189,34 @@ func (l *Local) updateMtprotoInbound(ctx context.Context, oldIb, newIb *model.In
 	return mtproto.GetManager().Ensure(inst)
 }
 
+func (l *Local) updateOpenvpnInbound(ctx context.Context, oldIb, newIb *model.Inbound) error {
+	if oldIb.Protocol == model.OpenVPN && newIb.Protocol != model.OpenVPN {
+		openvpn.GetManager().Remove(oldIb.Id)
+		if !newIb.Enable {
+			return nil
+		}
+		return l.AddInbound(ctx, newIb)
+	}
+	if oldIb.Protocol != model.OpenVPN {
+		_ = l.DelInbound(ctx, oldIb)
+	}
+	if !newIb.Enable {
+		openvpn.GetManager().Remove(newIb.Id)
+		return nil
+	}
+	inst, ok := openvpn.InstanceFromInbound(newIb)
+	if !ok {
+		openvpn.GetManager().Remove(newIb.Id)
+		return nil
+	}
+	return openvpn.GetManager().Ensure(inst)
+}
+
 func (l *Local) AddUser(_ context.Context, ib *model.Inbound, userMap map[string]any) error {
 	if ib.Protocol == model.MTProto {
+		return nil
+	}
+	if ib.Protocol == model.OpenVPN {
 		return nil
 	}
 	return l.withAPI(func(api *xray.XrayAPI) error {
@@ -187,13 +228,15 @@ func (l *Local) RemoveUser(_ context.Context, ib *model.Inbound, email string) e
 	if ib.Protocol == model.MTProto {
 		return nil
 	}
+	if ib.Protocol == model.OpenVPN {
+		return nil
+	}
 	return l.withAPI(func(api *xray.XrayAPI) error {
 		return api.RemoveUser(ib.Tag, model.RuntimeClientEmailForInbound(ib, email))
 	})
 }
 
-func (l *Local) AddClient(ctx context.Context, ib *model.Inbound, client model.Client) error {
-	if !client.Enable {
+func (l *Local) AddClient(ctx context.Context, ib *model.Inbound, client model.Client) error {	if !client.Enable {
 		return nil
 	}
 	user := map[string]any{

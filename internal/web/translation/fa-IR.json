@@ -801,7 +801,21 @@
         "profileRuntimeIssueCleartextXhttp": "XHTTP بدون TLS بین HTTP/1 و HTTP/2 مبهم است. از TLS/REALITY با SNI منحصربه‌فرد استفاده کنید.",
         "profileRuntimeIssueHttpSelectorOverlap": "مقدار Host/Path این مسیر HTTP با مسیر دیگری روی همین سوکت مشترک هم‌پوشانی دارد.",
         "profileRuntimeIssueUnsupportedTransport": "این ترکیب Transport/Security روی سوکت TCP مشترک به‌صورت امن قابل‌تشخیص نیست.",
-        "profileRuntimeIssueInvalidHttpSelector": "مقدار Host/Path برای مسیریابی HTTP نامعتبر است. از Path دقیق بدون Query/Fragment و Host معتبر استفاده کنید."
+        "profileRuntimeIssueInvalidHttpSelector": "مقدار Host/Path برای مسیریابی HTTP نامعتبر است. از Path دقیق بدون Query/Fragment و Host معتبر استفاده کنید.",
+        "openvpnProtocol": "OpenVPN Protocol",
+        "openvpnProtocolHint": "UDP is faster and recommended; TCP works through stricter firewalls.",
+        "openvpnCipher": "Cipher",
+        "openvpnAuth": "Auth digest",
+        "openvpnNetwork": "Tunnel network",
+        "openvpnNetworkHint": "Private IPv4 subnet handed to clients. Each account gets a fixed address inside it.",
+        "openvpnMask": "Subnet mask",
+        "openvpnDns": "Push DNS servers",
+        "openvpnMtu": "MTU",
+        "openvpnRedirectGateway": "Route all traffic through VPN",
+        "openvpnRedirectGatewayHint": "Push redirect-gateway so clients send all traffic over the tunnel.",
+        "openvpnPushRoutes": "Push routes",
+        "openvpnPushRoutesHint": "One route per line: destination mask, e.g. 192.168.0.0 255.255.255.0.",
+        "openvpnUsername": "Username"
       },
       "info": {
         "mode": "حالت",
@@ -1055,7 +1069,8 @@
       "uploadMbps": "محدودیت سرعت آپلود (Mbps)",
       "uploadMbpsDesc": "مجموع سرعت آپلود همه اتصال‌های کلاینت. ۰ = نامحدود",
       "downloadMbps": "محدودیت سرعت دانلود (Mbps)",
-      "downloadMbpsDesc": "مجموع سرعت دانلود همه اتصال‌های کلاینت. ۰ = نامحدود"
+      "downloadMbpsDesc": "مجموع سرعت دانلود همه اتصال‌های کلاینت. ۰ = نامحدود",
+      "openvpnCredentialsHint": "OpenVPN username is the client email; the password is the credential used in the .ovpn profile."
     },
     "groups": {
       "title": "گروه‌ها",

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  Alert,
   AutoComplete,
   Button,
   Col,
@@ -39,7 +40,7 @@ const FLOW_OPTIONS = Object.values(TLS_FLOW_CONTROL);
 const VMESS_SECURITY_OPTIONS = ['auto', 'aes-128-gcm', 'chacha20-poly1305'] as const;
 
 const MULTI_CLIENT_PROTOCOLS = new Set([
-  'shadowsocks', 'vless', 'vmess', 'trojan', 'hysteria', 'wireguard', 'mtproto',
+  'shadowsocks', 'vless', 'vmess', 'trojan', 'hysteria', 'wireguard', 'mtproto', 'openvpn',
 ]);
 
 const CLIENT_FORM_MODAL_Z_INDEX = 1000;
@@ -307,6 +308,14 @@ export default function ClientFormModal({
     return ids;
   }, [inbounds]);
 
+  const openvpnIds = useMemo(() => {
+    const ids = new Set<number>();
+    for (const row of inbounds || []) {
+      if (row && row.protocol === 'openvpn') ids.add(row.id);
+    }
+    return ids;
+  }, [inbounds]);
+
   const mtprotoDomain = useMemo(() => {
     for (const id of inboundIds || []) {
       const ib = (inbounds || []).find((row) => row.id === id);
@@ -353,6 +362,11 @@ export default function ClientFormModal({
   const showMtproto = useMemo(
     () => (inboundIds || []).some((id) => mtprotoIds.has(id)),
     [inboundIds, mtprotoIds],
+  );
+
+  const showOpenvpn = useMemo(
+    () => (inboundIds || []).some((id) => openvpnIds.has(id)),
+    [inboundIds, openvpnIds],
   );
 
   function regenerateWireguardKeys() {
@@ -829,6 +843,16 @@ export default function ClientFormModal({
                           <Button aria-label={t('regenerate')} icon={<ReloadOutlined />} onClick={regeneratePassword} />
                         </Space.Compact>
                       </Form.Item>
+
+                      {showOpenvpn && (
+                        <Alert
+                          type="info"
+                          showIcon
+                          style={{ marginBottom: 16 }}
+                          title={t('pages.clients.openvpnCredentialsHint')}
+                          description={`${t('pages.inbounds.form.openvpnUsername')}: ${email || '-'}`}
+                        />
+                      )}
 
                       <Form.Item label={t('pages.clients.subId')}>
                         <Space.Compact style={{ display: 'flex' }}>

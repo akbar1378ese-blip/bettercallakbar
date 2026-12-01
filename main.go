@@ -18,6 +18,7 @@ import (
 	"github.com/mhsanaei/3x-ui/v3/internal/config"
 	"github.com/mhsanaei/3x-ui/v3/internal/database"
 	"github.com/mhsanaei/3x-ui/v3/internal/logger"
+	"github.com/mhsanaei/3x-ui/v3/internal/openvpn"
 	"github.com/mhsanaei/3x-ui/v3/internal/sub"
 	"github.com/mhsanaei/3x-ui/v3/internal/tunnelmonitor"
 	"github.com/mhsanaei/3x-ui/v3/internal/util/crypto"
@@ -591,6 +592,13 @@ func main() {
 	}
 
 	switch os.Args[1] {
+	case "openvpn-auth":
+		if len(os.Args) < 4 {
+			os.Exit(2)
+		}
+		if !openvpn.VerifyCredentials(os.Args[2], os.Args[3]) {
+			os.Exit(1)
+		}
 	case "run":
 		err := runCmd.Parse(os.Args[2:])
 		if err != nil {

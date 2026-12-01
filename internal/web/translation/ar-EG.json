@@ -695,7 +695,21 @@
         "bytesPerSecTip": "حد السرعة (بايت/ثانية) المطبّق على مرور الـ fallback بعد العتبة، عشان الفحوصات ماتقدرش تستخدم سيرفرك كنطاق ترددي مجاني للهدف. 0 = بلا حد (بيعطّل الاتجاه ده).",
         "burstBytesPerSec": "بايت في الثانية للدفقة",
         "burstBytesPerSecTip": "السماح بدفقات قصيرة فوق المعدل الثابت (حجم token-bucket). لو أقل من بايت في الثانية بيترفع ليطابقه.",
-        "generateRandomPin": "إنشاء تجزئة عشوائية"
+        "generateRandomPin": "إنشاء تجزئة عشوائية",
+        "openvpnProtocol": "OpenVPN Protocol",
+        "openvpnProtocolHint": "UDP is faster and recommended; TCP works through stricter firewalls.",
+        "openvpnCipher": "Cipher",
+        "openvpnAuth": "Auth digest",
+        "openvpnNetwork": "Tunnel network",
+        "openvpnNetworkHint": "Private IPv4 subnet handed to clients. Each account gets a fixed address inside it.",
+        "openvpnMask": "Subnet mask",
+        "openvpnDns": "Push DNS servers",
+        "openvpnMtu": "MTU",
+        "openvpnRedirectGateway": "Route all traffic through VPN",
+        "openvpnRedirectGatewayHint": "Push redirect-gateway so clients send all traffic over the tunnel.",
+        "openvpnPushRoutes": "Push routes",
+        "openvpnPushRoutesHint": "One route per line: destination mask, e.g. 192.168.0.0 255.255.255.0.",
+        "openvpnUsername": "Username"
       },
       "info": {
         "mode": "الوضع",
@@ -950,7 +964,8 @@
       "uploadMbps": "Upload Limit (Mbps)",
       "uploadMbpsDesc": "Aggregate upload speed across all connections. 0 = unlimited.",
       "downloadMbps": "Download Limit (Mbps)",
-      "downloadMbpsDesc": "Aggregate download speed across all connections. 0 = unlimited."
+      "downloadMbpsDesc": "Aggregate download speed across all connections. 0 = unlimited.",
+      "openvpnCredentialsHint": "OpenVPN username is the client email; the password is the credential used in the .ovpn profile."
     },
     "groups": {
       "title": "المجموعات",

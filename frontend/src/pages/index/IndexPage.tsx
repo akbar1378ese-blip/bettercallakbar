@@ -169,7 +169,7 @@ export default function IndexPage() {
     <ConfigProvider theme={antdThemeConfig}>
       {messageContextHolder}
       <Layout className={pageClass}>
-        
+
         <Layout className="content-shell">
           <Layout.Content className="content-area">
             <Spin

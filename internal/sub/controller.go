@@ -180,6 +180,8 @@ func (a *SUBController) initRouter(g *gin.RouterGroup) {
 	gLink.HEAD(":subid", a.subs)
 	gLink.GET(":subid/info", a.subInfo)
 	gLink.HEAD(":subid/info", a.subInfo)
+	gLink.GET(":subid/wireguard/:email", a.subWireguardConfig)
+	gLink.GET(":subid/openvpn/:email", a.subOpenvpnConfig)
 	if a.jsonEnabled {
 		gJson := g.Group(a.subJsonPath)
 		gJson.GET(":subid", a.subJsons)
@@ -286,6 +288,42 @@ func (a *SUBController) subs(c *gin.Context) {
 	}
 }
 
+func (a *SUBController) subWireguardConfig(c *gin.Context) {
+	subID := c.Param("subid")
+	email := strings.TrimSpace(c.Param("email"))
+	_, _, _, hostHeader := a.subService.ResolveRequest(c)
+	subReq := a.subService.ForRequest(hostHeader)
+	subURL, _, _ := subReq.BuildURLs(a.subPath, a.subJsonPath, a.subClashPath, subID)
+	for _, entry := range subReq.BuildWireguardConfigs(subID, subURL) {
+		if entry.Email != email || strings.TrimSpace(entry.Config) == "" {
+			continue
+		}
+		setNoCacheHeaders(c)
+		c.Header("Content-Disposition", fmt.Sprintf("attachment; filename=\"%s\"", entry.Filename))
+		c.Data(http.StatusOK, "text/plain; charset=utf-8", []byte(entry.Config))
+		return
+	}
+	c.String(http.StatusNotFound, "wireguard config not found")
+}
+
+func (a *SUBController) subOpenvpnConfig(c *gin.Context) {
+	subID := c.Param("subid")
+	email := strings.TrimSpace(c.Param("email"))
+	_, _, _, hostHeader := a.subService.ResolveRequest(c)
+	subReq := a.subService.ForRequest(hostHeader)
+	subURL, _, _ := subReq.BuildURLs(a.subPath, a.subJsonPath, a.subClashPath, subID)
+	for _, entry := range subReq.BuildOpenvpnConfigs(subID, subURL) {
+		if entry.Email != email || strings.TrimSpace(entry.Config) == "" {
+			continue
+		}
+		setNoCacheHeaders(c)
+		c.Header("Content-Disposition", fmt.Sprintf("attachment; filename=\"%s\"", entry.Filename))
+		c.Data(http.StatusOK, "application/x-openvpn-profile", []byte(entry.Config))
+		return
+	}
+	c.String(http.StatusNotFound, "openvpn config not found")
+}
+
 // subInfo returns a JSON view-model for rich subscription page templates such as Ourenus.
 func (a *SUBController) subInfo(c *gin.Context) {
 	subId := c.Param("subid")
@@ -371,6 +409,10 @@ func (a *SUBController) subInfo(c *gin.Context) {
 		"data_limit_reset_strategy": "no_reset",
 	}
 
+	infoReq := a.subService.ForRequest(hostHeader)
+	payload["wireguard"] = infoReq.BuildWireguardConfigs(subId, subURL)
+	payload["openvpn"] = infoReq.BuildOpenvpnConfigs(subId, subURL)
+
 	setNoCacheHeaders(c)
 	c.JSON(http.StatusOK, payload)
 }
@@ -435,6 +477,10 @@ func (a *SUBController) serveSubPage(c *gin.Context, basePath string, page PageD
 		"announce":      a.subAnnounce,
 	}
 
+	subReq := a.subService.ForRequest(page.Host)
+	subData["wireguard"] = subReq.BuildWireguardConfigs(page.SId, page.SubUrl)
+	subData["openvpn"] = subReq.BuildOpenvpnConfigs(page.SId, page.SubUrl)
+
 	const defaultbettercallakbarSubThemeDir = "/usr/local/x-ui/sub_templates/ourenus"
 	const sanaeiDefaultSubThemeDir = "__bettercallakbar_sanaei_default__"
 
@@ -448,9 +494,20 @@ func (a *SUBController) serveSubPage(c *gin.Context, basePath string, page PageD
 	}
 
 	if themeDir != "" {
-		if tmpl, err := a.loadSubTemplate(themeDir); err != nil {
+		tmpl, err := a.loadSubTemplate(themeDir)
+		if err != nil {
 			logger.Error("sub: custom template parse failed, using default page:", err)
-		} else if tmpl == nil {
+			tmpl = nil
+		}
+		if tmpl == nil && themeDir == defaultbettercallakbarSubThemeDir {
+			embedded, embedErr := loadEmbeddedSubTheme()
+			if embedErr != nil {
+				logger.Error("sub: embedded default theme unavailable:", embedErr)
+			} else {
+				tmpl = embedded
+			}
+		}
+		if tmpl == nil {
 			logger.Warning("sub: subThemeDir set but no usable template found, using default page:", themeDir)
 		} else {
 			var buf bytes.Buffer

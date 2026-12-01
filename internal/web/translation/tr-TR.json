@@ -695,7 +695,21 @@
         "bytesPerSecTip": "Eşik aşıldıktan sonra fallback trafiğine uygulanan hız sınırı (bayt/sn); böylece sondalar sunucunuzu hedefe ücretsiz bant genişliği olarak kullanamaz. 0 = sınır yok (bu yönü devre dışı bırakır).",
         "burstBytesPerSec": "Saniye Başına Patlama Baytı",
         "burstBytesPerSecTip": "Sabit hızın üzerindeki kısa patlamalar için pay (token-bucket boyutu). Saniye Başına Bayt değerinden düşükse ona eşitlenecek şekilde yükseltilir.",
-        "generateRandomPin": "Rastgele Hash Üret"
+        "generateRandomPin": "Rastgele Hash Üret",
+        "openvpnProtocol": "OpenVPN Protocol",
+        "openvpnProtocolHint": "UDP is faster and recommended; TCP works through stricter firewalls.",
+        "openvpnCipher": "Cipher",
+        "openvpnAuth": "Auth digest",
+        "openvpnNetwork": "Tunnel network",
+        "openvpnNetworkHint": "Private IPv4 subnet handed to clients. Each account gets a fixed address inside it.",
+        "openvpnMask": "Subnet mask",
+        "openvpnDns": "Push DNS servers",
+        "openvpnMtu": "MTU",
+        "openvpnRedirectGateway": "Route all traffic through VPN",
+        "openvpnRedirectGatewayHint": "Push redirect-gateway so clients send all traffic over the tunnel.",
+        "openvpnPushRoutes": "Push routes",
+        "openvpnPushRoutesHint": "One route per line: destination mask, e.g. 192.168.0.0 255.255.255.0.",
+        "openvpnUsername": "Username"
       },
       "info": {
         "mode": "Mod",
@@ -950,7 +964,8 @@
       "uploadMbps": "Upload Limit (Mbps)",
       "uploadMbpsDesc": "Aggregate upload speed across all connections. 0 = unlimited.",
       "downloadMbps": "Download Limit (Mbps)",
-      "downloadMbpsDesc": "Aggregate download speed across all connections. 0 = unlimited."
+      "downloadMbpsDesc": "Aggregate download speed across all connections. 0 = unlimited.",
+      "openvpnCredentialsHint": "OpenVPN username is the client email; the password is the credential used in the .ovpn profile."
     },
     "groups": {
       "title": "Gruplar",

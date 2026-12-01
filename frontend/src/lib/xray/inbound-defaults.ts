@@ -4,6 +4,7 @@ import type { HttpInboundSettings } from '@/schemas/protocols/inbound/http';
 import type { HysteriaClient, HysteriaInboundSettings } from '@/schemas/protocols/inbound/hysteria';
 import type { MixedInboundSettings } from '@/schemas/protocols/inbound/mixed';
 import type { MtprotoClient, MtprotoInboundSettings } from '@/schemas/protocols/inbound/mtproto';
+import type { OpenvpnInboundSettings } from '@/schemas/protocols/inbound/openvpn';
 import type { ShadowsocksClient, ShadowsocksInboundSettings } from '@/schemas/protocols/inbound/shadowsocks';
 import type { TrojanClient, TrojanInboundSettings } from '@/schemas/protocols/inbound/trojan';
 import type { TunInboundSettings } from '@/schemas/protocols/inbound/tun';
@@ -232,8 +233,22 @@ export function createDefaultMtprotoClient(domain: string): Partial<MtprotoClien
   };
 }
 
-export function createDefaultTunnelInboundSettings(): TunnelInboundSettings {
+export function createDefaultOpenvpnInboundSettings(): OpenvpnInboundSettings {
   return {
+    ovpnProtocol: 'udp',
+    cipher: 'AES-256-GCM',
+    auth: 'SHA256',
+    dns: '1.1.1.1,8.8.8.8',
+    network: '10.8.0.0',
+    mask: '255.255.255.0',
+    mtu: 1500,
+    redirectGateway: false,
+    pushRoutes: '',
+    clients: [],
+  };
+}
+
+export function createDefaultTunnelInboundSettings(): TunnelInboundSettings {  return {
     portMap: {},
     allowedNetwork: 'tcp,udp',
     followRedirect: false,
@@ -290,7 +305,8 @@ export type AnyInboundSettings =
   | TunInboundSettings
   | TunnelInboundSettings
   | WireguardInboundSettings
-  | MtprotoInboundSettings;
+  | MtprotoInboundSettings
+  | OpenvpnInboundSettings;
 
 export function createDefaultInboundSettings(protocol: string): AnyInboundSettings | null {
   switch (protocol) {
@@ -305,6 +321,7 @@ export function createDefaultInboundSettings(protocol: string): AnyInboundSettin
     case 'tun':         return createDefaultTunInboundSettings();
     case 'wireguard':   return createDefaultWireguardInboundSettings();
     case 'mtproto':     return createDefaultMtprotoInboundSettings();
+    case 'openvpn':     return createDefaultOpenvpnInboundSettings();
     default:            return null;
   }
 }
