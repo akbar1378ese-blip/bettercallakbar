@@ -3,6 +3,8 @@ package sub
 import (
 	"bytes"
 	"html/template"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -72,6 +74,49 @@ func TestEmbeddedSubThemeHidesVpnSectionWhenEmpty(t *testing.T) {
 	}
 	if strings.Contains(buf.String(), `id="vpnsec"`) {
 		t.Fatal("vpn section rendered with no vpn entries")
+	}
+}
+
+func TestShippedSubTemplateMatchesEmbeddedTheme(t *testing.T) {
+	shipped, err := os.ReadFile(filepath.Join("..", "..", "sub_templates", "ourenus", "index.html"))
+	if err != nil {
+		t.Fatalf("read shipped theme: %v", err)
+	}
+	embedded, err := subThemeFS.ReadFile("subtheme/ourenus.html")
+	if err != nil {
+		t.Fatalf("read embedded theme: %v", err)
+	}
+	if !bytes.Equal(shipped, embedded) {
+		t.Fatal("shipped sub theme drifted from the embedded theme; copy internal/sub/subtheme/ourenus.html over sub_templates/ourenus/index.html")
+	}
+}
+
+func TestShippedSubTemplateRendersVpnCredentials(t *testing.T) {
+	body, err := os.ReadFile(filepath.Join("..", "..", "sub_templates", "ourenus", "index.html"))
+	if err != nil {
+		t.Fatalf("read shipped theme: %v", err)
+	}
+	tmpl, err := template.New("ourenus.html").Parse(string(body))
+	if err != nil {
+		t.Fatalf("shipped theme does not parse: %v", err)
+	}
+	var buf bytes.Buffer
+	if err := tmpl.ExecuteTemplate(&buf, "ourenus.html", map[string]any{
+		"sId":    "sub123",
+		"subUrl": "https://panel.example/sub/sub123",
+		"links":  []string{},
+		"emails": []string{},
+		"openvpn": []OpenvpnConfigEntry{
+			{Email: "ovpn@example.com", Remark: "ovpn", Username: "ovpn@example.com", Password: "secret", Server: "1.2.3.4", Port: 1194, Protocol: "udp", Cipher: "AES-256-GCM", Auth: "SHA256", DownloadURL: "https://panel.example/sub/sub123/openvpn/ovpn@example.com"},
+		},
+	}); err != nil {
+		t.Fatalf("ExecuteTemplate: %v", err)
+	}
+	out := buf.String()
+	for _, want := range []string{`id="vpnsec"`, "ovpn@example.com", "secret", `data-c="secret"`} {
+		if !strings.Contains(out, want) {
+			t.Fatalf("shipped theme missing %q", want)
+		}
 	}
 }
 

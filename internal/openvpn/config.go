@@ -215,6 +215,10 @@ func authCommand(usersPath string) string {
 }
 
 func RenderClientConfig(inst Instance, pki pkiPaths, host string) string {
+	return RenderClientConfigForUser(inst, pki, host, "", "")
+}
+
+func RenderClientConfigForUser(inst Instance, pki pkiPaths, host, username, password string) string {
 	var b strings.Builder
 	b.WriteString("client\n")
 	b.WriteString("dev tun\n")
@@ -225,10 +229,21 @@ func RenderClientConfig(inst Instance, pki pkiPaths, host string) string {
 	b.WriteString("persist-key\n")
 	b.WriteString("persist-tun\n")
 	b.WriteString("remote-cert-tls server\n")
+	b.WriteString("setenv CLIENT_CERT 0\n")
+	b.WriteString("setenv UV_OPENVPN 1\n")
+	fmt.Fprintf(&b, "data-ciphers %s\n", dataCiphers(inst.Cipher))
 	fmt.Fprintf(&b, "cipher %s\n", inst.Cipher)
 	fmt.Fprintf(&b, "auth %s\n", inst.AuthAlg)
 	b.WriteString("verb 3\n")
-	b.WriteString("auth-user-pass\n")
+	if username != "" && password != "" {
+		b.WriteString("<auth-user-pass>\n")
+		b.WriteString(username)
+		b.WriteString("\n")
+		b.WriteString(password)
+		b.WriteString("\n</auth-user-pass>\n")
+	} else {
+		b.WriteString("auth-user-pass\n")
+	}
 	b.WriteString(pki.caPEM())
 	b.WriteString(pki.tlsCryptPEM())
 	return b.String()

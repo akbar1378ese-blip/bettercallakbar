@@ -364,12 +364,12 @@ func (s *Server) startTask(restartXray bool) {
 	// Reconcile mtproto (mtg) sidecars and scrape their traffic
 	mtJob := job.NewMtprotoJob()
 	_, _ = s.cron.AddJob(cadenceMtproto, mtJob)
-	go mtJob.Run()
+	runJobAsync("mtproto", mtJob.Run)
 
 	// Reconcile OpenVPN servers and scrape their per-client traffic
 	ovJob := job.NewOpenvpnJob()
 	_, _ = s.cron.AddJob(cadenceOpenvpn, ovJob)
-	go ovJob.Run()
+	runJobAsync("openvpn", ovJob.Run)
 
 	// Xray watches these files and applies limit changes without a restart.
 	_, _ = s.cron.AddJob("@every 2s", clientIPLimitsJob)
@@ -449,6 +449,19 @@ func (s *Server) startTask(restartXray bool) {
 			job.NewMemoryReleaseJob().Run()
 		}()
 	}
+}
+
+// runJobAsync runs a scheduled job once in the background without letting a
+// panic take down the whole panel process; the cron scheduler re-runs it.
+func runJobAsync(name string, run func()) {
+	go func() {
+		defer func() {
+			if r := recover(); r != nil {
+				logger.Errorf("%s job panicked: %v", name, r)
+			}
+		}()
+		run()
+	}()
 }
 
 // cpuAlarmWanted reports whether any notifier is configured to receive cpu.high

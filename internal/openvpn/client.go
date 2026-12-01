@@ -23,6 +23,10 @@ func AccountForEmail(ib *model.Inbound, email string) (Account, bool) {
 }
 
 func ClientConfigForInbound(ib *model.Inbound, host string) (string, error) {
+	return ClientConfigForUser(ib, host, "", "")
+}
+
+func ClientConfigForUser(ib *model.Inbound, host, username, password string) (string, error) {
 	inst, ok := InstanceFromInbound(ib)
 	if !ok {
 		return "", ErrNoAccount
@@ -31,7 +35,7 @@ func ClientConfigForInbound(ib *model.Inbound, host string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return RenderClientConfig(inst, pki, host), nil
+	return RenderClientConfigForUser(inst, pki, host, username, password), nil
 }
 
 func ServerEndpoint(ib *model.Inbound) (string, int, string) {

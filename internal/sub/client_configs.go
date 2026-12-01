@@ -145,7 +145,6 @@ func (s *SubService) BuildOpenvpnConfigs(subID, subURL string) []OpenvpnConfigEn
 			continue
 		}
 		endpointHost := s.resolveInboundAddress(inbound)
-		config, configErr := openvpn.ClientConfigForInbound(inbound, endpointHost)
 		remark := strings.TrimSpace(inbound.Remark)
 		if remark == "" {
 			remark = inbound.Tag
@@ -165,9 +164,9 @@ func (s *SubService) BuildOpenvpnConfigs(subID, subURL string) []OpenvpnConfigEn
 			if username == "" || password == "" {
 				continue
 			}
-			entryConfig := ""
-			if configErr == nil {
-				entryConfig = config
+			entryConfig, configErr := openvpn.ClientConfigForUser(inbound, endpointHost, username, password)
+			if configErr != nil || strings.TrimSpace(entryConfig) == "" {
+				continue
 			}
 			out = append(out, OpenvpnConfigEntry{
 				Email:       client.Email,

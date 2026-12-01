@@ -2,6 +2,21 @@
 
 Notable bettercallakbar changes are documented here.
 
+## 1.7.0
+
+### Fixed
+
+- OpenVPN `.ovpn` profiles no longer trigger the Android/iOS "Select Certificate" dialog: the client config now emits `setenv CLIENT_CERT 0` because the server runs with `verify-client-cert none`.
+- OpenVPN profiles now inline the client's username and password inside `<auth-user-pass>`, so a downloaded profile connects with one tap instead of asking for credentials again.
+- OpenVPN client configs now advertise `data-ciphers`, matching the server, which fixes handshakes on OpenVPN 2.5+ clients.
+- The bundled subscription theme shipped a corrupted VPN section (unbalanced template tags, missing username/password block); it is now valid and identical to the embedded theme, so the panel no longer falls back and silently drops the OpenVPN details.
+- OpenVPN username/password no longer truncate on mobile: each field is its own row with wrapping values and a one-tap copy button.
+
+### Changed
+
+- Background OpenVPN and MTProto reconcilers now recover from panics instead of taking the whole panel process (and systemd unit) down.
+- The installer and updater now install the `openvpn` package, and a missing OpenVPN binary is reported with an actionable error instead of a bare start failure.
+
 ## Unreleased
 
 ### Changed

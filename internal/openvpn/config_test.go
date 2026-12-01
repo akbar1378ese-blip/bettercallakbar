@@ -114,6 +114,8 @@ func TestRenderClientConfig(t *testing.T) {
 		"client",
 		"remote vpn.example.com 1194",
 		"auth-user-pass",
+		"setenv CLIENT_CERT 0",
+		"data-ciphers AES-256-GCM",
 		"<ca>",
 		"</ca>",
 		"<tls-crypt>",
@@ -123,6 +125,38 @@ func TestRenderClientConfig(t *testing.T) {
 		if !strings.Contains(conf, want) {
 			t.Fatalf("client config missing %q:\n%s", want, conf)
 		}
+	}
+}
+
+func TestRenderClientConfigInlinesCredentials(t *testing.T) {
+	pki, err := ensurePKI(t.TempDir())
+	if err != nil {
+		t.Fatalf("ensurePKI: %v", err)
+	}
+	inst := Instance{Port: 1194, Proto: "udp", Cipher: "AES-256-GCM", AuthAlg: "SHA256"}
+
+	conf := RenderClientConfigForUser(inst, pki, "vpn.example.com", "alice", "s3cret")
+	required := []string{
+		"<auth-user-pass>",
+		"alice",
+		"s3cret",
+		"</auth-user-pass>",
+	}
+	for _, want := range required {
+		if !strings.Contains(conf, want) {
+			t.Fatalf("client config missing %q:\n%s", want, conf)
+		}
+	}
+	if strings.Contains(conf, "\nauth-user-pass\n") {
+		t.Fatalf("client config still prompts for credentials:\n%s", conf)
+	}
+
+	anonymous := RenderClientConfigForUser(inst, pki, "vpn.example.com", "", "")
+	if strings.Contains(anonymous, "<auth-user-pass>") {
+		t.Fatalf("anonymous client config inlined empty credentials:\n%s", anonymous)
+	}
+	if !strings.Contains(anonymous, "\nauth-user-pass\n") {
+		t.Fatalf("anonymous client config lost the prompt:\n%s", anonymous)
 	}
 }
 

@@ -77,6 +77,10 @@ func (m *Manager) ensureLocked(inst Instance) error {
 		_ = cur.proc.Stop()
 		delete(m.procs, inst.Id)
 	}
+	binary := GetBinaryPath()
+	if _, statErr := os.Stat(binary); statErr != nil {
+		return fmt.Errorf("openvpn binary not found (%s); install it on the server with: apt-get install -y openvpn", binary)
+	}
 	mgmtPort, err := FreeLocalPort()
 	if err != nil {
 		return err

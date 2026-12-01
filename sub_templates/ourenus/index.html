@@ -93,6 +93,14 @@ button,a{font-family:inherit}
 .mg{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:7px;color:#fff;font:700 12px/1 system-ui,sans-serif;font-style:normal;flex:none}
 .cn p{unicode-bidi:plaintext}
 .acts{margin-top:12px}.sl+.acts{margin-top:10px}
+.vpn{padding:12px;border:1px solid var(--bd);border-radius:16px;background:var(--trk);margin-bottom:10px}
+.vpn:last-child{margin-bottom:0}
+.vh{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.vh b{flex:1;min-width:0;font-size:13px;color:var(--mu);font-weight:600;overflow-wrap:anywhere}
+.kv{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:11px;background:var(--card);margin-top:6px}
+.kv>span{flex:none;font-size:11px;color:var(--mu)}
+.kv code{flex:1;min-width:0;direction:ltr;text-align:left;font:12px/1.55 ui-monospace,Consolas,monospace;white-space:normal;overflow-wrap:anywhere;word-break:break-all;user-select:all}
+.kv .ib{width:30px;height:30px;font-size:12px;flex:none}
 </style>
 </head>
 <body>
@@ -174,15 +182,27 @@ button,a{font-family:inherit}
     <div class="sh"><h3 id="ch">کانفیگ‌ها</h3><button class="btn p" id="ca">کپی همه</button></div>
     <div id="cl"></div>
   </section>
+  {{ if or .wireguard .openvpn }}
   <section class="card sec" id="vpnsec">
+    <h3><i class="e">&#128274;</i> کانفیگ وایرگارد / اوپن‌وی‌پی‌ان</h3>
     {{ range .openvpn }}
-      <a class="ib" href="{{ .DownloadURL }}" download
-          title="&#1583;&#1575;&#1606;&#1604;&#1608;&#1583;">&#8681;</a>
-      {{ range .wireguard }}
-      <a class="ib" href="{{ .DownloadURL }}" download
-          title="&#1583;&#1575;&#1606;&#1604;&#1608;&#1583;">&#8681;</a>
+    <div class="vpn">
+      <div class="vh"><i class="e">&#128737;</i><b>{{ .Remark }} - {{ .Email }}</b><a class="ib" href="{{ .DownloadURL }}" download title="دانلود" aria-label="دانلود">&#8681;</a></div>
+      <div class="kv"><span>نام کاربری</span><code>{{ .Username }}</code><button type="button" class="ib" data-c="{{ .Username }}" data-m="نام کاربری کپی شد" title="کپی نام کاربری" aria-label="کپی نام کاربری">&#128203;</button></div>
+      <div class="kv"><span>رمز عبور</span><code>{{ .Password }}</code><button type="button" class="ib" data-c="{{ .Password }}" data-m="رمز عبور کپی شد" title="کپی رمز عبور" aria-label="کپی رمز عبور">&#128203;</button></div>
+      <div class="kv"><span>سرور</span><code>{{ .Server }}:{{ .Port }}</code><button type="button" class="ib" data-c="{{ .Server }}:{{ .Port }}" data-m="سرور کپی شد" title="کپی سرور" aria-label="کپی سرور">&#128203;</button></div>
+      <div class="kv"><span>پروتکل</span><code>{{ .Protocol }} · {{ .Cipher }} · {{ .Auth }}</code></div>
+    </div>
+    {{ end }}
+    {{ range .wireguard }}
+    <div class="vpn">
+      <div class="vh"><i class="e">&#128246;</i><b>{{ .Remark }} - {{ .Email }}</b><a class="ib" href="{{ .DownloadURL }}" download title="دانلود" aria-label="دانلود">&#8681;</a></div>
+      <div class="kv"><span>سرور</span><code>{{ .Endpoint }}</code><button type="button" class="ib" data-c="{{ .Endpoint }}" data-m="سرور کپی شد" title="کپی سرور" aria-label="کپی سرور">&#128203;</button></div>
+      <div class="kv"><span>پروتکل</span><code>{{ .Address }} · {{ .DNS }}</code></div>
+    </div>
     {{ end }}
   </section>
+  {{ end }}
 
   <p class="em">{{ .sId }}</p>
 </main>
@@ -514,7 +534,7 @@ QRRSBlock.getRSBlocks = function(typeNumber, errorCorrectLevel) {
 		var totalCount = rsBlock[i * 3 + 1];
 		var dataCount  = rsBlock[i * 3 + 2];
 		for (var j = 0; j < count; j++) {
-			list.push(new QRRSBlock(totalCount, dataCount) );	
+			list.push(new QRRSBlock(totalCount, dataCount) );
 		}
 	}
 	return list;
@@ -550,7 +570,7 @@ var QRUtil = {
         [6, 24, 42],
         [6, 26, 46],
         [6, 28, 50],
-        [6, 30, 54],        
+        [6, 30, 54],
         [6, 32, 58],
         [6, 34, 62],
         [6, 26, 46, 66],
@@ -587,14 +607,14 @@ var QRUtil = {
     getBCHTypeInfo : function(data) {
         var d = data << 10;
         while (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G15) >= 0) {
-            d ^= (QRUtil.G15 << (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G15) ) );    
+            d ^= (QRUtil.G15 << (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G15) ) );
         }
         return ( (data << 10) | d) ^ QRUtil.G15_MASK;
     },
     getBCHTypeNumber : function(data) {
         var d = data << 12;
         while (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G18) >= 0) {
-            d ^= (QRUtil.G18 << (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G18) ) );    
+            d ^= (QRUtil.G18 << (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G18) ) );
         }
         return (data << 12) | d;
     },
@@ -665,7 +685,7 @@ var QRUtil = {
     getLostPoint : function(qrCode) {
         var moduleCount = qrCode.getModuleCount();
         var lostPoint = 0;
-        var row = 0; 
+        var row = 0;
         var col = 0;
         for (row = 0; row < moduleCount; row++) {
             for (col = 0; col < moduleCount; col++) {
@@ -706,12 +726,12 @@ var QRUtil = {
         }
         for (row = 0; row < moduleCount; row++) {
             for (col = 0; col < moduleCount - 6; col++) {
-                if (qrCode.isDark(row, col) && 
-                        !qrCode.isDark(row, col + 1) && 
-                         qrCode.isDark(row, col + 2) && 
-                         qrCode.isDark(row, col + 3) && 
-                         qrCode.isDark(row, col + 4) && 
-                        !qrCode.isDark(row, col + 5) && 
+                if (qrCode.isDark(row, col) &&
+                        !qrCode.isDark(row, col + 1) &&
+                         qrCode.isDark(row, col + 2) &&
+                         qrCode.isDark(row, col + 3) &&
+                         qrCode.isDark(row, col + 4) &&
+                        !qrCode.isDark(row, col + 5) &&
                          qrCode.isDark(row, col + 6) ) {
                     lostPoint += 40;
                 }
@@ -740,7 +760,7 @@ var QRUtil = {
         }
         var ratio = Math.abs(100 * darkCount / moduleCount / moduleCount - 50) / 5;
         lostPoint += ratio * 10;
-        return lostPoint;       
+        return lostPoint;
     }
 };
 module.exports = QRUtil;
@@ -823,15 +843,15 @@ QRCode.prototype = {
 			if (row + r <= -1 || this.moduleCount <= row + r) continue;
 			for (var c = -1; c <= 7; c++) {
 				if (col + c <= -1 || this.moduleCount <= col + c) continue;
-				if ( (0 <= r && r <= 6 && (c === 0 || c === 6) ) || 
-                     (0 <= c && c <= 6 && (r === 0 || r === 6) ) || 
+				if ( (0 <= r && r <= 6 && (c === 0 || c === 6) ) ||
+                     (0 <= c && c <= 6 && (r === 0 || r === 6) ) ||
                      (2 <= r && r <= 4 && 2 <= c && c <= 4) ) {
 					this.modules[row + r][col + c] = true;
 				} else {
 					this.modules[row + r][col + c] = false;
 				}
-			}		
-		}		
+			}
+		}
 	},
 	getBestMaskPattern : function() {
 		var minLostPoint = 0;
@@ -892,7 +912,7 @@ QRCode.prototype = {
 				}
 				for (var r = -2; r <= 2; r++) {
 					for (var c = -2; c <= 2; c++) {
-						if (Math.abs(r) === 2 || 
+						if (Math.abs(r) === 2 ||
                             Math.abs(c) === 2 ||
                             (r === 0 && c === 0) ) {
 							this.modules[row + r][col + c] = true;
@@ -994,10 +1014,10 @@ QRCode.createData = function(typeNumber, errorCorrectLevel, dataList) {
 		totalDataCount += rsBlocks[x].dataCount;
 	}
 	if (buffer.getLengthInBits() > totalDataCount * 8) {
-		throw new Error("code length overflow. (" + 
-            buffer.getLengthInBits() + 
-            ">" +  
-            totalDataCount * 8 + 
+		throw new Error("code length overflow. (" +
+            buffer.getLengthInBits() +
+            ">" +
+            totalDataCount * 8 +
             ")");
 	}
 	if (buffer.getLengthInBits() + 4 <= totalDataCount * 8) {
@@ -1075,6 +1095,7 @@ return function(t){var q=new Q(-1,E.L);q.addData(t);q.make();var n=q.getModuleCo
 var $=function(s){return document.querySelector(s)},K={};
 document.querySelectorAll('[data-k]').forEach(function(e){K[e.dataset.k]=e.textContent.trim()});
 var lang=load('sublang')==='en'?'en':'fa',LOC=lang==='fa'?'fa-IR':'en-US',EN={"اشتراک من": "My subscription", "اشتراک": "Subscription", "مصرف شده": "Used", "باقی‌مانده": "Remaining", "مصرف": "Usage", "حجم کل": "Total", "تاریخ پایان": "Expires", "آخرین اتصال": "Last seen", "کاربر": "User", "دانلود و آپلود": "Download & Upload", "دانلود": "Download", "دانلود ": "Download ", "آپلود": "Upload", "زمان باقی‌مانده": "Time left", "افزودن به برنامه": "Add to app", "اندروید": "Android", "آیفون": "iPhone", "کامپیوتر": "Computer", "برنامه را نصب کنید (دکمه 📥 کنار هر برنامه).": "Install an app (use the 📥 button next to it).", "روی نام برنامه بزنید تا اشتراک اضافه شود.": "Tap the app name to add the subscription.", "در برنامه، اشتراک را به‌روز و اتصال را روشن کنید.": "In the app, refresh the subscription and connect.", "کپی لینک JSON": "Copy JSON link", "کپی لینک Clash": "Copy Clash link", "پشتیبانی": "Support", "کانفیگ‌ها": "Configs", "کانفیگ‌ها (": "Configs (", "کپی همه": "Copy all", "بستن": "Close", "لینک اشتراک": "Subscription link", "تغییر تم": "Toggle theme", "کپی": "Copy", "نمایش": "Show", "غیرفعال": "Disabled", "منقضی": "Expired", "حجم تمام شده": "Data used up", "رو به پایان": "Running low", "فعال": "Active", "نامحدود": "Unlimited", "همین الان": "Just now", " دقیقه پیش": " min ago", " ساعت پیش": " h ago", "هنوز متصل نشده": "Never connected", "حجم نامحدود": "Unlimited data", "بدون محدودیت زمانی": "No time limit", "اشتراک به پایان رسیده": "Subscription ended", "روز تا پایان اشتراک": "days until expiry", "رنگ ": "Color ", "بنفش": "Purple", "سبز": "Green", "طلایی": "Gold", "کپی شد": "Copied", "لینک اشتراک کپی شد": "Subscription link copied", "لینک JSON کپی شد": "JSON link copied", "لینک Clash کپی شد": "Clash link copied", "کانفیگ کپی شد": "Config copied", "همه کانفیگ‌ها کپی شد": "All configs copied", "متن برای QR بیش از حد طولانی است": "Text is too long for a QR code", "اشتراک غیرفعال است.": "This subscription is disabled.", "اشتراک منقضی شده است. برای تمدید با پشتیبانی تماس بگیرید.": "This subscription has expired. Contact support to renew.", "حجم اشتراک تمام شده است. برای تمدید با پشتیبانی تماس بگیرید.": "Your data is used up. Contact support to renew.", "فقط ": "Only ", " روز تا پایان اشتراک مانده است. زودتر تمدید کنید.": " day(s) left until your subscription ends. Renew soon.", "کمتر از ۱۰٪ حجم باقی مانده است (": "Less than 10% of your data is left (", "). زودتر تمدید کنید.": "). Renew soon.", "کانفیگی برای این اشتراک ثبت نشده است.": "No configs are available for this subscription."};
+Object.assign(EN,{"نام کاربری":"Username","رمز عبور":"Password","سرور":"Server","پروتکل":"Protocol","دانلود":"Download","کپی نام کاربری":"Copy username","کپی رمز عبور":"Copy password","کپی سرور":"Copy server","کانفیگ وایرگارد / اوپن‌وی‌پی‌ان":"WireGuard / OpenVPN configs","نام کاربری کپی شد":"Username copied","رمز عبور کپی شد":"Password copied","سرور کپی شد":"Server copied"});
 function t(s){return lang==='en'&&EN[s]!==undefined?EN[s]:s}
 function tx(){if(lang!=='en')return;var w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,null),a=[],q;while(q=w.nextNode())a.push(q);a.forEach(function(n){if(n.parentNode.closest('script,style,#D'))return;var v=n.nodeValue.trim();if(v&&EN[v]!==undefined)n.nodeValue=n.nodeValue.replace(v,function(){return EN[v]})});document.querySelectorAll('[title],[aria-label]').forEach(function(e){['title','aria-label'].forEach(function(k){var v=e.getAttribute(k);if(v&&EN[v]!==undefined)e.setAttribute(k,EN[v])})})}
 var root0=document.documentElement;root0.lang=lang;root0.dir=lang==='fa'?'rtl':'ltr';tx();
@@ -1102,6 +1123,7 @@ function cp(x,m){
   if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(x).then(ok,function(){fb(x);ok()})}else{fb(x);ok()}
 }
 function fb(x){var a=document.createElement('textarea');a.value=x;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();try{document.execCommand('copy')}catch(e){}a.remove()}
+document.querySelectorAll('.kv .ib[data-c]').forEach(function(b){b.addEventListener('click',function(){cp(b.getAttribute('data-c')||'',b.getAttribute('data-m')||'')})})
 
 /* header/status */
 $('#ti').textContent=name;document.title=name;
