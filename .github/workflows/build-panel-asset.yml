@@ -73,17 +73,30 @@ jobs:
           printf '%s\n' "$(tr -d '[:space:]' < internal/config/version)" > stage/x-ui/RELEASE_VERSION
           printf 'VERSION=%s\nARCH=linux-amd64\n' "$(tr -d '[:space:]' < internal/config/version)" > stage/x-ui/RELEASE_MANIFEST
 
+      - name: Fetch runtime cores from previous release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          mkdir -p /tmp/cores
+          gh release download v1.5.3 --repo akbar1378ese-blip/bettercallakbar --pattern 'x-ui-linux-amd64.tar.gz' --dir /tmp/cores
+          tar xzf /tmp/cores/x-ui-linux-amd64.tar.gz -C /tmp/cores
+          test -d /tmp/cores/x-ui/bin
+          cp -a /tmp/cores/x-ui/bin/. stage/x-ui/bin/
+          ls -la stage/x-ui/bin
+
       - name: Create archive
         run: |
           set -e
           cd stage
-          tar czf ../x-ui-panel-linux-amd64.tar.gz x-ui
+          tar czf ../x-ui-linux-amd64.tar.gz x-ui
           cd ..
-          ls -lh x-ui-panel-linux-amd64.tar.gz
-          tar tzf x-ui-panel-linux-amd64.tar.gz | grep -Fxq 'x-ui/x-ui'
+          ls -lh x-ui-linux-amd64.tar.gz
+          tar tzf x-ui-linux-amd64.tar.gz | grep -Fxq 'x-ui/x-ui'
+          tar tzf x-ui-linux-amd64.tar.gz | grep -Fxq 'x-ui/bin/xray-linux-amd64'
 
       - name: Upload to release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release upload "${{ inputs.tag }}" x-ui-panel-linux-amd64.tar.gz --repo akbar1378ese-blip/bettercallakbar --clobber
+          gh release upload "${{ inputs.tag }}" x-ui-linux-amd64.tar.gz --repo akbar1378ese-blip/bettercallakbar --clobber
