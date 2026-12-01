@@ -174,32 +174,15 @@ button,a{font-family:inherit}
     <div class="sh"><h3 id="ch">کانفیگ‌ها</h3><button class="btn p" id="ca">کپی همه</button></div>
     <div id="cl"></div>
   </section>
-  {{ if or .wireguard .openvpn }}
   <section class="card sec" id="vpnsec">
-    <h3><i class="e">&#128274;</i> &#1705;&#1575;&#1606;&#1601;&#1740;&#1711; &#1608;&#1575;&#1740;&#1585;&#1711;&#1575;&#1585;&#1583; / &#1575;&#1608;&#1662;&#1606;&#8206;&#1608;&#1740;&#8206;&#1662;&#1740;&#8206;&#1575;&#1606;</h3>
     {{ range .openvpn }}
-    <div class="sl">
-      <i class="e">&#128737;</i>
-      <div class="sn">
-        <b>{{ .Remark }} - {{ .Email }}</b>
-        <code>&#1606;&#1575;&#1605; &#1705;&#1575;&#1585;&#1576;&#1585;&#1740;: {{ .Username }} | &#1585;&#1605;&#1586;: {{ .Password }}</code>
-        <code>{{ .Server }}:{{ .Port }} / {{ .Protocol }} | {{ .Cipher }}</code>
-      </div>
-      <a class="ib" href="{{ .DownloadURL }}" download title="&#1583;&#1575;&#1606;&#1604;&#1608;&#1583;">&#8681;</a>
-    </div>
-    {{ end }}
-    {{ range .wireguard }}
-    <div class="sl">
-      <i class="e">&#128246;</i>
-      <div class="sn">
-        <b>{{ .Remark }} - {{ .Email }}</b>
-        <code>{{ .Endpoint }} | {{ .Address }}</code>
-      </div>
-      <a class="ib" href="{{ .DownloadURL }}" download title="&#1583;&#1575;&#1606;&#1604;&#1608;&#1583;">&#8681;</a>
-    </div>
+      <a class="ib" href="{{ .DownloadURL }}" download
+          title="&#1583;&#1575;&#1606;&#1604;&#1608;&#1583;">&#8681;</a>
+      {{ range .wireguard }}
+      <a class="ib" href="{{ .DownloadURL }}" download
+          title="&#1583;&#1575;&#1606;&#1604;&#1608;&#1583;">&#8681;</a>
     {{ end }}
   </section>
-  {{ end }}
 
   <p class="em">{{ .sId }}</p>
 </main>
@@ -531,7 +514,7 @@ QRRSBlock.getRSBlocks = function(typeNumber, errorCorrectLevel) {
 		var totalCount = rsBlock[i * 3 + 1];
 		var dataCount  = rsBlock[i * 3 + 2];
 		for (var j = 0; j < count; j++) {
-			list.push(new QRRSBlock(totalCount, dataCount) );
+			list.push(new QRRSBlock(totalCount, dataCount) );	
 		}
 	}
 	return list;
@@ -567,7 +550,7 @@ var QRUtil = {
         [6, 24, 42],
         [6, 26, 46],
         [6, 28, 50],
-        [6, 30, 54],
+        [6, 30, 54],        
         [6, 32, 58],
         [6, 34, 62],
         [6, 26, 46, 66],
@@ -604,14 +587,14 @@ var QRUtil = {
     getBCHTypeInfo : function(data) {
         var d = data << 10;
         while (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G15) >= 0) {
-            d ^= (QRUtil.G15 << (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G15) ) );
+            d ^= (QRUtil.G15 << (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G15) ) );    
         }
         return ( (data << 10) | d) ^ QRUtil.G15_MASK;
     },
     getBCHTypeNumber : function(data) {
         var d = data << 12;
         while (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G18) >= 0) {
-            d ^= (QRUtil.G18 << (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G18) ) );
+            d ^= (QRUtil.G18 << (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G18) ) );    
         }
         return (data << 12) | d;
     },
@@ -682,7 +665,7 @@ var QRUtil = {
     getLostPoint : function(qrCode) {
         var moduleCount = qrCode.getModuleCount();
         var lostPoint = 0;
-        var row = 0;
+        var row = 0; 
         var col = 0;
         for (row = 0; row < moduleCount; row++) {
             for (col = 0; col < moduleCount; col++) {
@@ -723,12 +706,12 @@ var QRUtil = {
         }
         for (row = 0; row < moduleCount; row++) {
             for (col = 0; col < moduleCount - 6; col++) {
-                if (qrCode.isDark(row, col) &&
-                        !qrCode.isDark(row, col + 1) &&
-                         qrCode.isDark(row, col + 2) &&
-                         qrCode.isDark(row, col + 3) &&
-                         qrCode.isDark(row, col + 4) &&
-                        !qrCode.isDark(row, col + 5) &&
+                if (qrCode.isDark(row, col) && 
+                        !qrCode.isDark(row, col + 1) && 
+                         qrCode.isDark(row, col + 2) && 
+                         qrCode.isDark(row, col + 3) && 
+                         qrCode.isDark(row, col + 4) && 
+                        !qrCode.isDark(row, col + 5) && 
                          qrCode.isDark(row, col + 6) ) {
                     lostPoint += 40;
                 }
@@ -757,7 +740,7 @@ var QRUtil = {
         }
         var ratio = Math.abs(100 * darkCount / moduleCount / moduleCount - 50) / 5;
         lostPoint += ratio * 10;
-        return lostPoint;
+        return lostPoint;       
     }
 };
 module.exports = QRUtil;
@@ -840,15 +823,15 @@ QRCode.prototype = {
 			if (row + r <= -1 || this.moduleCount <= row + r) continue;
 			for (var c = -1; c <= 7; c++) {
 				if (col + c <= -1 || this.moduleCount <= col + c) continue;
-				if ( (0 <= r && r <= 6 && (c === 0 || c === 6) ) ||
-                     (0 <= c && c <= 6 && (r === 0 || r === 6) ) ||
+				if ( (0 <= r && r <= 6 && (c === 0 || c === 6) ) || 
+                     (0 <= c && c <= 6 && (r === 0 || r === 6) ) || 
                      (2 <= r && r <= 4 && 2 <= c && c <= 4) ) {
 					this.modules[row + r][col + c] = true;
 				} else {
 					this.modules[row + r][col + c] = false;
 				}
-			}
-		}
+			}		
+		}		
 	},
 	getBestMaskPattern : function() {
 		var minLostPoint = 0;
@@ -909,7 +892,7 @@ QRCode.prototype = {
 				}
 				for (var r = -2; r <= 2; r++) {
 					for (var c = -2; c <= 2; c++) {
-						if (Math.abs(r) === 2 ||
+						if (Math.abs(r) === 2 || 
                             Math.abs(c) === 2 ||
                             (r === 0 && c === 0) ) {
 							this.modules[row + r][col + c] = true;
@@ -1011,10 +994,10 @@ QRCode.createData = function(typeNumber, errorCorrectLevel, dataList) {
 		totalDataCount += rsBlocks[x].dataCount;
 	}
 	if (buffer.getLengthInBits() > totalDataCount * 8) {
-		throw new Error("code length overflow. (" +
-            buffer.getLengthInBits() +
-            ">" +
-            totalDataCount * 8 +
+		throw new Error("code length overflow. (" + 
+            buffer.getLengthInBits() + 
+            ">" +  
+            totalDataCount * 8 + 
             ")");
 	}
 	if (buffer.getLengthInBits() + 4 <= totalDataCount * 8) {
