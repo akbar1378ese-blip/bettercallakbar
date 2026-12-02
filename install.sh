@@ -98,31 +98,115 @@ is_port_in_use() {
 install_base() {
     case "${release}" in
         ubuntu | debian | armbian)
-            apt-get update && apt-get install -y -q cron curl tar tzdata socat ca-certificates openssl openvpn
+            apt-get update && apt-get install -y -q cron curl tar tzdata socat ca-certificates openssl openvpn iptables iproute2
             ;;
         fedora | amzn | virtuozzo | rhel | almalinux | rocky | ol)
-            dnf makecache -y && dnf install -y -q cronie curl tar tzdata socat ca-certificates openssl openvpn
+            dnf makecache -y && dnf install -y -q cronie curl tar tzdata socat ca-certificates openssl openvpn iptables iproute
             ;;
         centos)
             if [[ "${VERSION_ID}" =~ ^7 ]]; then
-                yum makecache -y && yum install -y cronie curl tar tzdata socat ca-certificates openssl openvpn
+                yum makecache -y && yum install -y cronie curl tar tzdata socat ca-certificates openssl openvpn iptables iproute
             else
-                dnf makecache -y && dnf install -y -q cronie curl tar tzdata socat ca-certificates openssl openvpn
+                dnf makecache -y && dnf install -y -q cronie curl tar tzdata socat ca-certificates openssl openvpn iptables iproute
             fi
             ;;
         arch | manjaro | parch)
-            pacman -Sy --noconfirm cronie curl tar tzdata socat ca-certificates openssl openvpn
+            pacman -Sy --noconfirm cronie curl tar tzdata socat ca-certificates openssl openvpn iptables iproute2
             ;;
         opensuse-tumbleweed | opensuse-leap)
-            zypper refresh && zypper -q install -y cron curl tar timezone socat ca-certificates openssl openvpn
+            zypper refresh && zypper -q install -y cron curl tar timezone socat ca-certificates openssl openvpn iptables iproute2
             ;;
         alpine)
-            apk update && apk add dcron curl tar tzdata socat ca-certificates openssl openvpn
+            apk update && apk add dcron curl tar tzdata socat ca-certificates openssl openvpn iptables iproute2
             ;;
         *)
-            apt-get update && apt-get install -y -q cron curl tar tzdata socat ca-certificates openssl openvpn
+            apt-get update && apt-get install -y -q cron curl tar tzdata socat ca-certificates openssl openvpn iptables iproute2
             ;;
     esac
+}
+
+setup_swap() {
+    local swapfile="/swapfile-x-ui"
+    local target_kb=$((1024 * 1024))
+    local current_kb
+    current_kb=$(awk '/^SwapTotal:/ {print $2}' /proc/meminfo 2> /dev/null || echo 0)
+    if [[ "${current_kb:-0}" -ge "${target_kb}" ]]; then
+        echo -e "${green}Swap already configured (${current_kb} KiB); skipping.${plain}"
+        return 0
+    fi
+    if [[ -e /proc/user_beancounters ]]; then
+        echo -e "${yellow}OpenVZ container detected; swap is managed by the host, skipping.${plain}"
+        return 0
+    fi
+    if ! command -v mkswap > /dev/null 2>&1 || ! command -v swapon > /dev/null 2>&1; then
+        echo -e "${yellow}Swap utilities are not available; skipping swap setup.${plain}"
+        return 0
+    fi
+    if [[ ! -f "$swapfile" ]]; then
+        echo -e "${green}Creating a 1 GiB swap file at ${swapfile}...${plain}"
+        if ! fallocate -l 1024M "$swapfile" > /dev/null 2>&1; then
+            if ! dd if=/dev/zero of="$swapfile" bs=1M count=1024 status=none > /dev/null 2>&1; then
+                rm -f "$swapfile" > /dev/null 2>&1
+                echo -e "${yellow}Could not create a swap file; skipping.${plain}"
+                return 0
+            fi
+        fi
+    fi
+    chmod 600 "$swapfile" > /dev/null 2>&1
+    if ! mkswap "$swapfile" > /dev/null 2>&1; then
+        rm -f "$swapfile" > /dev/null 2>&1
+        echo -e "${yellow}Could not format the swap file; skipping.${plain}"
+        return 0
+    fi
+    if ! swapon "$swapfile" > /dev/null 2>&1; then
+        if ! swapon --show=NAME 2> /dev/null | grep -Fxq "$swapfile"; then
+            echo -e "${yellow}Could not enable swap (unsupported filesystem or container); skipping.${plain}"
+            return 0
+        fi
+    fi
+    if ! grep -qs "^${swapfile}[[:space:]]" /etc/fstab; then
+        {
+            echo ""
+            echo "# bettercallakbar managed swap"
+            echo "${swapfile} none swap sw 0 0"
+        } >> /etc/fstab
+    fi
+    if [[ -d /etc/sysctl.d ]]; then
+        echo "vm.swappiness=10" > /etc/sysctl.d/99-x-ui-swap.conf 2> /dev/null || true
+    fi
+    sysctl -w vm.swappiness=10 > /dev/null 2>&1 || true
+    echo -e "${green}1 GiB swap is active (vm.swappiness=10).${plain}"
+}
+
+tune_system() {
+    local conf="/etc/sysctl.d/99-x-ui-tuning.conf"
+    if [[ -d /etc/sysctl.d ]]; then
+        cat > "$conf" <<'EOF'
+net.core.default_qdisc=fq
+net.ipv4.tcp_congestion_control=bbr
+net.core.somaxconn=65535
+net.ipv4.tcp_fastopen=3
+net.ipv4.tcp_slow_start_after_idle=0
+net.ipv4.tcp_mtu_probing=1
+net.ipv4.tcp_notsent_lowat=16384
+net.ipv4.ip_local_port_range=10240 65000
+fs.file-max=1048576
+EOF
+        modprobe tcp_bbr > /dev/null 2>&1 || true
+        sysctl -p "$conf" > /dev/null 2>&1 || true
+        if [[ "$(sysctl -n net.ipv4.tcp_congestion_control 2> /dev/null)" != "bbr" ]]; then
+            sed -i 's/^net.ipv4.tcp_congestion_control=.*/# net.ipv4.tcp_congestion_control=bbr (unsupported kernel)/' "$conf" 2> /dev/null || true
+        fi
+    fi
+    if [[ -d /etc/systemd/system ]] && command -v systemctl > /dev/null 2>&1; then
+        mkdir -p /etc/systemd/system/x-ui.service.d
+        cat > /etc/systemd/system/x-ui.service.d/10-performance.conf <<'EOF'
+[Service]
+LimitNOFILE=1048576
+EOF
+        systemctl daemon-reload > /dev/null 2>&1 || true
+    fi
+    echo -e "${green}Network stack tuned for higher throughput (BBR/fq, larger queues).${plain}"
 }
 
 gen_random_string() {
@@ -1705,4 +1789,6 @@ install_x-ui() {
 
 echo -e "${green}Running...${plain}"
 install_base
+setup_swap
+tune_system
 install_x-ui $1

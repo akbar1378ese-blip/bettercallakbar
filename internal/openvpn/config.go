@@ -130,7 +130,8 @@ func renderServerConfig(inst Instance, paths instancePaths, pki pkiPaths, mgmtPo
 		fmt.Fprintf(&b, "local %s\n", inst.Listen)
 	}
 	fmt.Fprintf(&b, "proto %s\n", inst.Proto)
-	b.WriteString("dev tun\n")
+	fmt.Fprintf(&b, "dev %s\n", tunDeviceName(inst.Id))
+	b.WriteString("dev-type tun\n")
 	b.WriteString("topology subnet\n")
 	fmt.Fprintf(&b, "server %s %s\n", inst.Network, inst.Mask)
 	fmt.Fprintf(&b, "ifconfig-pool-persist %s\n", paths.IPPool)
@@ -213,6 +214,27 @@ func authCommand(usersPath string) string {
 	}
 	cmd := exe + " openvpn-auth " + usersPath
 	return strconv.Quote(cmd)
+}
+
+func tunDeviceName(id int) string {
+	name := fmt.Sprintf("tun-x%d", id)
+	if len(name) > 15 {
+		return name[:15]
+	}
+	return name
+}
+
+func subnetCIDR(network, mask string) string {
+	base, size, ok := subnetRange(network, mask)
+	if !ok || size <= 0 {
+		return ""
+	}
+	ones := 32
+	for size > 1 {
+		size >>= 1
+		ones--
+	}
+	return fmt.Sprintf("%s/%d", base.String(), ones)
 }
 
 func RenderClientConfig(inst Instance, pki pkiPaths, host string) string {

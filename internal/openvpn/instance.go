@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
+	"github.com/mhsanaei/3x-ui/v3/internal/logger"
 )
 
 const (
@@ -178,6 +179,197 @@ func GeneratePassword() string {
 		buf[i] = alphabet[int(buf[i])%len(alphabet)]
 	}
 	return string(buf)
+}
+
+func PortAvailable(proto string, port int) bool {
+	if port <= 0 || port > 65535 {
+		return false
+	}
+	address := net.JoinHostPort("0.0.0.0", strconv.Itoa(port))
+	if normalizeProto(proto) == "tcp" {
+		listener, err := net.Listen("tcp", address)
+		if err != nil {
+			return false
+		}
+		_ = listener.Close()
+		return true
+	}
+	packet, err := net.ListenPacket("udp", address)
+	if err != nil {
+		return false
+	}
+	_ = packet.Close()
+	return true
+}
+
+func NextAvailablePort(proto string, preferred int) int {
+	if PortAvailable(proto, preferred) {
+		return preferred
+	}
+	for offset := 1; offset <= 60000; offset++ {
+		candidate := preferred + offset
+		if candidate > 65535 {
+			candidate = 1194 + (candidate - 65536)
+		}
+		if candidate < 1024 {
+			continue
+		}
+		if PortAvailable(proto, candidate) {
+			return candidate
+		}
+	}
+	return preferred
+}
+
+func EnsureAvailablePort(ib *model.Inbound) {
+	if ib == nil || ib.Protocol != model.OpenVPN {
+		return
+	}
+	proto := defaultProto
+	if parsed, ok := ParseSettings(ib.Settings); ok {
+		proto = normalizeProto(parsed.Protocol)
+	}
+	if PortAvailable(proto, ib.Port) {
+		return
+	}
+	next := NextAvailablePort(proto, ib.Port)
+	if next == ib.Port {
+		return
+	}
+	logger.Infof("openvpn: %s port %d is already in use on this server; using %d for inbound %d", proto, ib.Port, next, ib.Id)
+	ib.Port = next
+}
+
+type subnetSpan struct {
+	start uint32
+	end   uint32
+}
+
+func spanOf(network, mask string) (subnetSpan, bool) {
+	base, size, ok := subnetRange(network, mask)
+	if !ok {
+		return subnetSpan{}, false
+	}
+	ip4 := base.To4()
+	if ip4 == nil {
+		return subnetSpan{}, false
+	}
+	start := uint32(ip4[0])<<24 | uint32(ip4[1])<<16 | uint32(ip4[2])<<8 | uint32(ip4[3])
+	return subnetSpan{start: start, end: start + uint32(size) - 1}, true
+}
+
+func overlap(left, right subnetSpan) bool {
+	return left.start <= right.end && right.start <= left.end
+}
+
+func settingsNetwork(settings inboundSettings) (string, string) {
+	network := strings.TrimSpace(settings.Network)
+	if network == "" {
+		network = defaultNetwork
+	}
+	mask := strings.TrimSpace(settings.Mask)
+	if mask == "" {
+		mask = defaultMask
+	}
+	if _, _, ok := subnetRange(network, mask); !ok {
+		return defaultNetwork, defaultMask
+	}
+	return network, mask
+}
+
+func EnsureAvailableNetwork(ib *model.Inbound, others []*model.Inbound) {
+	if ib == nil || ib.Protocol != model.OpenVPN {
+		return
+	}
+	parsed, ok := ParseSettings(ib.Settings)
+	if !ok {
+		return
+	}
+	network, mask := settingsNetwork(parsed)
+	span, ok := spanOf(network, mask)
+	if !ok {
+		return
+	}
+	used := make([]subnetSpan, 0, len(others))
+	for _, other := range others {
+		if other == nil || other.Id == ib.Id || other.Protocol != model.OpenVPN {
+			continue
+		}
+		otherParsed, ok := ParseSettings(other.Settings)
+		if !ok {
+			continue
+		}
+		otherNetwork, otherMask := settingsNetwork(otherParsed)
+		if otherSpan, ok := spanOf(otherNetwork, otherMask); ok {
+			used = append(used, otherSpan)
+		}
+	}
+	conflicts := hostRouteExists(network, mask, tunDeviceName(ib.Id))
+	if !conflicts {
+		for _, taken := range used {
+			if overlap(span, taken) {
+				conflicts = true
+				break
+			}
+		}
+	}
+	if !conflicts {
+		return
+	}
+	candidate, ok := pickFreeNetwork(mask, ib.Id, used)
+	if !ok {
+		logger.Warningf("openvpn: no free subnet available for inbound %d; keeping %s", ib.Id, subnetCIDR(network, mask))
+		return
+	}
+	logger.Infof("openvpn: subnet %s is already in use on this server; inbound %d will use %s", subnetCIDR(network, mask), ib.Id, subnetCIDR(candidate, mask))
+	patched, err := withSettingsNetwork(ib.Settings, candidate)
+	if err != nil {
+		logger.Warningf("openvpn: cannot update subnet for inbound %d: %v", ib.Id, err)
+		return
+	}
+	ib.Settings = patched
+}
+
+func pickFreeNetwork(mask string, id int, used []subnetSpan) (string, bool) {
+	const firstThird = 180
+	const lastThird = 254
+	slots := (lastThird - firstThird + 1) * 256
+	for i := 0; i < slots; i++ {
+		n := (id + i) % slots
+		candidate := fmt.Sprintf("10.%d.%d.0", firstThird+n/256, n%256)
+		span, ok := spanOf(candidate, mask)
+		if !ok {
+			continue
+		}
+		clash := false
+		for _, taken := range used {
+			if overlap(span, taken) {
+				clash = true
+				break
+			}
+		}
+		if clash {
+			continue
+		}
+		if hostRouteExists(candidate, mask, tunDeviceName(id)) {
+			continue
+		}
+		return candidate, true
+	}
+	return "", false
+}
+
+func withSettingsNetwork(raw, network string) (string, error) {
+	var settings map[string]any
+	if err := json.Unmarshal([]byte(raw), &settings); err != nil {
+		return raw, err
+	}
+	settings["network"] = network
+	encoded, err := json.Marshal(settings)
+	if err != nil {
+		return raw, err
+	}
+	return string(encoded), nil
 }
 
 func InstanceFromInbound(ib *model.Inbound) (Instance, bool) {

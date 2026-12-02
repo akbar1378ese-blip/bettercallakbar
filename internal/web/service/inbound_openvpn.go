@@ -8,6 +8,17 @@ import (
 	"github.com/mhsanaei/3x-ui/v3/internal/xray"
 )
 
+func (s *InboundService) openvpnSiblings(id int) []*model.Inbound {
+	var inbounds []*model.Inbound
+	err := database.GetDB().Model(model.Inbound{}).
+		Where("protocol = ? AND node_id IS NULL AND id <> ?", model.OpenVPN, id).
+		Find(&inbounds).Error
+	if err != nil {
+		return nil
+	}
+	return inbounds
+}
+
 func (s *InboundService) DesiredOpenvpnInstances() ([]openvpn.Instance, error) {
 	db := database.GetDB()
 	var inbounds []*model.Inbound

@@ -1,0 +1,221 @@
+//go:build linux
+
+package openvpn
+
+import (
+	"errors"
+	"fmt"
+	"os"
+	"os/exec"
+	"strings"
+
+	"github.com/mhsanaei/3x-ui/v3/internal/logger"
+)
+
+const (
+	forwardSysctlPath = "/etc/sysctl.d/99-x-ui-openvpn.conf"
+)
+
+type firewallRule struct {
+	table string
+	rule  []string
+}
+
+type firewallTool struct {
+	bin string
+}
+
+func runCommand(name string, args ...string) (string, error) {
+	out, err := exec.Command(name, args...).CombinedOutput()
+	return strings.TrimSpace(string(out)), err
+}
+
+func ensureIPForwarding() error {
+	live, err := os.ReadFile("/proc/sys/net/ipv4/ip_forward")
+	if err == nil && strings.TrimSpace(string(live)) == "1" {
+		return nil
+	}
+	if err := os.WriteFile("/proc/sys/net/ipv4/ip_forward", []byte("1\n"), 0o644); err != nil {
+		return fmt.Errorf("enable net.ipv4.ip_forward: %w", err)
+	}
+	persistSysctlLine(forwardSysctlPath, "net.ipv4.ip_forward=1")
+	return nil
+}
+
+func persistSysctlLine(path, line string) {
+	key := strings.SplitN(line, "=", 2)[0]
+	existing, err := os.ReadFile(path)
+	if err == nil && strings.Contains(string(existing), key+"=") {
+		return
+	}
+	if err := os.MkdirAll("/etc/sysctl.d", 0o755); err != nil {
+		logger.Warningf("openvpn: cannot create /etc/sysctl.d: %v", err)
+		return
+	}
+	body := string(existing)
+	if body != "" && !strings.HasSuffix(body, "\n") {
+		body += "\n"
+	}
+	if err := os.WriteFile(path, []byte(body+line+"\n"), 0o644); err != nil {
+		logger.Warningf("openvpn: cannot persist %s: %v", path, err)
+	}
+}
+
+func egressInterface() (string, error) {
+	if out, err := runCommand("ip", "-4", "route", "show", "default"); err == nil {
+		for _, line := range strings.Split(out, "\n") {
+			fields := strings.Fields(line)
+			for i, field := range fields {
+				if field == "dev" && i+1 < len(fields) {
+					return fields[i+1], nil
+				}
+			}
+		}
+	}
+	out, err := runCommand("ip", "-4", "route", "get", "1.1.1.1")
+	if err != nil {
+		return "", fmt.Errorf("detect default interface: %w", err)
+	}
+	fields := strings.Fields(out)
+	for i, field := range fields {
+		if field == "dev" && i+1 < len(fields) {
+			return fields[i+1], nil
+		}
+	}
+	return "", errors.New("default network interface not found")
+}
+
+func hostRouteExists(network, mask, ownDevice string) bool {
+	cidr := subnetCIDR(network, mask)
+	if cidr == "" {
+		return false
+	}
+	out, err := runCommand("ip", "-4", "route", "show")
+	if err != nil {
+		return false
+	}
+	for _, line := range strings.Split(out, "\n") {
+		fields := strings.Fields(line)
+		if len(fields) < 1 || fields[0] != cidr {
+			continue
+		}
+		if ownDevice != "" && strings.Contains(line, "dev "+ownDevice) {
+			continue
+		}
+		if strings.Contains(line, "dev tun-x") {
+			continue
+		}
+		return true
+	}
+	return false
+}
+
+func newFirewallTool() (*firewallTool, error) {
+	for _, name := range []string{"iptables", "iptables-nft", "iptables-legacy"} {
+		if path, err := exec.LookPath(name); err == nil {
+			return &firewallTool{bin: path}, nil
+		}
+	}
+	return nil, errors.New("iptables not found; install it (apt-get install -y iptables) so OpenVPN clients can reach the internet")
+}
+
+func (f *firewallTool) exists(table string, spec []string) bool {
+	args := append([]string{"-w", "5", "-t", table, "-C"}, spec...)
+	_, err := runCommand(f.bin, args...)
+	return err == nil
+}
+
+func (f *firewallTool) ensureTop(table, chain string, spec []string) error {
+	if f.exists(table, append([]string{chain}, spec...)) {
+		return nil
+	}
+	args := append([]string{"-w", "5", "-t", table, "-I", chain, "1"}, spec...)
+	if _, err := runCommand(f.bin, args...); err != nil {
+		return fmt.Errorf("%s %s: %w", table, strings.Join(spec, " "), err)
+	}
+	return nil
+}
+
+func (f *firewallTool) delete(table, chain string, spec []string) {
+	checkArgs := append([]string{"-w", "5", "-t", table, "-C", chain}, spec...)
+	deleteArgs := append([]string{"-w", "5", "-t", table, "-D", chain}, spec...)
+	for i := 0; i < 16; i++ {
+		if _, err := runCommand(f.bin, checkArgs...); err != nil {
+			return
+		}
+		if _, err := runCommand(f.bin, deleteArgs...); err != nil {
+			return
+		}
+	}
+}
+
+func applyRouting(inst Instance, comment string) error {
+	cidr := subnetCIDR(inst.Network, inst.Mask)
+	if cidr == "" {
+		return fmt.Errorf("invalid OpenVPN subnet %s/%s", inst.Network, inst.Mask)
+	}
+	if err := ensureIPForwarding(); err != nil {
+		return err
+	}
+	egress, err := egressInterface()
+	if err != nil {
+		return err
+	}
+	tool, err := newFirewallTool()
+	if err != nil {
+		return err
+	}
+	device := tunDeviceName(inst.Id)
+	rules := []firewallRule{
+		{
+			table: "nat",
+			rule:  []string{"POSTROUTING", "-s", cidr, "-o", egress, "-m", "comment", "--comment", comment, "-j", "MASQUERADE"},
+		},
+		{
+			table: "filter",
+			rule:  []string{"FORWARD", "-i", device, "-o", egress, "-m", "comment", "--comment", comment, "-j", "ACCEPT"},
+		},
+		{
+			table: "filter",
+			rule:  []string{"FORWARD", "-i", egress, "-o", device, "-m", "conntrack", "--ctstate", "RELATED,ESTABLISHED", "-m", "comment", "--comment", comment, "-j", "ACCEPT"},
+		},
+	}
+	for _, item := range rules {
+		if len(item.rule) == 0 {
+			continue
+		}
+		chain := item.rule[0]
+		if err := tool.ensureTop(item.table, chain, item.rule[1:]); err != nil {
+			return err
+		}
+	}
+	logger.Infof("openvpn: routing %s via %s for inbound %d", cidr, egress, inst.Id)
+	return nil
+}
+
+func removeRouting(comment string) {
+	tool, err := newFirewallTool()
+	if err != nil {
+		return
+	}
+	for _, table := range []string{"nat", "filter"} {
+		out, err := runCommand(tool.bin, "-w", "5", "-t", table, "-S")
+		if err != nil {
+			continue
+		}
+		for _, line := range strings.Split(out, "\n") {
+			if !strings.Contains(line, comment) {
+				continue
+			}
+			fields := strings.Fields(line)
+			if len(fields) < 3 || fields[0] != "-A" {
+				continue
+			}
+			spec := make([]string, 0, len(fields)-2)
+			for _, field := range fields[2:] {
+				spec = append(spec, strings.Trim(field, `"`))
+			}
+			tool.delete(table, fields[1], spec)
+		}
+	}
+}

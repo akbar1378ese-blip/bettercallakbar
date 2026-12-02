@@ -24,6 +24,8 @@ type Traffic struct {
 type managed struct {
 	proc         *Process
 	tag          string
+	network      string
+	mask         string
 	structuralFP string
 	accountsFP   string
 	mgmtPort     int
@@ -57,6 +59,7 @@ func (m *Manager) Ensure(inst Instance) error {
 func (m *Manager) ensureLocked(inst Instance) error {
 	structFP := inst.structuralFingerprint()
 	accFP := inst.accountsFingerprint()
+	inst = m.bindUniqueNetwork(inst)
 	paths := pathsForID(inst.Id)
 	pki, err := ensurePKI(pkiDir())
 	if err != nil {
@@ -75,6 +78,7 @@ func (m *Manager) ensureLocked(inst Instance) error {
 	}
 	if cur, ok := m.procs[inst.Id]; ok {
 		_ = cur.proc.Stop()
+		removeRouting(firewallComment(inst.Id))
 		delete(m.procs, inst.Id)
 	}
 	binary := GetBinaryPath()
@@ -96,9 +100,14 @@ func (m *Manager) ensureLocked(inst Instance) error {
 	if err := proc.Start(); err != nil {
 		return err
 	}
+	if err := applyRouting(inst, firewallComment(inst.Id)); err != nil {
+		logger.Warningf("openvpn: routing setup failed for inbound %d: %v", inst.Id, err)
+	}
 	m.procs[inst.Id] = &managed{
 		proc:         proc,
 		tag:          inst.Tag,
+		network:      inst.Network,
+		mask:         inst.Mask,
 		structuralFP: structFP,
 		accountsFP:   accFP,
 		mgmtPort:     mgmtPort,
@@ -117,6 +126,7 @@ func (m *Manager) Remove(id int) {
 		return
 	}
 	_ = cur.proc.Stop()
+	removeRouting(firewallComment(id))
 	delete(m.procs, id)
 	logger.Infof("openvpn: stopped server for inbound %d", id)
 }
@@ -131,6 +141,7 @@ func (m *Manager) Reconcile(desired []Instance) {
 	for id, cur := range m.procs {
 		if _, ok := want[id]; !ok {
 			_ = cur.proc.Stop()
+			removeRouting(firewallComment(id))
 			delete(m.procs, id)
 		}
 	}
@@ -146,6 +157,7 @@ func (m *Manager) StopAll() {
 	defer m.mu.Unlock()
 	for id, cur := range m.procs {
 		_ = cur.proc.Stop()
+		removeRouting(firewallComment(id))
 		delete(m.procs, id)
 	}
 }
@@ -245,6 +257,89 @@ func (m *Manager) KickUser(email string) {
 	}
 }
 
+const firewallCommentPrefix = "x-ui-openvpn"
+
+func firewallComment(id int) string {
+	return fmt.Sprintf("%s-%d", firewallCommentPrefix, id)
+}
+
+func (m *Manager) networkInUse(currentID int, network, mask string) bool {
+	want, ok := spanOf(network, mask)
+	if !ok {
+		return false
+	}
+	for id, cur := range m.procs {
+		if id == currentID || cur.network == "" {
+			continue
+		}
+		curMask := cur.mask
+		if curMask == "" {
+			curMask = defaultMask
+		}
+		taken, ok := spanOf(cur.network, curMask)
+		if !ok {
+			continue
+		}
+		if overlap(want, taken) {
+			return true
+		}
+	}
+	return false
+}
+
+func (m *Manager) bindUniqueNetwork(inst Instance) Instance {
+	if cur, ok := m.procs[inst.Id]; ok && cur.network != "" {
+		inst.Network = cur.network
+		if cur.mask != "" {
+			inst.Mask = cur.mask
+		}
+		assignStaticIPs(inst)
+		return inst
+	}
+	network := strings.TrimSpace(inst.Network)
+	if network == "" {
+		network = defaultNetwork
+	}
+	mask := strings.TrimSpace(inst.Mask)
+	if mask == "" {
+		mask = defaultMask
+	}
+	inst.Network = network
+	inst.Mask = mask
+	if !m.networkInUse(inst.Id, network, mask) && !hostRouteExists(network, mask, tunDeviceName(inst.Id)) {
+		assignStaticIPs(inst)
+		return inst
+	}
+	used := make([]subnetSpan, 0, len(m.procs))
+	for id, cur := range m.procs {
+		if id == inst.Id || cur.network == "" {
+			continue
+		}
+		curMask := cur.mask
+		if curMask == "" {
+			curMask = defaultMask
+		}
+		if span, ok := spanOf(cur.network, curMask); ok {
+			used = append(used, span)
+		}
+	}
+	replacement, ok := pickFreeNetwork(mask, inst.Id, used)
+	if !ok || replacement == network {
+		assignStaticIPs(inst)
+		return inst
+	}
+	logger.Infof("openvpn: inbound %d subnet %s is already in use by another VPN; switching to %s", inst.Id, subnetCIDR(network, mask), subnetCIDR(replacement, mask))
+	inst.Network = replacement
+	assignStaticIPs(inst)
+	return inst
+}
+
+func assignStaticIPs(inst Instance) {
+	for i := range inst.Accounts {
+		inst.Accounts[i].StaticIP = StaticIPForIndex(inst.Network, inst.Mask, i)
+	}
+}
+
 func FreeLocalPort() (int, error) {
 	listener, err := (&net.ListenConfig{}).Listen(context.Background(), "tcp", "127.0.0.1:0")
 	if err != nil {
@@ -276,7 +371,8 @@ func killCommonName(port int, password, commonName string) {
 	_, _ = conn.Write([]byte("quit\n"))
 }
 
-func VerifyCredentials(usersPath, credentialsPath string) bool {	users, err := readCredentials(usersPath)
+func VerifyCredentials(usersPath, credentialsPath string) bool {
+	users, err := readCredentials(usersPath)
 	if err != nil {
 		logger.Warning("openvpn: cannot read credentials file:", err)
 		return false

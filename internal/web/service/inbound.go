@@ -16,6 +16,7 @@ import (
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
 	"github.com/mhsanaei/3x-ui/v3/internal/logger"
 	"github.com/mhsanaei/3x-ui/v3/internal/mtproto"
+	"github.com/mhsanaei/3x-ui/v3/internal/openvpn"
 	"github.com/mhsanaei/3x-ui/v3/internal/util/common"
 	"github.com/mhsanaei/3x-ui/v3/internal/util/netsafe"
 	wgutil "github.com/mhsanaei/3x-ui/v3/internal/util/wireguard"
@@ -828,6 +829,8 @@ func (s *InboundService) AddInbound(inbound *model.Inbound) (*model.Inbound, boo
 	if err := s.normalizeMtprotoXrayPort(inbound, ""); err != nil {
 		return inbound, false, err
 	}
+	openvpn.EnsureAvailablePort(inbound)
+	openvpn.EnsureAvailableNetwork(inbound, s.openvpnSiblings(inbound.Id))
 	inbound.SubSortIndex = normalizeSubSortIndex(inbound.SubSortIndex)
 	inbound.UsageMultiplier = normalizeInboundUsageMultiplier(inbound.UsageMultiplier)
 	if err := normalizeInboundShareAddressStrict(inbound); err != nil {
@@ -1318,6 +1321,10 @@ func (s *InboundService) UpdateInbound(inbound *model.Inbound) (*model.Inbound, 
 	if err := s.normalizeMtprotoXrayPort(inbound, oldInbound.Settings); err != nil {
 		return inbound, false, err
 	}
+	if inbound.Protocol == model.OpenVPN && inbound.Port != oldInbound.Port {
+		openvpn.EnsureAvailablePort(inbound)
+	}
+	openvpn.EnsureAvailableNetwork(inbound, s.openvpnSiblings(inbound.Id))
 
 	tag := oldInbound.Tag
 	oldBits := inboundTransports(oldInbound.Protocol, oldInbound.StreamSettings, oldInbound.Settings)

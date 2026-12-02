@@ -2,6 +2,21 @@
 
 Notable bettercallakbar changes are documented here.
 
+## 1.8.0
+
+### Added
+
+- The installer and the updater now create a 1 GiB swap file (`/swapfile-x-ui`) with `vm.swappiness=10`, so small servers stay responsive while the panel and Xray peak.
+- Installations and updates tune the kernel for throughput: BBR with the `fq` qdisc, a larger accept backlog and local port range, TCP Fast Open, MTU probing, and a 1M file-descriptor limit for the panel service. VLESS/Xray transfers benefit without any change to server configs or features.
+- Every OpenVPN inbound now runs on its own `tun-x<id>` device with its own firewall comment, so panel-managed tunnels no longer share a device or rules with other VPN servers on the same host.
+- When an OpenVPN subnet already exists on the server (for example another panel's OpenVPN), the panel automatically assigns the inbound a free `10.180.0.0/16` subnet and regenerates client static IPs, so routes never collide.
+- New OpenVPN inbounds automatically move to a free UDP/TCP port when the requested port is already bound by another service.
+
+### Fixed
+
+- Panel-managed OpenVPN clients connected but exchanged no traffic: the panel now enables IPv4 forwarding and installs MASQUERADE plus FORWARD rules for each tunnel subnet, and removes them when the inbound stops or is deleted.
+- The installer and updater now install `iptables` and `iproute2`, which the OpenVPN routing setup needs.
+
 ## 1.7.1
 
 ### Fixed
