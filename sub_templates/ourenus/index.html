@@ -178,10 +178,6 @@ button,a{font-family:inherit}
     </div>
   </section>
 
-  <section class="card sec">
-    <div class="sh"><h3 id="ch">کانفیگ‌ها</h3><button class="btn p" id="ca">کپی همه</button></div>
-    <div id="cl"></div>
-  </section>
   {{ if or .wireguard .openvpn }}
   <section class="card sec" id="vpnsec">
     <h3><i class="e">&#128274;</i> کانفیگ وایرگارد / اوپن‌وی‌پی‌ان</h3>
@@ -203,6 +199,11 @@ button,a{font-family:inherit}
     {{ end }}
   </section>
   {{ end }}
+
+  <section class="card sec">
+    <div class="sh"><h3 id="ch">کانفیگ‌ها</h3><button class="btn p" id="ca">کپی همه</button></div>
+    <div id="cl"></div>
+  </section>
 
   <p class="em">{{ .sId }}</p>
 </main>

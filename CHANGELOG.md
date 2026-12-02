@@ -2,6 +2,14 @@
 
 Notable bettercallakbar changes are documented here.
 
+## 1.9.0
+
+### Fixed
+
+- OpenVPN connected clients now appear online in the panel and their upload/download traffic is deducted from the client quota. The status parser supports OpenVPN status-version 1 files, so live sessions are counted correctly.
+- WireGuard and OpenVPN subscription config downloads now use the correct `.conf`/`.ovpn` file names and content types, and subscription info URLs are generated from the active request host instead of an empty host.
+- The subscription template now shows the WireGuard/OpenVPN section above the regular config list, making VPN configs easier to find.
+
 ## 1.8.1
 
 ### Fixed

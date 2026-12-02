@@ -305,6 +305,7 @@ type statusCounters struct {
 func parseStatus(data []byte) map[string]statusCounters {
 	out := map[string]statusCounters{}
 	var header []string
+	clientV1 := false
 	for _, line := range strings.Split(string(data), "\n") {
 		trimmed := strings.TrimSpace(line)
 		if trimmed == "" {
@@ -315,6 +316,7 @@ func parseStatus(data []byte) map[string]statusCounters {
 		case "HEADER":
 			if len(fields) > 1 && fields[1] == "CLIENT_LIST" {
 				header = fields[2:]
+				clientV1 = false
 			}
 		case "CLIENT_LIST":
 			if len(header) == 0 {
@@ -341,8 +343,42 @@ func parseStatus(data []byte) map[string]statusCounters {
 			current.Sent += sent
 			current.Online = true
 			out[name] = current
-		case "END":
-			return out
+		case "Common Name":
+			if len(fields) >= 4 && strings.Contains(trimmed, "Bytes Received") && strings.Contains(trimmed, "Bytes Sent") {
+				header = fields
+				clientV1 = true
+			}
+		case "ROUTING TABLE", "GLOBAL STATS", "END", "OpenVPN CLIENT LIST", "Updated", "TITLE", "TIME":
+			if fields[0] == "ROUTING TABLE" || fields[0] == "GLOBAL STATS" || fields[0] == "END" {
+				clientV1 = false
+				if fields[0] == "END" {
+					return out
+				}
+			}
+		default:
+			if clientV1 && len(header) > 0 {
+				record := make(map[string]string, len(header))
+				for i, name := range header {
+					if i >= len(fields) {
+						break
+					}
+					record[name] = fields[i]
+				}
+				name := record["Common Name"]
+				if name == "" {
+					name = record["Username"]
+				}
+				if name == "" {
+					continue
+				}
+				received, _ := strconv.ParseInt(record["Bytes Received"], 10, 64)
+				sent, _ := strconv.ParseInt(record["Bytes Sent"], 10, 64)
+				current := out[name]
+				current.Received += received
+				current.Sent += sent
+				current.Online = true
+				out[name] = current
+			}
 		}
 	}
 	return out

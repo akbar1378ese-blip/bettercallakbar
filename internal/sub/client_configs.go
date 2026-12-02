@@ -48,7 +48,14 @@ func configDownloadURL(subURL, kind, email string) string {
 	if trimmed == "" {
 		return ""
 	}
-	return trimmed + "/" + kind + "/" + urlPathEscape(email)
+	suffix := ""
+	switch kind {
+	case "wireguard":
+		suffix = ".conf"
+	case "openvpn":
+		suffix = ".ovpn"
+	}
+	return trimmed + "/" + kind + "/" + urlPathEscape(email) + suffix
 }
 
 func urlPathEscape(value string) string {

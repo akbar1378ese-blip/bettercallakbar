@@ -290,7 +290,7 @@ func (a *SUBController) subs(c *gin.Context) {
 
 func (a *SUBController) subWireguardConfig(c *gin.Context) {
 	subID := c.Param("subid")
-	email := strings.TrimSpace(c.Param("email"))
+	email := strings.TrimSpace(strings.TrimSuffix(c.Param("email"), ".conf"))
 	_, _, _, hostHeader := a.subService.ResolveRequest(c)
 	subReq := a.subService.ForRequest(hostHeader)
 	subURL, _, _ := subReq.BuildURLs(a.subPath, a.subJsonPath, a.subClashPath, subID)
@@ -300,7 +300,7 @@ func (a *SUBController) subWireguardConfig(c *gin.Context) {
 		}
 		setNoCacheHeaders(c)
 		c.Header("Content-Disposition", fmt.Sprintf("attachment; filename=\"%s\"", entry.Filename))
-		c.Data(http.StatusOK, "text/plain; charset=utf-8", []byte(entry.Config))
+		c.Data(http.StatusOK, "application/x-wireguard-config; charset=utf-8", []byte(entry.Config))
 		return
 	}
 	c.String(http.StatusNotFound, "wireguard config not found")
@@ -308,7 +308,7 @@ func (a *SUBController) subWireguardConfig(c *gin.Context) {
 
 func (a *SUBController) subOpenvpnConfig(c *gin.Context) {
 	subID := c.Param("subid")
-	email := strings.TrimSpace(c.Param("email"))
+	email := strings.TrimSpace(strings.TrimSuffix(c.Param("email"), ".ovpn"))
 	_, _, _, hostHeader := a.subService.ResolveRequest(c)
 	subReq := a.subService.ForRequest(hostHeader)
 	subURL, _, _ := subReq.BuildURLs(a.subPath, a.subJsonPath, a.subClashPath, subID)
@@ -328,13 +328,14 @@ func (a *SUBController) subOpenvpnConfig(c *gin.Context) {
 func (a *SUBController) subInfo(c *gin.Context) {
 	subId := c.Param("subid")
 	_, host, _, hostHeader := a.subService.ResolveRequest(c)
-	subs, emails, lastOnline, traffic, err := a.subService.GetSubs(subId, host)
+	subReq := a.subService.ForRequest(host)
+	subs, emails, lastOnline, traffic, err := subReq.getSubs(subId)
 	if err != nil || len(subs) == 0 {
 		writeSubError(c, err)
 		return
 	}
 
-	subURL, subJsonURL, subClashURL := a.subService.BuildURLs(a.subPath, a.subJsonPath, a.subClashPath, subId)
+	subURL, subJsonURL, subClashURL := subReq.BuildURLs(a.subPath, a.subJsonPath, a.subClashPath, subId)
 	if !a.jsonEnabled {
 		subJsonURL = ""
 	}
@@ -347,7 +348,7 @@ func (a *SUBController) subInfo(c *gin.Context) {
 		basePath = "/"
 	}
 	basePathStr := basePath.(string)
-	page := a.subService.BuildPageData(subId, hostHeader, traffic, lastOnline, subs, emails, subURL, subJsonURL, subClashURL, basePathStr, a.subTitle, a.subSupportUrl)
+	page := subReq.BuildPageData(subId, hostHeader, traffic, lastOnline, subs, emails, subURL, subJsonURL, subClashURL, basePathStr, a.subTitle, a.subSupportUrl)
 
 	usedTraffic := page.DownloadByte + page.UploadByte
 	status := "disabled"
@@ -409,9 +410,8 @@ func (a *SUBController) subInfo(c *gin.Context) {
 		"data_limit_reset_strategy": "no_reset",
 	}
 
-	infoReq := a.subService.ForRequest(hostHeader)
-	payload["wireguard"] = infoReq.BuildWireguardConfigs(subId, subURL)
-	payload["openvpn"] = infoReq.BuildOpenvpnConfigs(subId, subURL)
+	payload["wireguard"] = subReq.BuildWireguardConfigs(subId, subURL)
+	payload["openvpn"] = subReq.BuildOpenvpnConfigs(subId, subURL)
 
 	setNoCacheHeaders(c)
 	c.JSON(http.StatusOK, payload)

@@ -33,7 +33,7 @@ func TestEmbeddedSubThemeRendersVpnSection(t *testing.T) {
 		"links":    []string{},
 		"emails":   []string{},
 		"wireguard": []WireguardConfigEntry{
-			{Email: "wg@example.com", Remark: "wg", Endpoint: "1.2.3.4:51820", Address: "10.0.0.2/32", DownloadURL: "https://panel.example/sub/sub123/wireguard/wg@example.com"},
+			{Email: "wg@example.com", Remark: "wg", Endpoint: "1.2.3.4:51820", Address: "10.0.0.2/32", DownloadURL: "https://panel.example/sub/sub123/wireguard/wg@example.com.conf"},
 		},
 		"openvpn": []OpenvpnConfigEntry{
 			{Email: "ovpn@example.com", Remark: "ovpn", Username: "ovpn@example.com", Password: "secret", Server: "1.2.3.4", Port: 1194, Protocol: "udp", Cipher: "AES-256-GCM", DownloadURL: "https://panel.example/sub/sub123/openvpn/ovpn@example.com"},
@@ -50,7 +50,7 @@ func TestEmbeddedSubThemeRendersVpnSection(t *testing.T) {
 		"secret",
 		"wg@example.com",
 		"/sub/sub123/openvpn/ovpn@example.com",
-		"/sub/sub123/wireguard/wg@example.com",
+		"/sub/sub123/wireguard/wg@example.com.conf",
 	} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("rendered theme missing %q", want)
