@@ -43,7 +43,7 @@ export const OpenvpnInboundSettingsSchema = z.object({
   network: z.string().default('10.8.0.0'),
   mask: z.string().default('255.255.255.0'),
   mtu: optionalClearedInt(z.number().int().min(576).max(9000)),
-  redirectGateway: z.boolean().default(false),
+  redirectGateway: z.boolean().default(true),
   pushRoutes: z.string().default(''),
   clients: z.array(OpenvpnClientSchema).default([]),
 });

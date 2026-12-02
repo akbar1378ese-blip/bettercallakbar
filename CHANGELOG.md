@@ -2,6 +2,12 @@
 
 Notable bettercallakbar changes are documented here.
 
+## 1.8.1
+
+### Fixed
+
+- OpenVPN inbounds now default to full-tunnel routing (`redirectGateway: true`). New panel-managed OpenVPN clients receive a pushed default route, so their public IP changes to the server IP as users expect, instead of keeping the mobile/ISP IP while only DNS went through the tunnel. Existing inbounds keep their saved setting.
+
 ## 1.8.0
 
 ### Added

@@ -242,7 +242,7 @@ export function createDefaultOpenvpnInboundSettings(): OpenvpnInboundSettings {
     network: '10.8.0.0',
     mask: '255.255.255.0',
     mtu: 1500,
-    redirectGateway: false,
+    redirectGateway: true,
     pushRoutes: '',
     clients: [],
   };
