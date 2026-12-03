@@ -282,6 +282,7 @@ func (s *XrayService) GetXrayConfig() (*xray.Config, error) {
 				wgPeers = []any{}
 			}
 			settings["peers"] = wgPeers
+			normalizeWireguardLocalAddress(settings)
 			mutated = true
 		} else {
 			_, hadClients := settings["clients"]
@@ -1600,4 +1601,63 @@ func liftOutboundsXhttpSessionIDKeys(raw json_util.RawMessage) json_util.RawMess
 		return rewritten
 	}
 	return raw
+}
+
+
+func wireguardHasLocalAddress(settings map[string]any) bool {
+	for _, key := range []string{"endpoint", "address"} {
+		if v, ok := settings[key]; ok {
+			switch val := v.(type) {
+			case []any:
+				if len(val) > 0 {
+					return true
+				}
+			case []string:
+				if len(val) > 0 {
+					return true
+				}
+			case string:
+				if strings.TrimSpace(val) != "" {
+					return true
+				}
+			}
+		}
+	}
+	return false
+}
+
+func normalizeWireguardLocalAddress(settings map[string]any) {
+	var addrs []string
+	for _, key := range []string{"endpoint", "address"} {
+		v, ok := settings[key]
+		if !ok {
+			continue
+		}
+		switch val := v.(type) {
+		case []any:
+			for _, item := range val {
+				if s, ok := item.(string); ok && strings.TrimSpace(s) != "" {
+					addrs = append(addrs, s)
+				}
+			}
+		case []string:
+			for _, s := range val {
+				if strings.TrimSpace(s) != "" {
+					addrs = append(addrs, s)
+				}
+			}
+		case string:
+			if strings.TrimSpace(val) != "" {
+				addrs = append(addrs, val)
+			}
+		}
+		if len(addrs) > 0 {
+			break
+		}
+	}
+	if len(addrs) == 0 {
+		addrs = []string{"10.0.0.1/24"}
+	}
+	settings["endpoint"] = addrs
+	settings["address"] = addrs
 }

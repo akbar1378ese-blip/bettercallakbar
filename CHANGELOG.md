@@ -2,6 +2,14 @@
 
 Notable bettercallakbar changes are documented here.
 
+## 1.9.9
+
+### Fixed
+
+- WireGuard inbounds now always include a server tunnel address in generated Xray config. New WireGuard inbounds default to `10.0.0.1/24`, the inbound form exposes the local address field, and existing WireGuard inbounds missing an address are migrated automatically. This fixes WireGuard clients connecting but passing no traffic on some deployments.
+- Admin and reseller panel quotas are now enforced when creating or updating clients. Client allocation cannot exceed the admin's remaining panel quota, and the client form shows the remaining quota for account creation.
+- Deleting a client or bulk-deleting clients now warns that remaining traffic will be burned and not refunded to the admin quota.
+
 ## 1.9.0
 
 ### Fixed

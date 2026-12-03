@@ -324,6 +324,7 @@
       "deleteInboundContent": "确定要删除入站吗？",
       "deleteConfirmTitle": "删除入站 \"{remark}\"？",
       "deleteConfirmContent": "将删除此入站及其所有客户端。该操作不可撤销。",
+      "remainingQuota": "剩余配额",
       "resetConfirmTitle": "重置 \"{remark}\" 的流量？",
       "resetConfirmContent": "将此入站的上/下行计数器清零。",
       "selectedCount": "已选 {count} 项",
@@ -965,7 +966,9 @@
       "uploadMbpsDesc": "Aggregate upload speed across all connections. 0 = unlimited.",
       "downloadMbps": "Download Limit (Mbps)",
       "downloadMbpsDesc": "Aggregate download speed across all connections. 0 = unlimited.",
-      "openvpnCredentialsHint": "OpenVPN username is the client email; the password is the credential used in the .ovpn profile."
+      "openvpnCredentialsHint": "OpenVPN username is the client email; the password is the credential used in the .ovpn profile.",
+      "remainingQuota": "剩余配额",
+      "deleteQuotaWarning": "剩余流量将被作废，不会退还到您的配额。"
     },
     "groups": {
       "title": "分组",
@@ -1807,7 +1810,8 @@
         "allowedIPs": "允许的 IP",
         "endpoint": "端点",
         "psk": "共享密钥",
-        "domainStrategy": "域策略"
+        "domainStrategy": "域策略",
+        "address": "本地地址"
       },
       "tun": {
         "nameDesc": "TUN 接口的名称。默认值为 'xray0'",

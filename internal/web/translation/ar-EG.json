@@ -324,6 +324,7 @@
       "deleteInboundContent": "متأكد إنك عايز تحذف الإدخال؟",
       "deleteConfirmTitle": "حذف الإدخال \"{remark}\"؟",
       "deleteConfirmContent": "سيؤدي هذا إلى إزالة الإدخال وجميع عملائه. لا يمكن التراجع.",
+      "remainingQuota": "الحصة المتبقية",
       "resetConfirmTitle": "إعادة تعيين ترافيك \"{remark}\"؟",
       "resetConfirmContent": "يعيد عدادات الإرسال/الاستقبال لهذا الإدخال إلى 0.",
       "selectedCount": "{count} محدد",
@@ -965,7 +966,9 @@
       "uploadMbpsDesc": "Aggregate upload speed across all connections. 0 = unlimited.",
       "downloadMbps": "Download Limit (Mbps)",
       "downloadMbpsDesc": "Aggregate download speed across all connections. 0 = unlimited.",
-      "openvpnCredentialsHint": "OpenVPN username is the client email; the password is the credential used in the .ovpn profile."
+      "openvpnCredentialsHint": "OpenVPN username is the client email; the password is the credential used in the .ovpn profile.",
+      "remainingQuota": "الحصة المتبقية",
+      "deleteQuotaWarning": "سيتم حرق حركة المرور المتبقية ولن تُعاد إلى حصتك."
     },
     "groups": {
       "title": "المجموعات",
@@ -1807,7 +1810,8 @@
         "allowedIPs": "عناوين IP المسموح بها",
         "endpoint": "النهاية",
         "psk": "المفتاح المشترك",
-        "domainStrategy": "استراتيجية الدومين"
+        "domainStrategy": "استراتيجية الدومين",
+        "address": "العنوان المحلي"
       },
       "tun": {
         "nameDesc": "اسم واجهة TUN. القيمة الافتراضية هي 'xray0'",

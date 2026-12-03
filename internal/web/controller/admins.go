@@ -3,6 +3,8 @@ package controller
 import (
 	"strconv"
 
+	"github.com/mhsanaei/3x-ui/v3/internal/database"
+	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
 	"github.com/mhsanaei/3x-ui/v3/internal/web/service/panel"
 
 	"github.com/gin-gonic/gin"
@@ -41,18 +43,35 @@ func (a *AdminController) current(c *gin.Context) {
 		return
 	}
 
+	var allocatedBytes int64
+	_ = database.GetDB().Model(&model.ClientRecord{}).Where("owner_admin_id = ?", user.Id).Select("COALESCE(SUM(total_gb), 0)").Scan(&allocatedBytes).Error
+	remainingBytes := int64(0)
+	if user.DataLimit > 0 {
+		remainingBytes = user.DataLimit - allocatedBytes
+		if remainingBytes < 0 {
+			remainingBytes = 0
+		}
+	}
 	jsonObj(c, gin.H{
-		"id":            user.Id,
-		"username":      user.Username,
-		"status":        user.Status,
-		"roleId":        user.RoleId,
-		"role_id":       user.RoleId,
-		"profileTitle":  user.ProfileTitle,
-		"profile_title": user.ProfileTitle,
-		"permissions":   role.PermissionsJSON,
-		"limits":        role.LimitsJSON,
-		"features":      role.FeaturesJSON,
-		"access":        role.AccessJSON,
+		"id":             user.Id,
+		"username":       user.Username,
+		"status":         user.Status,
+		"roleId":         user.RoleId,
+		"role_id":        user.RoleId,
+		"dataLimit":      user.DataLimit,
+		"data_limit":     user.DataLimit,
+		"usedBytes":      user.UsedBytes,
+		"used_bytes":     user.UsedBytes,
+		"allocatedBytes": allocatedBytes,
+		"allocated_bytes": allocatedBytes,
+		"remainingBytes": remainingBytes,
+		"remaining_bytes": remainingBytes,
+		"profileTitle":   user.ProfileTitle,
+		"profile_title":  user.ProfileTitle,
+		"permissions":    role.PermissionsJSON,
+		"limits":         role.LimitsJSON,
+		"features":       role.FeaturesJSON,
+		"access":         role.AccessJSON,
 		"role": gin.H{
 			"id":          role.Id,
 			"name":        role.Name,

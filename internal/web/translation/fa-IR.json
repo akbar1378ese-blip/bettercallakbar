@@ -324,6 +324,7 @@
       "deleteInboundContent": "آیا مطمئن به حذف ورودی هستید؟",
       "deleteConfirmTitle": "اینباند «{remark}» حذف شود؟",
       "deleteConfirmContent": "این اینباند و تمام کلاینت‌های آن حذف می‌شود. این عمل غیرقابل بازگشت است.",
+      "remainingQuota": "سهمیه باقی‌مانده",
       "resetConfirmTitle": "ترافیک اینباند «{remark}» صفر شود؟",
       "resetConfirmContent": "شمارنده‌های ارسال/دریافت این اینباند به صفر برمی‌گردد.",
       "selectedCount": "{count} انتخاب‌شده",
@@ -1070,7 +1071,9 @@
       "uploadMbpsDesc": "مجموع سرعت آپلود همه اتصال‌های کلاینت. ۰ = نامحدود",
       "downloadMbps": "محدودیت سرعت دانلود (Mbps)",
       "downloadMbpsDesc": "مجموع سرعت دانلود همه اتصال‌های کلاینت. ۰ = نامحدود",
-      "openvpnCredentialsHint": "OpenVPN username is the client email; the password is the credential used in the .ovpn profile."
+      "openvpnCredentialsHint": "OpenVPN username is the client email; the password is the credential used in the .ovpn profile.",
+      "remainingQuota": "سهمیه باقی‌مانده",
+      "deleteQuotaWarning": "ترافیک باقی‌مانده سوزانده می‌شود و به سهمیه شما برگردانده نمی‌شود."
     },
     "groups": {
       "title": "گروه‌ها",
@@ -1922,7 +1925,8 @@
         "allowedIPs": "آی‌پی‌های مجاز",
         "endpoint": "نقطه پایانی",
         "psk": "کلید مشترک",
-        "domainStrategy": "استراتژی حل دامنه"
+        "domainStrategy": "استراتژی حل دامنه",
+        "address": "آدرس محلی"
       },
       "tun": {
         "nameDesc": "نام رابط TUN. مقدار پیش‌فرض 'xray0' است",

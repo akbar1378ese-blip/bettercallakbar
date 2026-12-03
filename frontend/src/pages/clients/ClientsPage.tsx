@@ -574,9 +574,21 @@ export default function ClientsPage() {
   }
 
   function onDelete(row: ClientRecord) {
+    const used = Number(row.traffic?.up || 0) + Number(row.traffic?.down || 0);
+    const total = Number(row.totalGB || 0);
+    const hasRemaining = total > 0 && total - used > 0;
     modal.confirm({
       title: t('pages.clients.deleteConfirmTitle', { email: row.email }),
-      content: t('pages.clients.deleteConfirmContent'),
+      content: (
+        <div>
+          <div>{t('pages.clients.deleteConfirmContent')}</div>
+          {hasRemaining ? (
+            <div style={{ marginTop: 8, color: '#d97706' }}>
+              {t('pages.clients.deleteQuotaWarning', { defaultValue: 'Remaining traffic will be burned and not refunded to your quota.' })}
+            </div>
+          ) : null}
+        </div>
+      ),
       okText: t('delete'),
       okType: 'danger',
       cancelText: t('cancel'),
@@ -797,7 +809,14 @@ export default function ClientsPage() {
     if (emails.length === 0) return;
     modal.confirm({
       title: t('pages.clients.bulkDeleteConfirmTitle', { count: emails.length }),
-      content: t('pages.clients.bulkDeleteConfirmContent'),
+      content: (
+        <div>
+          <div>{t('pages.clients.bulkDeleteConfirmContent')}</div>
+          <div style={{ marginTop: 8, color: '#d97706' }}>
+            {t('pages.clients.deleteQuotaWarning', { defaultValue: 'Remaining traffic will be burned and not refunded to your quota.' })}
+          </div>
+        </div>
+      ),
       okText: t('delete'),
       okType: 'danger',
       cancelText: t('cancel'),

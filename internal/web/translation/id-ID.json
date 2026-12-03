@@ -324,6 +324,7 @@
       "deleteInboundContent": "Apakah Anda yakin ingin menghapus masuk?",
       "deleteConfirmTitle": "Hapus inbound \"{remark}\"?",
       "deleteConfirmContent": "Tindakan ini menghapus inbound beserta semua kliennya. Tidak dapat dibatalkan.",
+      "remainingQuota": "Kuota tersisa",
       "resetConfirmTitle": "Reset trafik \"{remark}\"?",
       "resetConfirmContent": "Mengatur ulang counter unggah/unduh ke 0 untuk inbound ini.",
       "selectedCount": "{count} dipilih",
@@ -965,7 +966,9 @@
       "uploadMbpsDesc": "Aggregate upload speed across all connections. 0 = unlimited.",
       "downloadMbps": "Download Limit (Mbps)",
       "downloadMbpsDesc": "Aggregate download speed across all connections. 0 = unlimited.",
-      "openvpnCredentialsHint": "OpenVPN username is the client email; the password is the credential used in the .ovpn profile."
+      "openvpnCredentialsHint": "OpenVPN username is the client email; the password is the credential used in the .ovpn profile.",
+      "remainingQuota": "Kuota tersisa",
+      "deleteQuotaWarning": "Sisa trafik akan hangus dan tidak dikembalikan ke kuota Anda."
     },
     "groups": {
       "title": "Grup",
@@ -1807,7 +1810,8 @@
         "allowedIPs": "IP yang Diizinkan",
         "endpoint": "Titik Akhir",
         "psk": "Kunci Pra-Bagi",
-        "domainStrategy": "Strategi Domain"
+        "domainStrategy": "Strategi Domain",
+        "address": "Alamat lokal"
       },
       "tun": {
         "nameDesc": "Nama antarmuka TUN. Standar adalah 'xray0'",

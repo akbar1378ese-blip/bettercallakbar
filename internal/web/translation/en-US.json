@@ -324,6 +324,7 @@
       "deleteInboundContent": "Are you sure you want to delete this inbound?",
       "deleteConfirmTitle": "Delete inbound \"{remark}\"?",
       "deleteConfirmContent": "This removes the inbound and all its clients. This cannot be undone.",
+      "remainingQuota": "Remaining quota",
       "resetConfirmTitle": "Reset traffic for \"{remark}\"?",
       "resetConfirmContent": "Resets up/down counters to 0 for this inbound.",
       "selectedCount": "{count} selected",
@@ -1070,7 +1071,9 @@
       "uploadMbpsDesc": "Aggregate upload speed across all connections. 0 = unlimited.",
       "downloadMbps": "Download Limit (Mbps)",
       "downloadMbpsDesc": "Aggregate download speed across all connections. 0 = unlimited.",
-      "openvpnCredentialsHint": "OpenVPN username is the client email; the password is the credential used in the .ovpn profile."
+      "openvpnCredentialsHint": "OpenVPN username is the client email; the password is the credential used in the .ovpn profile.",
+      "remainingQuota": "Remaining quota",
+      "deleteQuotaWarning": "Remaining traffic will be burned and not refunded to your quota."
     },
     "groups": {
       "title": "Groups",
@@ -2084,7 +2087,8 @@
         "allowedIPs": "Allowed IPs",
         "endpoint": "Endpoint",
         "psk": "PreShared Key",
-        "domainStrategy": "Domain Strategy"
+        "domainStrategy": "Domain Strategy",
+        "address": "Local address"
       },
       "tun": {
         "nameDesc": "The name of the TUN interface. Default is 'xray0'",

@@ -27,6 +27,9 @@ export default function WireguardFields({ wgPubKey, regenInboundWg }: WireguardF
       <FormField name={['settings', 'mtu']} label="MTU">
         <InputNumber />
       </FormField>
+      <FormField name={['settings', 'address']} label={t('pages.xray.wireguard.address', { defaultValue: 'Local address' })}>
+        <Select mode="tags" tokenSeparators={[',', ' ']} placeholder="10.0.0.1/24" />
+      </FormField>
       <FormField name={['settings', 'dns']} label={t('pages.inbounds.info.dns')}>
         <Input placeholder="1.1.1.1, 1.0.0.1" />
       </FormField>

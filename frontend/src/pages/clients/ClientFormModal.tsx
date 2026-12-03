@@ -199,6 +199,7 @@ export default function ClientFormModal({
   const [ipsLoading, setIpsLoading] = useState(false);
   const [ipsClearing, setIpsClearing] = useState(false);
   const [ipsModalOpen, setIpsModalOpen] = useState(false);
+  const [adminQuota, setAdminQuota] = useState<{ remainingBytes: number; dataLimit: number } | null>(null);
 
   function addExternalLinkRow(kind: 'link' | 'subscription') {
     appendExternalLink({ kind, value: '' });
@@ -207,6 +208,19 @@ export default function ClientFormModal({
   useEffect(() => {
     if (!open) return;
     setIpsModalOpen(false);
+    HttpUtil.get('/panel/api/admins/current')
+      .then((msg: ApiMsg<any>) => {
+        if (msg?.success && msg.obj) {
+          const dataLimit = Number(msg.obj.dataLimit ?? msg.obj.data_limit ?? 0);
+          const remainingBytes = Number(msg.obj.remainingBytes ?? msg.obj.remaining_bytes ?? 0);
+          if (dataLimit > 0) {
+            setAdminQuota({ remainingBytes, dataLimit });
+          } else {
+            setAdminQuota(null);
+          }
+        }
+      })
+      .catch(() => setAdminQuota(null));
 
     if (isEdit && client) {
       const et = Number(client.expiryTime) || 0;
@@ -662,6 +676,11 @@ export default function ClientFormModal({
                           >
                             <InputNumber min={0} step={1} style={{ width: '100%' }} />
                           </FormField>
+                          {adminQuota ? (
+                            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                              {t('pages.clients.remainingQuota', { defaultValue: 'Remaining quota' })}: {(adminQuota.remainingBytes / (1024 * 1024 * 1024)).toFixed(2)} GB
+                            </Typography.Text>
+                          ) : null}
                         </Col>
                         <Col xs={24} md={6}>
                           <Form.Item label={t('pages.clients.limitIp')} tooltip={t('pages.clients.limitIpDesc')}>

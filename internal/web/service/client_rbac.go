@@ -1073,6 +1073,38 @@ func (s *ClientService) ValidateClientLimitsForAdmin(user *model.User, client mo
 		}
 	}
 
+	if user.DataLimit > 0 {
+		var allocated int64
+		if err := database.GetDB().
+			Model(&model.ClientRecord{}).
+			Where("owner_admin_id = ?", user.Id).
+			Select("COALESCE(SUM(total_gb), 0)").
+			Scan(&allocated).Error; err != nil {
+			return err
+		}
+		var existingTotal int64
+		email := strings.TrimSpace(client.Email)
+		if email != "" {
+			var rec model.ClientRecord
+			if err := database.GetDB().
+				Select("total_gb").
+				Where("email = ? AND owner_admin_id = ?", email, user.Id).
+				Take(&rec).Error; err == nil {
+				existingTotal = rec.TotalGB
+			} else if !errors.Is(err, gorm.ErrRecordNotFound) {
+				return err
+			}
+		}
+		nextAllocated := allocated - existingTotal + client.TotalGB
+		if nextAllocated > user.DataLimit {
+			remaining := user.DataLimit - (allocated - existingTotal)
+			if remaining < 0 {
+				remaining = 0
+			}
+			return common.NewErrorf("Admin quota exceeded. Remaining quota: %d bytes.", remaining)
+		}
+	}
+
 	return validateClientAgainstRoleLimits(limits, client, time.Now().UnixMilli())
 }
 

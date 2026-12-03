@@ -324,6 +324,7 @@
       "deleteInboundContent": "Bu gelen bağlantıyı silmek istediğinizden emin misiniz?",
       "deleteConfirmTitle": "\"{remark}\" gelen bağlantı silinsin mi?",
       "deleteConfirmContent": "Bu işlem gelen bağlantıyı ve tüm kullanıcılarını siler. Geri alınamaz.",
+      "remainingQuota": "Kalan kota",
       "resetConfirmTitle": "\"{remark}\" trafiği sıfırlansın mı?",
       "resetConfirmContent": "Bu gelen bağlantı için gönderme/alma sayaçlarını 0'a sıfırlar.",
       "selectedCount": "{count} seçildi",
@@ -965,7 +966,9 @@
       "uploadMbpsDesc": "Aggregate upload speed across all connections. 0 = unlimited.",
       "downloadMbps": "Download Limit (Mbps)",
       "downloadMbpsDesc": "Aggregate download speed across all connections. 0 = unlimited.",
-      "openvpnCredentialsHint": "OpenVPN username is the client email; the password is the credential used in the .ovpn profile."
+      "openvpnCredentialsHint": "OpenVPN username is the client email; the password is the credential used in the .ovpn profile.",
+      "remainingQuota": "Kalan kota",
+      "deleteQuotaWarning": "Kalan trafik yanacak ve kotanıza iade edilmeyecektir."
     },
     "groups": {
       "title": "Gruplar",
@@ -1853,7 +1856,8 @@
         "allowedIPs": "İzin Verilen IP'ler",
         "endpoint": "Uç Nokta",
         "psk": "Ön Paylaşılan Anahtar",
-        "domainStrategy": "Alan Adı Stratejisi"
+        "domainStrategy": "Alan Adı Stratejisi",
+        "address": "Yerel adres"
       },
       "tun": {
         "nameDesc": "TUN arabiriminin adı. Varsayılan değer 'xray0'dır.",

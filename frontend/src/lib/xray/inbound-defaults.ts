@@ -270,6 +270,7 @@ export function createDefaultTunInboundSettings(): TunInboundSettings {
 export interface WireguardInboundSeed {
   mtu?: number;
   secretKey?: string;
+  address?: string[];
   noKernelTun?: boolean;
 }
 
@@ -283,6 +284,7 @@ export function createDefaultWireguardInboundSettings(
   return {
     mtu: seed.mtu ?? 1420,
     secretKey: seed.secretKey ?? Wireguard.generateKeypair().privateKey,
+    address: seed.address ?? ['10.0.0.1/24'],
     peers: [],
     clients: [],
     noKernelTun: seed.noKernelTun ?? false,

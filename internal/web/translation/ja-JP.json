@@ -324,6 +324,7 @@
       "deleteInboundContent": "インバウンドを削除してもよろしいですか？",
       "deleteConfirmTitle": "インバウンド「{remark}」を削除しますか？",
       "deleteConfirmContent": "インバウンドと関連付けされたすべてのクライアントを削除します。元に戻せません。",
+      "remainingQuota": "残りのクォータ",
       "resetConfirmTitle": "「{remark}」のトラフィックをリセットしますか？",
       "resetConfirmContent": "このインバウンドの送受信カウンタを 0 にリセットします。",
       "selectedCount": "{count} 選択中",
@@ -965,7 +966,9 @@
       "uploadMbpsDesc": "Aggregate upload speed across all connections. 0 = unlimited.",
       "downloadMbps": "Download Limit (Mbps)",
       "downloadMbpsDesc": "Aggregate download speed across all connections. 0 = unlimited.",
-      "openvpnCredentialsHint": "OpenVPN username is the client email; the password is the credential used in the .ovpn profile."
+      "openvpnCredentialsHint": "OpenVPN username is the client email; the password is the credential used in the .ovpn profile.",
+      "remainingQuota": "残りのクォータ",
+      "deleteQuotaWarning": "残りの通信量は破棄され、クォータに返還されません。"
     },
     "groups": {
       "title": "グループ",
@@ -1807,7 +1810,8 @@
         "allowedIPs": "許可されたIP",
         "endpoint": "エンドポイント",
         "psk": "共有キー",
-        "domainStrategy": "ドメイン戦略"
+        "domainStrategy": "ドメイン戦略",
+        "address": "ローカルアドレス"
       },
       "tun": {
         "nameDesc": "TUN インターフェースの名前。デフォルトは 'xray0' です",

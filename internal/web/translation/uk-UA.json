@@ -324,6 +324,7 @@
       "deleteInboundContent": "Ви впевнені, що хочете видалити вхідні?",
       "deleteConfirmTitle": "Видалити вхідні \"{remark}\"?",
       "deleteConfirmContent": "Це видалить вхідні та всіх його клієнтів. Цю дію неможливо скасувати.",
+      "remainingQuota": "Залишок квоти",
       "resetConfirmTitle": "Скинути трафік \"{remark}\"?",
       "resetConfirmContent": "Скидає лічильники відправки/отримання цього вхідного до 0.",
       "selectedCount": "Обрано {count}",
@@ -965,7 +966,9 @@
       "uploadMbpsDesc": "Aggregate upload speed across all connections. 0 = unlimited.",
       "downloadMbps": "Download Limit (Mbps)",
       "downloadMbpsDesc": "Aggregate download speed across all connections. 0 = unlimited.",
-      "openvpnCredentialsHint": "OpenVPN username is the client email; the password is the credential used in the .ovpn profile."
+      "openvpnCredentialsHint": "OpenVPN username is the client email; the password is the credential used in the .ovpn profile.",
+      "remainingQuota": "Залишок квоти",
+      "deleteQuotaWarning": "Залишок трафіку буде спалено і не буде повернуто до вашої квоти."
     },
     "groups": {
       "title": "Групи",
@@ -1807,7 +1810,8 @@
         "allowedIPs": "Дозволені IP-адреси",
         "endpoint": "Кінцева точка",
         "psk": "Спільний ключ",
-        "domainStrategy": "Стратегія домену"
+        "domainStrategy": "Стратегія домену",
+        "address": "Локальна адреса"
       },
       "tun": {
         "nameDesc": "Назва інтерфейсу TUN. Значення за замовчуванням - 'xray0'",

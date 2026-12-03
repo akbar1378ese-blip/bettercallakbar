@@ -324,6 +324,7 @@
       "deleteInboundContent": "Xác nhận xóa điểm vào? (Inbound)",
       "deleteConfirmTitle": "Xóa inbound \"{remark}\"?",
       "deleteConfirmContent": "Hành động này xóa inbound và toàn bộ khách hàng của nó. Không thể hoàn tác.",
+      "remainingQuota": "Hạn mức còn lại",
       "resetConfirmTitle": "Đặt lại lưu lượng của \"{remark}\"?",
       "resetConfirmContent": "Đặt lại bộ đếm lên/xuống về 0 cho inbound này.",
       "selectedCount": "Đã chọn {count}",
@@ -965,7 +966,9 @@
       "uploadMbpsDesc": "Aggregate upload speed across all connections. 0 = unlimited.",
       "downloadMbps": "Download Limit (Mbps)",
       "downloadMbpsDesc": "Aggregate download speed across all connections. 0 = unlimited.",
-      "openvpnCredentialsHint": "OpenVPN username is the client email; the password is the credential used in the .ovpn profile."
+      "openvpnCredentialsHint": "OpenVPN username is the client email; the password is the credential used in the .ovpn profile.",
+      "remainingQuota": "Hạn mức còn lại",
+      "deleteQuotaWarning": "Lưu lượng còn lại sẽ bị mất và không được hoàn lại vào hạn mức của bạn."
     },
     "groups": {
       "title": "Nhóm",
@@ -1807,7 +1810,8 @@
         "allowedIPs": "IP được phép",
         "endpoint": "Điểm cuối",
         "psk": "Khóa chia sẻ",
-        "domainStrategy": "Chiến lược tên miền"
+        "domainStrategy": "Chiến lược tên miền",
+        "address": "Địa chỉ cục bộ"
       },
       "tun": {
         "nameDesc": "Tên của giao diện TUN. Giá trị mặc định là 'xray0'",

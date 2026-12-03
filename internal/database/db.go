@@ -145,6 +145,9 @@ func initModels() error {
 	if err := migrateVmessRemovedSecurities(); err != nil {
 		return err
 	}
+	if err := migrateWireguardInboundAddress(); err != nil {
+		return err
+	}
 	if IsPostgres() {
 		if err := resyncPostgresSequences(db, models); err != nil {
 			log.Printf("Error resyncing postgres sequences: %v", err)
@@ -943,6 +946,63 @@ func migrateVmessRemovedSecurities() error {
 		log.Printf("Rewrote removed vmess security values on %d inbound(s)", migrated)
 	}
 	return nil
+}
+
+func migrateWireguardInboundAddress() error {
+	var inbounds []model.Inbound
+	if err := db.Where("protocol = ?", model.WireGuard).Find(&inbounds).Error; err != nil {
+		return err
+	}
+	migrated := int64(0)
+	for _, inbound := range inbounds {
+		if strings.TrimSpace(inbound.Settings) == "" {
+			continue
+		}
+		var settings map[string]any
+		if err := json.Unmarshal([]byte(inbound.Settings), &settings); err != nil {
+			continue
+		}
+		if hasWireguardLocalAddress(settings) {
+			continue
+		}
+		settings["address"] = []string{"10.0.0.1/24"}
+		newSettings, err := json.MarshalIndent(settings, "", "  ")
+		if err != nil {
+			log.Printf("migrateWireguardInboundAddress: skip inbound %d (marshal failed): %v", inbound.Id, err)
+			continue
+		}
+		if err := db.Model(&model.Inbound{}).Where("id = ?", inbound.Id).
+			Update("settings", string(newSettings)).Error; err != nil {
+			return err
+		}
+		migrated++
+	}
+	if migrated > 0 {
+		log.Printf("Added default WireGuard local address to %d inbound(s)", migrated)
+	}
+	return nil
+}
+
+func hasWireguardLocalAddress(settings map[string]any) bool {
+	for _, key := range []string{"endpoint", "address"} {
+		if v, ok := settings[key]; ok {
+			switch val := v.(type) {
+			case []any:
+				if len(val) > 0 {
+					return true
+				}
+			case []string:
+				if len(val) > 0 {
+					return true
+				}
+			case string:
+				if strings.TrimSpace(val) != "" {
+					return true
+				}
+			}
+		}
+	}
+	return false
 }
 
 // normalizeInboundSubSortIndex lifts sub_sort_index values below the 1-based
