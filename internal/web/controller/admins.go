@@ -45,33 +45,37 @@ func (a *AdminController) current(c *gin.Context) {
 
 	var allocatedBytes int64
 	_ = database.GetDB().Model(&model.ClientRecord{}).Where("owner_admin_id = ?", user.Id).Select("COALESCE(SUM(total_gb), 0)").Scan(&allocatedBytes).Error
+	usedBytes := user.UsedBytes
+	if usedBytes < 0 {
+		usedBytes = 0
+	}
 	remainingBytes := int64(0)
 	if user.DataLimit > 0 {
-		remainingBytes = user.DataLimit - allocatedBytes
+		remainingBytes = user.DataLimit - usedBytes - allocatedBytes
 		if remainingBytes < 0 {
 			remainingBytes = 0
 		}
 	}
 	jsonObj(c, gin.H{
-		"id":             user.Id,
-		"username":       user.Username,
-		"status":         user.Status,
-		"roleId":         user.RoleId,
-		"role_id":        user.RoleId,
-		"dataLimit":      user.DataLimit,
-		"data_limit":     user.DataLimit,
-		"usedBytes":      user.UsedBytes,
-		"used_bytes":     user.UsedBytes,
-		"allocatedBytes": allocatedBytes,
+		"id":              user.Id,
+		"username":        user.Username,
+		"status":          user.Status,
+		"roleId":          user.RoleId,
+		"role_id":         user.RoleId,
+		"dataLimit":       user.DataLimit,
+		"data_limit":      user.DataLimit,
+		"usedBytes":       usedBytes,
+		"used_bytes":      usedBytes,
+		"allocatedBytes":  allocatedBytes,
 		"allocated_bytes": allocatedBytes,
-		"remainingBytes": remainingBytes,
+		"remainingBytes":  remainingBytes,
 		"remaining_bytes": remainingBytes,
-		"profileTitle":   user.ProfileTitle,
-		"profile_title":  user.ProfileTitle,
-		"permissions":    role.PermissionsJSON,
-		"limits":         role.LimitsJSON,
-		"features":       role.FeaturesJSON,
-		"access":         role.AccessJSON,
+		"profileTitle":    user.ProfileTitle,
+		"profile_title":   user.ProfileTitle,
+		"permissions":     role.PermissionsJSON,
+		"limits":          role.LimitsJSON,
+		"features":        role.FeaturesJSON,
+		"access":          role.AccessJSON,
 		"role": gin.H{
 			"id":          role.Id,
 			"name":        role.Name,

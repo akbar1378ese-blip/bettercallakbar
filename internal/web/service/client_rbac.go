@@ -1095,13 +1095,17 @@ func (s *ClientService) ValidateClientLimitsForAdmin(user *model.User, client mo
 				return err
 			}
 		}
+		usedBytes := user.UsedBytes
+		if usedBytes < 0 {
+			usedBytes = 0
+		}
 		nextAllocated := allocated - existingTotal + client.TotalGB
-		if nextAllocated > user.DataLimit {
-			remaining := user.DataLimit - (allocated - existingTotal)
+		if usedBytes+nextAllocated > user.DataLimit {
+			remaining := user.DataLimit - usedBytes - (allocated - existingTotal)
 			if remaining < 0 {
 				remaining = 0
 			}
-			return common.NewErrorf("Admin quota exceeded. Remaining quota: %d bytes.", remaining)
+			return common.NewErrorf("سهمیه این حساب کافی نیست. سهمیه باقی‌مانده: %d بایت.", remaining)
 		}
 	}
 

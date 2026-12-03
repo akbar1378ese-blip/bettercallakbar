@@ -908,6 +908,16 @@ func (s *ClientService) BulkDelete(inboundSvc *InboundService, emails []string, 
 				}
 			}
 
+			for _, email := range successEmails {
+				rec := recordsByEmail[email]
+				if rec == nil || rec.OwnerAdminId <= 0 || rec.TotalGB <= 0 {
+					continue
+				}
+				if err := addAdminUsedBytesByClientEmail(tx, email, rec.TotalGB); err != nil {
+					return err
+				}
+			}
+
 			for _, batch := range chunkInts(successIds, sqlInChunk) {
 				if err := tx.
 					Where("id IN ?", batch).

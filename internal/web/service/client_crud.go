@@ -673,6 +673,12 @@ func (s *ClientService) Delete(inboundSvc *InboundService, id int, keepTraffic b
 			}
 		}
 
+		if existing.OwnerAdminId > 0 && existing.TotalGB > 0 {
+			if err := addAdminUsedBytesByClientEmail(tx, existing.Email, existing.TotalGB); err != nil {
+				return err
+			}
+		}
+
 		return tx.Delete(&model.ClientRecord{}, id).Error
 	}); err != nil {
 		return needRestart, err

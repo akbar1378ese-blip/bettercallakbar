@@ -150,7 +150,7 @@ func TestApplyAdminTrafficQuotaOverridesClientQuota(t *testing.T) {
 		TrafficRemaining: 850,
 	}
 
-	applyAdminTrafficQuota(&summary, 1000)
+	applyAdminTrafficQuota(&summary, 1000, 350, 0)
 
 	if summary.TrafficTotal != 1000 {
 		t.Fatalf("TrafficTotal = %d, want 1000", summary.TrafficTotal)
@@ -160,11 +160,36 @@ func TestApplyAdminTrafficQuotaOverridesClientQuota(t *testing.T) {
 	}
 
 	overused := ClientsSummary{TrafficUsed: 1200, TrafficTotal: 9999, TrafficRemaining: 9999}
-	applyAdminTrafficQuota(&overused, 1000)
+	applyAdminTrafficQuota(&overused, 1000, 1200, 0)
 	if overused.TrafficTotal != 1000 {
 		t.Fatalf("overused TrafficTotal = %d, want 1000", overused.TrafficTotal)
 	}
 	if overused.TrafficRemaining != 0 {
 		t.Fatalf("overused TrafficRemaining = %d, want 0", overused.TrafficRemaining)
+	}
+}
+
+func TestApplyAdminTrafficQuotaSubtractsAllocatedClients(t *testing.T) {
+	summary := ClientsSummary{TrafficUsed: 0, TrafficTotal: 0, TrafficRemaining: 0}
+
+	applyAdminTrafficQuota(&summary, 1000, 0, 100)
+
+	if summary.TrafficTotal != 1000 {
+		t.Fatalf("TrafficTotal = %d, want 1000", summary.TrafficTotal)
+	}
+	if summary.TrafficRemaining != 900 {
+		t.Fatalf("TrafficRemaining = %d, want 900", summary.TrafficRemaining)
+	}
+
+	withTraffic := ClientsSummary{TrafficUsed: 50}
+	applyAdminTrafficQuota(&withTraffic, 1000, 50, 100)
+	if withTraffic.TrafficRemaining != 850 {
+		t.Fatalf("TrafficRemaining with traffic = %d, want 850", withTraffic.TrafficRemaining)
+	}
+
+	burned := ClientsSummary{TrafficUsed: 100}
+	applyAdminTrafficQuota(&burned, 1000, 100, 0)
+	if burned.TrafficRemaining != 900 {
+		t.Fatalf("TrafficRemaining after burn = %d, want 900", burned.TrafficRemaining)
 	}
 }

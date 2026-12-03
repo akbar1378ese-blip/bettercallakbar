@@ -2,6 +2,14 @@
 
 Notable bettercallakbar changes are documented here.
 
+## 1.9.9.9
+
+### Fixed
+
+- Reseller and admin quota summaries now subtract the traffic already allocated to clients, so a 100 GB quota with a 10 GB client reports 90 GB remaining instead of 100 GB.
+- Deleting a client now burns its allocated quota instead of refunding it; the remaining quota stays unchanged after deletion.
+- Restored the Persian and other non-Latin UI translations that were corrupted into question marks, including the remaining-quota hint and the delete-client warning.
+
 ## 1.9.9
 
 ### Fixed

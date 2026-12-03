@@ -170,8 +170,8 @@ func (s *ClientService) ListPaged(inboundSvc *InboundService, settingSvc *Settin
 	nowMs := time.Now().UnixMilli()
 	summaryBase := ownerSummaryBase(all, params.Owner, pageScope.AdminID)
 	summary := buildClientsSummary(summaryBase, onlineSet, nowMs, expireDiffMs, trafficDiffBytes)
-	if dataLimit, usedBytes, ok := s.summaryAdminDataQuota(pageScope, params.Owner); ok {
-		applyAdminTrafficQuota(&summary, dataLimit, usedBytes)
+	if dataLimit, usedBytes, allocatedBytes, ok := s.summaryAdminDataQuota(pageScope, params.Owner); ok {
+		applyAdminTrafficQuota(&summary, dataLimit, usedBytes, allocatedBytes)
 	}
 
 	needle := strings.ToLower(strings.TrimSpace(params.Search))
@@ -309,45 +309,58 @@ func summaryQuotaAdminID(scope ClientAccessScope, owner string) (int, bool) {
 	return id, true
 }
 
-func (s *ClientService) summaryAdminDataQuota(scope ClientAccessScope, owner string) (int64, int64, bool) {
+func (s *ClientService) summaryAdminDataQuota(scope ClientAccessScope, owner string) (int64, int64, int64, bool) {
 	adminID, ok := summaryQuotaAdminID(scope, owner)
 	if !ok {
-		return 0, 0, false
+		return 0, 0, 0, false
 	}
 
 	db := database.GetDB()
 	if db == nil {
-		return 0, 0, false
+		return 0, 0, 0, false
 	}
 
 	var user model.User
 	if err := db.Model(&model.User{}).Select("data_limit", "used_bytes").Where("id = ?", adminID).First(&user).Error; err != nil {
-		return 0, 0, false
+		return 0, 0, 0, false
 	}
 	if user.DataLimit <= 0 {
-		return 0, 0, false
+		return 0, 0, 0, false
 	}
 	usedBytes := user.UsedBytes
 	if usedBytes < 0 {
 		usedBytes = 0
 	}
-	return user.DataLimit, usedBytes, true
+
+	var allocatedBytes int64
+	if err := db.Model(&model.ClientRecord{}).
+		Where("owner_admin_id = ?", adminID).
+		Select("COALESCE(SUM(total_gb), 0)").
+		Scan(&allocatedBytes).Error; err != nil {
+		return 0, 0, 0, false
+	}
+	if allocatedBytes < 0 {
+		allocatedBytes = 0
+	}
+	return user.DataLimit, usedBytes, allocatedBytes, true
 }
 
-func applyAdminTrafficQuota(summary *ClientsSummary, dataLimit int64, usedBytesValues ...int64) {
+func applyAdminTrafficQuota(summary *ClientsSummary, dataLimit, usedBytes, allocatedBytes int64) {
 	if summary == nil || dataLimit <= 0 {
 		return
 	}
 
-	usedBytes := summary.TrafficUsed
-	if len(usedBytesValues) > 0 {
-		usedBytes = usedBytesValues[0]
+	if usedBytes < 0 {
+		usedBytes = 0
+	}
+	if allocatedBytes < 0 {
+		allocatedBytes = 0
 	}
 	if usedBytes > summary.TrafficUsed {
 		summary.TrafficUsed = usedBytes
 	}
 	summary.TrafficTotal = dataLimit
-	remaining := dataLimit - summary.TrafficUsed
+	remaining := dataLimit - summary.TrafficUsed - allocatedBytes
 	if remaining < 0 {
 		remaining = 0
 	}
