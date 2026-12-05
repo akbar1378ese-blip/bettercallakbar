@@ -2,6 +2,13 @@
 
 Notable bettercallakbar changes are documented here.
 
+## 2.1.6
+
+### Fixed
+
+- OpenVPN egress routing is now reliable when a custom egress interface is set. The policy rule matches the VPN client subnet directly (no iif dependency) and stale rules from older versions are removed before reinstalling, so client traffic is actually routed through the selected tunnel/interface instead of falling back to the server's default IP.
+- OpenVPN routing setup now waits briefly for the TUN device to appear before installing policy routes, preventing intermittent "connected but no traffic / wrong exit IP" after startup.
+
 ## 2.1.5
 
 ### Added

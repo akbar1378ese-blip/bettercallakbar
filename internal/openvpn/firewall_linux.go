@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/mhsanaei/3x-ui/v3/internal/logger"
 )
@@ -216,6 +217,19 @@ func egressRouteTableID(id int) int {
 // device into the chosen egress. Traffic from every other host service keeps
 // using the main table, which is what lets a panel-managed OpenVPN share a
 // server with another VPN daemon without fighting over the default route.
+func waitForInterface(name string, timeout time.Duration) bool {
+	deadline := time.Now().Add(timeout)
+	for {
+		if _, err := os.Stat("/sys/class/net/" + name); err == nil {
+			return true
+		}
+		if time.Now().After(deadline) {
+			return false
+		}
+		time.Sleep(250 * time.Millisecond)
+	}
+}
+
 func applyEgressPolicyRoute(inst Instance, cidr, egress string) error {
 	if inst.EgressInterface == "" {
 		return nil
@@ -223,6 +237,8 @@ func applyEgressPolicyRoute(inst Instance, cidr, egress string) error {
 	if host, err := egressInterface(); err == nil && host == egress {
 		return nil
 	}
+	// Wait briefly for the OpenVPN TUN device to appear so routing rules can be installed reliably.
+	_ = waitForInterface(tunDeviceName(inst.Id), 5*time.Second)
 	table := strconv.Itoa(egressRouteTableID(inst.Id))
 	routeSpec := []string{"route", "replace", "default"}
 	if gateway := interfaceGateway(egress); gateway != "" {
@@ -232,10 +248,17 @@ func applyEgressPolicyRoute(inst Instance, cidr, egress string) error {
 	if out, err := runCommand("ip", routeSpec...); err != nil {
 		return fmt.Errorf("steer openvpn %s into %s: %s: %w", cidr, egress, out, err)
 	}
+	// Match by source subnet only. This is robust even if the TUN device name/index changes
+	// and avoids failures when iif is not ready. The subnet is unique per OpenVPN inbound.
+	// Remove any stale rule for this priority (e.g. older iif-based rule) before adding.
+	for i := 0; i < 4; i++ {
+		if _, err := runCommand("ip", "rule", "del", "priority", table); err != nil {
+			break
+		}
+	}
 	ruleSpec := []string{
 		"rule", "add",
 		"from", cidr,
-		"iif", tunDeviceName(inst.Id),
 		"lookup", table,
 		"priority", table,
 	}
