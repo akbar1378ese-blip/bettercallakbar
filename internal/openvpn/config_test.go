@@ -41,6 +41,54 @@ func TestParseStatusMissingHeader(t *testing.T) {
 	}
 }
 
+func TestSanitizeEgressInterface(t *testing.T) {
+	cases := []struct {
+		name  string
+		input string
+		want  string
+	}{
+		{name: "plain", input: "xray0", want: "xray0"},
+		{name: "trimmed", input: "  wg0  ", want: "wg0"},
+		{name: "dotted", input: "tun0.100", want: "tun0.100"},
+		{name: "empty", input: "   ", want: ""},
+		{name: "too long", input: "this-interface-name-is-too-long", want: ""},
+		{name: "rejects space", input: "wg0 extra", want: ""},
+		{name: "rejects shell", input: "wg0;reboot", want: ""},
+		{name: "rejects slash", input: "../wg0", want: ""},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := sanitizeEgressInterface(tc.input); got != tc.want {
+				t.Fatalf("sanitizeEgressInterface(%q) = %q, want %q", tc.input, got, tc.want)
+			}
+		})
+	}
+}
+
+func TestRenderServerConfigAddsMSSFixForTunnelEgress(t *testing.T) {
+	paths := instancePaths{Config: "server.conf", Status: "status.log", Users: "users.json", CCD: "ccd", MgmtPass: "mgmt.pass", IPPool: "ipp.txt", Log: "openvpn.log"}
+	pki := pkiPaths{CACert: "ca.crt", ServerCrt: "server.crt", ServerKey: "server.key", TLSCrypt: "ta.key"}
+	inst := Instance{
+		Id:              3,
+		Port:            1194,
+		Proto:           "udp",
+		Cipher:          "AES-256-GCM",
+		AuthAlg:         "SHA256",
+		Network:         "10.8.0.0",
+		Mask:            "255.255.255.0",
+		MTU:             1500,
+		EgressInterface: "xray0",
+		Accounts:        []Account{{Email: "alice", Password: "secret", StaticIP: "10.8.0.2"}},
+	}
+	conf := renderServerConfig(inst, paths, pki, 9999)
+	if !strings.Contains(conf, "mssfix 1360") {
+		t.Fatalf("tunnel egress config must clamp MSS:\n%s", conf)
+	}
+	if strings.Contains(renderServerConfig(Instance{Id: 4, Port: 1194, Proto: "udp", Cipher: "AES-256-GCM", AuthAlg: "SHA256", Network: "10.8.0.0", Mask: "255.255.255.0", MTU: 1500, Accounts: inst.Accounts}, paths, pki, 9999), "mssfix") {
+		t.Fatal("host-default egress must not clamp MSS")
+	}
+}
+
 func TestRenderServerConfig(t *testing.T) {
 	inst := Instance{
 		Id:      1,

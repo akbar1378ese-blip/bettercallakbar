@@ -710,6 +710,8 @@
         "openvpnRedirectGatewayHint": "Push redirect-gateway so clients send all traffic over the tunnel.",
         "openvpnPushRoutes": "Push routes",
         "openvpnPushRoutesHint": "One route per line: destination mask, e.g. 192.168.0.0 255.255.255.0.",
+        "openvpnEgressInterface": "Egress interface",
+        "openvpnEgressInterfaceHint": "Send OpenVPN client traffic out through this interface, for example an Xray TUN inbound such as xray0 or a WireGuard device. Leave empty to use the server default route.",
         "openvpnUsername": "Username"
       },
       "info": {

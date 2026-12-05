@@ -152,3 +152,29 @@ func TestGetXrayConfigWireGuardNoClientsEmitsEmptyPeers(t *testing.T) {
 		t.Fatalf("expected empty peers, got %v", peers)
 	}
 }
+
+func TestGetXrayConfigForcesPerUserStatsForQuota(t *testing.T) {
+	seedWGInbound(t, "wg-stats", 51823, []model.Client{
+		{Email: "quota@wg.test", Enable: true, PublicKey: "pub-quota", AllowedIPs: []string{"10.0.0.2/32"}},
+	})
+
+	cfg, err := (&XrayService{}).GetXrayConfig()
+	if err != nil {
+		t.Fatalf("GetXrayConfig: %v", err)
+	}
+	var policy struct {
+		Levels map[string]map[string]any `json:"levels"`
+	}
+	if err := json.Unmarshal(cfg.Policy, &policy); err != nil {
+		t.Fatalf("unmarshal policy: %v", err)
+	}
+	level0, ok := policy.Levels["0"]
+	if !ok {
+		t.Fatalf("policy level 0 missing: %s", cfg.Policy)
+	}
+	for _, flag := range []string{"statsUserUplink", "statsUserDownlink", "statsUserOnline"} {
+		if level0[flag] != true {
+			t.Errorf("level 0 %s = %v, want true so wireguard and every other protocol are billed and shown online", flag, level0[flag])
+		}
+	}
+}

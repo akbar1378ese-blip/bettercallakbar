@@ -45,6 +45,7 @@ export const OpenvpnInboundSettingsSchema = z.object({
   mtu: optionalClearedInt(z.number().int().min(576).max(9000)),
   redirectGateway: z.boolean().default(true),
   pushRoutes: z.string().default(''),
+  egressInterface: z.string().default(''),
   clients: z.array(OpenvpnClientSchema).default([]),
 });
 export type OpenvpnInboundSettings = z.infer<typeof OpenvpnInboundSettingsSchema>;

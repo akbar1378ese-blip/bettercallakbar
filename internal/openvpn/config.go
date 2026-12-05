@@ -170,6 +170,9 @@ func renderServerConfig(inst Instance, paths instancePaths, pki pkiPaths, mgmtPo
 		}
 		fmt.Fprintf(&b, "push \"route %s\"\n", trimmed)
 	}
+	if inst.EgressInterface != "" {
+		b.WriteString("mssfix 1360\n")
+	}
 	b.WriteString("verb 3\n")
 	if inst.Proto == "udp" {
 		b.WriteString("explicit-exit-notify 1\n")

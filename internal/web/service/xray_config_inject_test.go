@@ -91,15 +91,17 @@ func TestEnsureStatsPolicy(t *testing.T) {
 		t.Fatalf("level 0 must be created with statsUserOnline, got %s", out)
 	}
 
-	// every level gets the flag, an explicit false included — the flag is
-	// panel infrastructure, like the api services
+	// every level gets all three flags, an explicit false included — the flags
+	// are panel infrastructure, like the api services
 	out = ensureStatsPolicy(json_util.RawMessage(`{"levels":{"0":{"statsUserOnline":false},"1":{"connIdle":300}}}`))
 	if err := json.Unmarshal(out, &parsed); err != nil {
 		t.Fatal(err)
 	}
 	for _, key := range []string{"0", "1"} {
-		if parsed.Levels[key]["statsUserOnline"] != true {
-			t.Fatalf("level %s must have statsUserOnline forced on, got %s", key, out)
+		for _, flag := range []string{"statsUserUplink", "statsUserDownlink", "statsUserOnline"} {
+			if parsed.Levels[key][flag] != true {
+				t.Fatalf("level %s must have %s forced on, got %s", key, flag, out)
+			}
 		}
 	}
 	if parsed.Levels["1"]["connIdle"] != float64(300) {
@@ -108,7 +110,7 @@ func TestEnsureStatsPolicy(t *testing.T) {
 
 	// already-enabled input passes through byte-identical (no marshal churn,
 	// no spurious restart)
-	full := json_util.RawMessage(`{"levels":{"0":{"statsUserOnline":true}}}`)
+	full := json_util.RawMessage(`{"levels":{"0":{"statsUserUplink":true,"statsUserDownlink":true,"statsUserOnline":true}}}`)
 	if got := ensureStatsPolicy(full); string(got) != string(full) {
 		t.Fatalf("already-enabled policy must pass through untouched, got %s", got)
 	}

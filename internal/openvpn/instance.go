@@ -47,6 +47,7 @@ type Instance struct {
 	MTU             int
 	RedirectGateway bool
 	PushRoutes      string
+	EgressInterface string
 	Accounts        []Account
 }
 
@@ -60,6 +61,7 @@ type inboundSettings struct {
 	MTU             int    `json:"mtu"`
 	RedirectGateway bool   `json:"redirectGateway"`
 	PushRoutes      string `json:"pushRoutes"`
+	EgressInterface string `json:"egressInterface"`
 	Clients         []struct {
 		Email      string `json:"email"`
 		Password   string `json:"password"`
@@ -115,6 +117,25 @@ func sanitizeCommonName(email string) string {
 
 func CanonicalUsername(email string) string {
 	return sanitizeCommonName(email)
+}
+
+// sanitizeEgressInterface accepts a Linux network-interface name used as the
+// OpenVPN egress. Empty means "use the host default route". Only characters
+// allowed in ip-link names pass, so the value can never smuggle shell or ip
+// arguments into the routing commands.
+func sanitizeEgressInterface(value string) string {
+	trimmed := strings.TrimSpace(value)
+	if trimmed == "" || len(trimmed) > 15 {
+		return ""
+	}
+	for _, r := range trimmed {
+		switch {
+		case r >= 'a' && r <= 'z', r >= 'A' && r <= 'Z', r >= '0' && r <= '9', r == '.', r == '-', r == '_':
+		default:
+			return ""
+		}
+	}
+	return trimmed
 }
 
 func StaticIPForIndex(network, mask string, index int) string {
@@ -452,6 +473,7 @@ func InstanceFromInbound(ib *model.Inbound) (Instance, bool) {
 		MTU:             mtu,
 		RedirectGateway: parsed.RedirectGateway,
 		PushRoutes:      strings.TrimSpace(parsed.PushRoutes),
+		EgressInterface: sanitizeEgressInterface(parsed.EgressInterface),
 		Accounts:        accounts,
 	}, true
 }
@@ -468,6 +490,7 @@ func (inst Instance) structuralFingerprint() string {
 		strconv.Itoa(inst.MTU),
 		strconv.FormatBool(inst.RedirectGateway),
 		inst.PushRoutes,
+		inst.EgressInterface,
 	}, "|")
 }
 

@@ -44,6 +44,7 @@ func TestInstanceFromInbound(t *testing.T) {
 			"mask": "255.255.255.0",
 			"mtu": 1400,
 			"redirectGateway": true,
+			"egressInterface": "xray0",
 			"clients": [
 				{"email": "b@example.com", "password": "pw2", "enable": true, "totalGB": 2048, "expiryTime": 1700000000000},
 				{"email": "a@example.com", "password": "pw1", "enable": true},
@@ -64,6 +65,9 @@ func TestInstanceFromInbound(t *testing.T) {
 	}
 	if inst.MTU != 1400 || !inst.RedirectGateway {
 		t.Fatalf("mtu/redirect = %d/%v", inst.MTU, inst.RedirectGateway)
+	}
+	if inst.EgressInterface != "xray0" {
+		t.Fatalf("egress = %q, want xray0", inst.EgressInterface)
 	}
 	if len(inst.Accounts) != 2 {
 		t.Fatalf("accounts = %d, want 2", len(inst.Accounts))

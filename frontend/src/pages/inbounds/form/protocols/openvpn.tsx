@@ -61,6 +61,13 @@ export default function OpenvpnFields() {
       >
         <Input.TextArea rows={3} placeholder="192.168.0.0 255.255.255.0" />
       </FormField>
+      <FormField
+        name={['settings', 'egressInterface']}
+        label={t('pages.inbounds.form.openvpnEgressInterface')}
+        tooltip={t('pages.inbounds.form.openvpnEgressInterfaceHint')}
+      >
+        <Input placeholder="xray0" />
+      </FormField>
     </>
   );
 }

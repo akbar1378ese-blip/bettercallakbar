@@ -1,12 +1,12 @@
-name: Build Panel Release Asset
+name: Build Release Assets
 
 on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag to attach the asset to (e.g. v1.6.0)"
+        description: "Release tag to attach the assets to (e.g. v2.1.5)"
         required: true
-        default: "v1.6.0"
+        default: "v2.1.5"
       ref:
         description: "Git ref to build from"
         required: false
@@ -22,6 +22,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.ref }}
+          fetch-depth: 0
 
       - uses: actions/setup-go@v6
         with:
@@ -33,6 +34,11 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: frontend/package-lock.json
+
+      - name: Verify Go
+        run: |
+          go test ./internal/openvpn/... ./internal/database/model/... -count=1
+          go test ./internal/web/service/ -run 'TestEnsureStatsPolicy|TestGetXrayConfigWireGuard|TestGetXrayConfigForces' -count=1
 
       - name: Build frontend
         working-directory: frontend
@@ -51,52 +57,116 @@ jobs:
         run: |
           go build -trimpath -buildvcs=false -ldflags='-s -w' -o build/x-ui github.com/mhsanaei/3x-ui/v3
           test -s build/x-ui
-          ./build/x-ui -v
+          file build/x-ui
 
-      - name: Stage release payload
+      - name: Build Xray core from the pinned module
+        env:
+          CGO_ENABLED: "0"
+          GOOS: linux
+          GOARCH: amd64
+          GOAMD64: v1
+        run: |
+          go build -trimpath -buildvcs=false -ldflags='-s -w' -o build/xray-linux-amd64 github.com/xtls/xray-core/main
+          test -s build/xray-linux-amd64
+          file build/xray-linux-amd64
+
+      - name: Stage full payload
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -e
-          rm -rf stage/x-ui && mkdir -p stage/x-ui/bin stage/x-ui/sub_templates/ourenus
-          install -m 0755 build/x-ui stage/x-ui/x-ui
+          VERSION="$(tr -d '[:space:]' < internal/config/version)"
+          rm -rf stage-full stage-panel /tmp/cores
+          mkdir -p stage-full/x-ui/bin stage-full/x-ui/sub_templates/ourenus
+          install -m 0755 build/x-ui stage-full/x-ui/x-ui
+          install -m 0755 build/xray-linux-amd64 stage-full/x-ui/bin/xray-linux-amd64
           for f in x-ui.sh x-ui.rc x-ui.service.debian x-ui.service.arch x-ui.service.rhel LICENSE; do
             test -f "$f"
-            install -m 0644 "$f" "stage/x-ui/$f"
+            install -m 0644 "$f" "stage-full/x-ui/$f"
           done
-          chmod +x stage/x-ui/x-ui.sh
-          install -m 0755 packaging/scripts/y-ui.sh stage/x-ui/y-ui.sh
-          install -m 0755 packaging/migrations/y-ui-migration-center.py stage/x-ui/y-ui-migration-center.py
+          chmod +x stage-full/x-ui/x-ui.sh
+          install -m 0755 packaging/scripts/y-ui.sh stage-full/x-ui/y-ui.sh
+          install -m 0755 packaging/migrations/y-ui-migration-center.py stage-full/x-ui/y-ui-migration-center.py
           for f in index.html index.php; do
             test -f "sub_templates/ourenus/$f"
-            install -m 0644 "sub_templates/ourenus/$f" "stage/x-ui/sub_templates/ourenus/$f"
+            install -m 0644 "sub_templates/ourenus/$f" "stage-full/x-ui/sub_templates/ourenus/$f"
           done
-          test -f sub_templates/ourenus-src/LICENSE && install -m 0644 sub_templates/ourenus-src/LICENSE stage/x-ui/sub_templates/ourenus/LICENSE
-          printf '%s\n' "$(tr -d '[:space:]' < internal/config/version)" > stage/x-ui/RELEASE_VERSION
-          printf 'VERSION=%s\nARCH=linux-amd64\n' "$(tr -d '[:space:]' < internal/config/version)" > stage/x-ui/RELEASE_MANIFEST
-
-      - name: Fetch runtime cores from previous release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -e
+          test -f sub_templates/ourenus-src/LICENSE
+          install -m 0644 sub_templates/ourenus-src/LICENSE stage-full/x-ui/sub_templates/ourenus/LICENSE
           mkdir -p /tmp/cores
-          gh release download v1.5.3 --repo akbar1378ese-blip/bettercallakbar --pattern 'x-ui-linux-amd64.tar.gz' --dir /tmp/cores
+          gh release download v1.9.9.9 \
+            --repo akbar1378ese-blip/bettercallakbar \
+            --pattern 'x-ui-linux-amd64.tar.gz' \
+            --dir /tmp/cores
           tar xzf /tmp/cores/x-ui-linux-amd64.tar.gz -C /tmp/cores
-          test -d /tmp/cores/x-ui/bin
-          cp -a /tmp/cores/x-ui/bin/. stage/x-ui/bin/
-          ls -la stage/x-ui/bin
+          for asset in mtg-linux-amd64 geoip.dat geosite.dat geoip_IR.dat geosite_IR.dat geoip_RU.dat geosite_RU.dat; do
+            test -f "/tmp/cores/x-ui/bin/$asset"
+            install -m 0644 "/tmp/cores/x-ui/bin/$asset" "stage-full/x-ui/bin/$asset"
+          done
+          chmod 0755 stage-full/x-ui/bin/mtg-linux-amd64
+          printf '%s\n' "$VERSION" > stage-full/x-ui/RELEASE_VERSION
+          printf 'VERSION=%s\nARCH=linux-amd64\n' "$VERSION" > stage-full/x-ui/RELEASE_MANIFEST
+          (
+            cd stage-full/x-ui
+            find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
+          )
+          cp -a stage-full/x-ui stage-panel/x-ui
+          rm -rf stage-panel/x-ui/bin
+          (
+            cd stage-panel/x-ui
+            find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
+          )
 
-      - name: Create archive
+      - name: Create archives and checksums
         run: |
           set -e
-          cd stage
-          tar czf ../x-ui-linux-amd64.tar.gz x-ui
-          cd ..
-          ls -lh x-ui-linux-amd64.tar.gz
-          tar tzf x-ui-linux-amd64.tar.gz | grep -Fxq 'x-ui/x-ui'
+          tar --sort=name --owner=0 --group=0 --numeric-owner -C stage-full -czf x-ui-linux-amd64.tar.gz x-ui
+          tar --sort=name --owner=0 --group=0 --numeric-owner -C stage-panel -czf x-ui-panel-linux-amd64.tar.gz x-ui
+          sha256sum x-ui-linux-amd64.tar.gz > x-ui-linux-amd64.tar.gz.sha256
+          sha256sum x-ui-panel-linux-amd64.tar.gz > x-ui-panel-linux-amd64.tar.gz.sha256
           tar tzf x-ui-linux-amd64.tar.gz | grep -Fxq 'x-ui/bin/xray-linux-amd64'
+          tar tzf x-ui-linux-amd64.tar.gz | grep -Fxq 'x-ui/x-ui'
+          tar tzf x-ui-panel-linux-amd64.tar.gz | grep -Fxq 'x-ui/x-ui'
+          if tar tzf x-ui-panel-linux-amd64.tar.gz | grep -q '^x-ui/bin/'; then
+            echo "panel archive must not contain binaries" >&2
+            exit 1
+          fi
+          ls -lh *.tar.gz *.sha256
 
-      - name: Upload to release
+      - name: Build source archives
+        run: |
+          set -e
+          VERSION="$(tr -d '[:space:]' < internal/config/version)"
+          git archive --format=zip --prefix="bettercallakbar-${VERSION}/" HEAD -o "bettercallakbar-${VERSION}-source.zip"
+          git archive --format=tar.gz --prefix="bettercallakbar-${VERSION}/" HEAD -o "bettercallakbar-${VERSION}-source.tar.gz"
+          ls -lh *source*
+
+      - name: Ensure release exists
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.tag }}
         run: |
-          gh release upload "${{ inputs.tag }}" x-ui-linux-amd64.tar.gz --repo akbar1378ese-blip/bettercallakbar --clobber
+          set -e
+          if ! gh release view "$TAG" --repo akbar1378ese-blip/bettercallakbar >/dev/null 2>&1; then
+            gh release create "$TAG" \
+              --repo akbar1378ese-blip/bettercallakbar \
+              --target "$(git rev-parse HEAD)" \
+              --title "bettercallakbar $TAG" \
+              --notes "bettercallakbar ${TAG#v}: WireGuard quota/online accounting, OpenVPN egress interface, bundled Xray core from the pinned module."
+          fi
+
+      - name: Upload assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -e
+          gh release upload "$TAG" \
+            x-ui-linux-amd64.tar.gz \
+            x-ui-linux-amd64.tar.gz.sha256 \
+            x-ui-panel-linux-amd64.tar.gz \
+            x-ui-panel-linux-amd64.tar.gz.sha256 \
+            bettercallakbar-*-source.zip \
+            bettercallakbar-*-source.tar.gz \
+            --repo akbar1378ese-blip/bettercallakbar \
+            --clobber

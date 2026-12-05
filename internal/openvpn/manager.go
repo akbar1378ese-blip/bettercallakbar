@@ -78,7 +78,7 @@ func (m *Manager) ensureLocked(inst Instance) error {
 	}
 	if cur, ok := m.procs[inst.Id]; ok {
 		_ = cur.proc.Stop()
-		removeRouting(firewallComment(inst.Id))
+		removeRouting(firewallComment(inst.Id), inst.Id)
 		delete(m.procs, inst.Id)
 	}
 	binary := GetBinaryPath()
@@ -126,7 +126,7 @@ func (m *Manager) Remove(id int) {
 		return
 	}
 	_ = cur.proc.Stop()
-	removeRouting(firewallComment(id))
+	removeRouting(firewallComment(id), id)
 	delete(m.procs, id)
 	logger.Infof("openvpn: stopped server for inbound %d", id)
 }
@@ -141,7 +141,7 @@ func (m *Manager) Reconcile(desired []Instance) {
 	for id, cur := range m.procs {
 		if _, ok := want[id]; !ok {
 			_ = cur.proc.Stop()
-			removeRouting(firewallComment(id))
+			removeRouting(firewallComment(id), id)
 			delete(m.procs, id)
 		}
 	}
@@ -157,7 +157,7 @@ func (m *Manager) StopAll() {
 	defer m.mu.Unlock()
 	for id, cur := range m.procs {
 		_ = cur.proc.Stop()
-		removeRouting(firewallComment(id))
+		removeRouting(firewallComment(id), id)
 		delete(m.procs, id)
 	}
 }

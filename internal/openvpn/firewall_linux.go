@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"strconv"
 	"strings"
 
 	"github.com/mhsanaei/3x-ui/v3/internal/logger"
@@ -157,9 +158,13 @@ func applyRouting(inst Instance, comment string) error {
 	if err := ensureIPForwarding(); err != nil {
 		return err
 	}
-	egress, err := egressInterface()
-	if err != nil {
-		return err
+	egress := strings.TrimSpace(inst.EgressInterface)
+	if egress == "" {
+		detected, err := egressInterface()
+		if err != nil {
+			return err
+		}
+		egress = detected
 	}
 	tool, err := newFirewallTool()
 	if err != nil {
@@ -189,33 +194,129 @@ func applyRouting(inst Instance, comment string) error {
 			return err
 		}
 	}
+	if err := applyEgressPolicyRoute(inst, cidr, egress); err != nil {
+		return err
+	}
 	logger.Infof("openvpn: routing %s via %s for inbound %d", cidr, egress, inst.Id)
 	return nil
 }
 
-func removeRouting(comment string) {
-	tool, err := newFirewallTool()
+// egressRouteTableID keeps every OpenVPN inbound's policy route in its own
+// table so one tunnel can never replace another's default route. Values stay
+// far above the kernel's reserved tables (local/main/default) and below
+// 2^31 so they are valid for every iproute2 build.
+func egressRouteTableID(id int) int {
+	if id < 0 {
+		id = -id
+	}
+	return 20000 + id%100000
+}
+
+// applyEgressPolicyRoute steers only packets arriving from this inbound's TUN
+// device into the chosen egress. Traffic from every other host service keeps
+// using the main table, which is what lets a panel-managed OpenVPN share a
+// server with another VPN daemon without fighting over the default route.
+func applyEgressPolicyRoute(inst Instance, cidr, egress string) error {
+	if inst.EgressInterface == "" {
+		return nil
+	}
+	if host, err := egressInterface(); err == nil && host == egress {
+		return nil
+	}
+	table := strconv.Itoa(egressRouteTableID(inst.Id))
+	routeSpec := []string{"route", "replace", "default"}
+	if gateway := interfaceGateway(egress); gateway != "" {
+		routeSpec = append(routeSpec, "via", gateway)
+	}
+	routeSpec = append(routeSpec, "dev", egress, "table", table)
+	if out, err := runCommand("ip", routeSpec...); err != nil {
+		return fmt.Errorf("steer openvpn %s into %s: %s: %w", cidr, egress, out, err)
+	}
+	ruleSpec := []string{
+		"rule", "add",
+		"from", cidr,
+		"iif", tunDeviceName(inst.Id),
+		"lookup", table,
+		"priority", table,
+	}
+	if out, err := runCommand("ip", ruleSpec...); err != nil && !strings.Contains(out, "File exists") {
+		return fmt.Errorf("install openvpn policy rule for %s: %s: %w", cidr, out, err)
+	}
+	return nil
+}
+
+func interfaceGateway(device string) string {
+	out, err := runCommand("ip", "-4", "route", "show", "default")
 	if err != nil {
-		return
+		return ""
 	}
-	for _, table := range []string{"nat", "filter"} {
-		out, err := runCommand(tool.bin, "-w", "5", "-t", table, "-S")
-		if err != nil {
-			continue
+	for _, line := range strings.Split(out, "\n") {
+		fields := strings.Fields(line)
+		var gateway, dev string
+		for i, field := range fields {
+			if field == "via" && i+1 < len(fields) {
+				gateway = fields[i+1]
+			}
+			if field == "dev" && i+1 < len(fields) {
+				dev = fields[i+1]
+			}
 		}
+		if dev == device && gateway != "" {
+			return gateway
+		}
+	}
+	return ""
+}
+
+func removeEgressPolicyRoute(id int) {
+	table := strconv.Itoa(egressRouteTableID(id))
+	out, err := runCommand("ip", "rule", "show")
+	if err == nil {
 		for _, line := range strings.Split(out, "\n") {
-			if !strings.Contains(line, comment) {
-				continue
-			}
 			fields := strings.Fields(line)
-			if len(fields) < 3 || fields[0] != "-A" {
+			if len(fields) < 4 {
 				continue
 			}
-			spec := make([]string, 0, len(fields)-2)
-			for _, field := range fields[2:] {
-				spec = append(spec, strings.Trim(field, `"`))
+			matched := false
+			for i, field := range fields {
+				if field == "lookup" && i+1 < len(fields) && fields[i+1] == table {
+					matched = true
+					break
+				}
 			}
-			tool.delete(table, fields[1], spec)
+			if !matched || !strings.HasSuffix(fields[0], ":") {
+				continue
+			}
+			priority := strings.TrimSuffix(fields[0], ":")
+			_, _ = runCommand("ip", "rule", "del", "priority", priority)
 		}
 	}
+	_, _ = runCommand("ip", "route", "flush", "table", table)
+}
+
+func removeRouting(comment string, id int) {
+	tool, err := newFirewallTool()
+	if err == nil {
+		for _, table := range []string{"nat", "filter"} {
+			out, runErr := runCommand(tool.bin, "-w", "5", "-t", table, "-S")
+			if runErr != nil {
+				continue
+			}
+			for _, line := range strings.Split(out, "\n") {
+				if !strings.Contains(line, comment) {
+					continue
+				}
+				fields := strings.Fields(line)
+				if len(fields) < 3 || fields[0] != "-A" {
+					continue
+				}
+				spec := make([]string, 0, len(fields)-2)
+				for _, field := range fields[2:] {
+					spec = append(spec, strings.Trim(field, `"`))
+				}
+				tool.delete(table, fields[1], spec)
+			}
+		}
+	}
+	removeEgressPolicyRoute(id)
 }

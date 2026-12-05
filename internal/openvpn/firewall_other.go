@@ -10,5 +10,5 @@ func applyRouting(inst Instance, comment string) error {
 	return nil
 }
 
-func removeRouting(comment string) {
+func removeRouting(comment string, id int) {
 }

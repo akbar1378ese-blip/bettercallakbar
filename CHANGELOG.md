@@ -2,6 +2,21 @@
 
 Notable bettercallakbar changes are documented here.
 
+## 2.1.5
+
+### Added
+
+- OpenVPN inbounds accept an egress interface. When set, only that inbound's client subnet is policy-routed into the chosen interface (for example an Xray TUN inbound such as `xray0` or a WireGuard device), so OpenVPN clients exit through the foreign tunnel instead of the Iran server IP. Each inbound uses its own routing table and firewall comment, so it coexists with other OpenVPN or VPN daemons on the same host.
+
+### Fixed
+
+- Every Xray policy level now forces per-user uplink, downlink and online stats. A level that only defined timeouts silently disabled quota accounting and presence for every client on that level; WireGuard peers in particular could connect without their traffic being deducted.
+- The release now bundles an Xray core built from the pinned `go.mod` commit instead of reusing the older core from a previous release, so WireGuard per-user session stats and the online-stats API match the panel code.
+
+### Changed
+
+- OpenVPN configs with a tunnel egress clamp MSS to 1360 to avoid fragmentation over tunnel-in-tunnel paths.
+
 ## 1.9.9.9
 
 ### Fixed

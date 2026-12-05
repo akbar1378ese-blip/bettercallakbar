@@ -244,6 +244,7 @@ export function createDefaultOpenvpnInboundSettings(): OpenvpnInboundSettings {
     mtu: 1500,
     redirectGateway: true,
     pushRoutes: '',
+    egressInterface: '',
     clients: [],
   };
 }

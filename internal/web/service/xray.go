@@ -758,13 +758,15 @@ func ensureAPIServices(api json_util.RawMessage) json_util.RawMessage {
 }
 
 // ensureStatsPolicy guarantees every policy level in the generated config has
-// statsUserOnline enabled, so the core tracks per-email online IPs for the
-// panel's online view and access-log-free IP limiting. Generated clients carry
-// no explicit level, so level "0" is created when absent. The flag is panel
-// infrastructure and is forced on even over an explicit false in the template,
-// same as the api services above. An entirely missing or unparsable policy
-// block is left alone; the stored template itself is never modified — only the
-// generated runtime config.
+// per-user uplink, downlink and online stats enabled. Uplink/downlink are what
+// the panel bills against a client's quota; online is what feeds the panel's
+// presence view and access-log-free IP limiting. Generated clients carry no
+// explicit level, so level "0" is created when absent. The flags are panel
+// infrastructure and are forced on even over an explicit false in the template,
+// same as the api services above: a level that omits them silently disables
+// quota accounting for every client placed on that level. An entirely missing
+// or unparsable policy block is left alone; the stored template itself is never
+// modified — only the generated runtime config.
 func ensureStatsPolicy(policy json_util.RawMessage) json_util.RawMessage {
 	if len(policy) == 0 {
 		return policy
@@ -786,9 +788,11 @@ func ensureStatsPolicy(policy json_util.RawMessage) json_util.RawMessage {
 		if !ok {
 			continue
 		}
-		if enabled, ok := level["statsUserOnline"].(bool); !ok || !enabled {
-			level["statsUserOnline"] = true
-			changed = true
+		for _, key := range []string{"statsUserUplink", "statsUserDownlink", "statsUserOnline"} {
+			if enabled, ok := level[key].(bool); !ok || !enabled {
+				level[key] = true
+				changed = true
+			}
 		}
 	}
 	if !changed {
