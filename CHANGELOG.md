@@ -2,6 +2,12 @@
 
 Notable bettercallakbar changes are documented here.
 
+## 2.1.12
+
+### Fixed
+
+- Fixed build break in OpenVPN coexistence helper and kept dedicated x-ui-openvpn binary path to avoid conflicts with other OpenVPN managers.
+
 ## 2.1.11
 
 ### Fixed

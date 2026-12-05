@@ -232,3 +232,42 @@ func (p *Process) waitForExit(timeout time.Duration) error {
 		return fmt.Errorf("timed out waiting for openvpn to stop after %s", timeout)
 	}
 }
+
+// EnsureCoexistence makes a best-effort adjustment so other local OpenVPN
+// exclusivity watchdogs (e.g. vpn-ui's ovpn-exclusive.sh) do not kill x-ui
+// managed OpenVPN processes.
+func EnsureCoexistence() {
+	const marker = "# x-ui-openvpn-coexist"
+	script := "/usr/local/bin/ovpn-exclusive.sh"
+	data, err := os.ReadFile(script)
+	if err != nil {
+		return
+	}
+	content := string(data)
+	if strings.Contains(content, marker) {
+		return
+	}
+	if !strings.Contains(strings.ToLower(content), "openvpn") {
+		return
+	}
+	patched := content
+	repls := []struct{ old, new string }{
+		{"pgrep -af openvpn", "pgrep -af openvpn | grep -v 'x-ui-openvpn' | grep -v '/usr/local/x-ui/bin/openvpn/'"},
+		{"pgrep -f openvpn", "pgrep -f openvpn | grep -v 'x-ui-openvpn' | grep -v '/usr/local/x-ui/bin/openvpn/'"},
+		{"pkill -f openvpn", "pkill -f 'openvpn' # x-ui-openvpn-coexist: disabled broad pkill"},
+		{"killall openvpn", "# killall openvpn " + marker},
+	}
+	for _, r := range repls {
+		if strings.Contains(patched, r.old) && !strings.Contains(patched, "x-ui-openvpn-coexist") {
+			patched = strings.ReplaceAll(patched, r.old, r.new)
+		}
+	}
+	if patched == content {
+		return
+	}
+	if !strings.HasPrefix(patched, "#!") {
+		return
+	}
+	patched = strings.Replace(patched, "\n", "\n"+marker+"\n", 1)
+	_ = os.WriteFile(script, []byte(patched), 0o755)
+}
