@@ -76,7 +76,7 @@ jobs:
         run: |
           set -e
           VERSION="$(tr -d '[:space:]' < internal/config/version)"
-          rm -rf stage-full stage-panel /tmp/cores
+          rm -rf stage-full /tmp/cores
           mkdir -p stage-full/x-ui/bin stage-full/x-ui/sub_templates/ourenus
           install -m 0755 build/x-ui stage-full/x-ui/x-ui
           install -m 0755 build/xray-linux-amd64 stage-full/x-ui/bin/xray-linux-amd64
@@ -106,19 +106,15 @@ jobs:
           chmod 0755 stage-full/x-ui/bin/mtg-linux-amd64
           printf '%s\n' "$VERSION" > stage-full/x-ui/RELEASE_VERSION
           printf 'VERSION=%s\nARCH=linux-amd64\n' "$VERSION" > stage-full/x-ui/RELEASE_MANIFEST
-          mkdir -p stage-panel/x-ui
-          cp -a stage-full/x-ui stage-panel/x-ui
-          rm -rf stage-panel/x-ui/bin
-          (
-            cd stage-panel/x-ui
-            find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
-          )
 
       - name: Create archives and checksums
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -e
+          VERSION="$(tr -d '[:space:]' < internal/config/version)"
           tar --sort=name --owner=0 --group=0 --numeric-owner -C stage-full -czf x-ui-linux-amd64.tar.gz x-ui
-          tar --sort=name --owner=0 --group=0 --numeric-owner -C stage-panel -czf x-ui-panel-linux-amd64.tar.gz x-ui
+          tar --sort=name --owner=0 --group=0 --numeric-owner -C stage-full --exclude=bin -czf x-ui-panel-linux-amd64.tar.gz x-ui
           sha256sum x-ui-linux-amd64.tar.gz > x-ui-linux-amd64.tar.gz.sha256
           sha256sum x-ui-panel-linux-amd64.tar.gz > x-ui-panel-linux-amd64.tar.gz.sha256
           tar tzf x-ui-linux-amd64.tar.gz | grep -Fxq 'x-ui/bin/xray-linux-amd64'
