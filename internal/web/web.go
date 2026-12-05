@@ -290,7 +290,7 @@ const (
 	cadenceXrayTraffic    = "@every 5s"
 	cadenceClientPresence = "@every 1s"
 	cadenceMtproto        = "@every 10s"
-	cadenceOpenvpn        = "@every 10s"
+	cadenceOpenvpn        = "@every 5s"
 	cadenceClientIPScan   = "@every 10s"
 	cadenceNodeHeartbeat  = "@every 5s"
 	cadenceNodeTraffic    = "@every 5s"

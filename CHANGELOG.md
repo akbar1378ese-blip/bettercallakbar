@@ -2,6 +2,12 @@
 
 Notable bettercallakbar changes are documented here.
 
+## 2.1.9
+
+### Fixed
+
+- OpenVPN health check/reconcile runs every 5 seconds (instead of 10) to recover faster if the OpenVPN process exits unexpectedly, reducing client reconnect downtime.
+
 ## 2.1.8
 
 ### Fixed
