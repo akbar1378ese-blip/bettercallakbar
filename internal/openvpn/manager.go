@@ -103,6 +103,14 @@ func (m *Manager) ensureLocked(inst Instance) error {
 		return err
 	}
 	proc := newProcess(paths.Config, fmt.Sprintf("inbound %d", inst.Id))
+	id := inst.Id
+	proc.onExit = func() {
+		logger.Warningf("openvpn: process for inbound %d exited unexpectedly, scheduling restart", id)
+		go func() {
+			time.Sleep(2 * time.Second)
+			m.restartIfUnexpected(id)
+		}()
+	}
 	if err := proc.Start(); err != nil {
 		return err
 	}
@@ -156,6 +164,18 @@ func (m *Manager) Reconcile(desired []Instance) {
 			logger.Warningf("openvpn: reconcile failed for inbound %d: %v", inst.Id, err)
 		}
 	}
+}
+
+func (m *Manager) restartIfUnexpected(id int) {
+	m.mu.Lock()
+	cur, ok := m.procs[id]
+	if !ok || cur.proc == nil || cur.proc.IsRunning() {
+		m.mu.Unlock()
+		return
+	}
+	logger.Warningf("openvpn: inbound %d process is dead, clearing state for fast restart", id)
+	delete(m.procs, id)
+	m.mu.Unlock()
 }
 
 func (m *Manager) StopAll() {

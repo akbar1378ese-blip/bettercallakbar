@@ -97,6 +97,7 @@ type Process struct {
 	logWriter       *logWriter
 	exitErr         error
 	intentionalStop atomic.Bool
+	onExit          func()
 }
 
 func newProcess(configPath, label string) *Process {
@@ -156,6 +157,9 @@ func (p *Process) wait(cmd *exec.Cmd) {
 	}
 	logger.Errorf("openvpn: process exited: %v", err)
 	p.exitErr = err
+	if p.onExit != nil {
+		go p.onExit()
+	}
 }
 
 func (p *Process) Stop() error {

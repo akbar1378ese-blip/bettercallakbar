@@ -2,6 +2,12 @@
 
 Notable bettercallakbar changes are documented here.
 
+## 2.1.10
+
+### Fixed
+
+- OpenVPN process exit is detected immediately and state is cleared for fast restart, reducing downtime when the OpenVPN process is terminated unexpectedly.
+
 ## 2.1.9
 
 ### Fixed
