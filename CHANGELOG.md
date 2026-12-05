@@ -2,6 +2,17 @@
 
 Notable bettercallakbar changes are documented here.
 
+## 2.1.7
+
+### Added
+
+- Built-in OpenVPN egress TUN: the panel auto-ensures a reserved Xray TUN inbound (	ag: tun-ovpn-egress, interface xuiovpneg0) so OpenVPN can use a stable egress path without conflicting with user-created xray0 interfaces.
+
+### Changed
+
+- New OpenVPN inbounds default their egress interface to xuiovpneg0. To route OpenVPN clients to a foreign exit, add an Xray routing rule that sends inbound tag 	un-ovpn-egress to the desired foreign outbound.
+- OpenVPN routing falls back to the server default route (with a warning) if the configured egress interface does not exist, instead of leaving half-applied routing rules.
+
 ## 2.1.6
 
 ### Fixed

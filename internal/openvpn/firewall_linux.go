@@ -161,6 +161,19 @@ func applyRouting(inst Instance, comment string) error {
 	}
 	egress := strings.TrimSpace(inst.EgressInterface)
 	if egress == "" {
+		egress = "xuiovpneg0"
+	}
+	if egress != "" {
+		if _, err := os.Stat("/sys/class/net/" + egress); err != nil {
+			logger.Warningf("openvpn: egress interface %s not found for inbound %d, falling back to default route", egress, inst.Id)
+			detected, err := egressInterface()
+			if err != nil {
+				return err
+			}
+			egress = detected
+		}
+	}
+	if egress == "" {
 		detected, err := egressInterface()
 		if err != nil {
 			return err

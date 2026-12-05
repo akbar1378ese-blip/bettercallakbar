@@ -136,3 +136,38 @@ func (s *InboundService) DesiredOpenvpnAccountEmails() map[string]int {
 	}
 	return out
 }
+
+const (
+	OpenvpnEgressTunTag  = "tun-ovpn-egress"
+	OpenvpnEgressTunName = "xuiovpneg0"
+)
+
+// EnsureOpenvpnEgressTunInbound creates a built-in Xray TUN inbound used as the
+// default egress path for OpenVPN clients. Users can route this TUN via Xray
+// routing/outbounds to a foreign exit without touching OpenVPN settings.
+func (s *InboundService) EnsureOpenvpnEgressTunInbound() {
+	db := database.GetDB()
+	var count int64
+	db.Model(model.Inbound{}).Where("protocol = ? AND tag = ?", model.Protocol("tun"), OpenvpnEgressTunTag).Count(&count)
+	if count > 0 {
+		return
+	}
+	settings := `{"name":"` + OpenvpnEgressTunName + `","mtu":1500,"gateway":[],"dns":[],"userLevel":0,"autoSystemRoutingTable":[],"autoOutboundsInterface":"auto"}`
+	inbound := &model.Inbound{
+		UserId:         1,
+		Enable:         true,
+		Protocol:       model.Protocol("tun"),
+		Tag:            OpenvpnEgressTunTag,
+		Port:           0,
+		Listen:         "",
+		Remark:         "openvpn-egress",
+		Settings:       settings,
+		StreamSettings: "{}",
+		Sniffing:       "{}",
+	}
+	if err := db.Create(inbound).Error; err != nil {
+		logger.Warning("openvpn: ensure built-in tun inbound failed:", err)
+		return
+	}
+	logger.Info("openvpn: ensured built-in tun inbound", OpenvpnEgressTunTag, OpenvpnEgressTunName)
+}

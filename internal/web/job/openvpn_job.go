@@ -17,6 +17,9 @@ func NewOpenvpnJob() *OpenvpnJob {
 }
 
 func (j *OpenvpnJob) Run() {
+	// Ensure built-in TUN egress inbound exists (factory default for OpenVPN egress routing).
+	j.inboundService.EnsureOpenvpnEgressTunInbound()
+
 	desired, err := j.inboundService.DesiredOpenvpnInstances()
 	if err != nil {
 		logger.Warning("openvpn job: get desired instances failed:", err)
