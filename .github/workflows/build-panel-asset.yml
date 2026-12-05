@@ -106,10 +106,7 @@ jobs:
           chmod 0755 stage-full/x-ui/bin/mtg-linux-amd64
           printf '%s\n' "$VERSION" > stage-full/x-ui/RELEASE_VERSION
           printf 'VERSION=%s\nARCH=linux-amd64\n' "$VERSION" > stage-full/x-ui/RELEASE_MANIFEST
-          (
-            cd stage-full/x-ui
-            find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
-          )
+          mkdir -p stage-panel/x-ui
           cp -a stage-full/x-ui stage-panel/x-ui
           rm -rf stage-panel/x-ui/bin
           (
