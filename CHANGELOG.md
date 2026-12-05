@@ -2,6 +2,12 @@
 
 Notable bettercallakbar changes are documented here.
 
+## 2.1.8
+
+### Fixed
+
+- OpenVPN no longer restarts every ~30 seconds when egress/routing-related settings are refreshed. Egress interface changes are applied by reapplying routing rules only (no process restart), preventing client disconnect/reconnect loops.
+
 ## 2.1.7
 
 ### Added

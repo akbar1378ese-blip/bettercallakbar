@@ -490,7 +490,8 @@ func (inst Instance) structuralFingerprint() string {
 		strconv.Itoa(inst.MTU),
 		strconv.FormatBool(inst.RedirectGateway),
 		inst.PushRoutes,
-		inst.EgressInterface,
+		// EgressInterface intentionally excluded: changing egress only needs routing
+		// reapply, not an OpenVPN process restart.
 	}, "|")
 }
 

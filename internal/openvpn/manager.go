@@ -74,9 +74,15 @@ func (m *Manager) ensureLocked(inst Instance) error {
 			cur.tag = inst.Tag
 			logger.Infof("openvpn: refreshed %d account(s) for inbound %d", len(inst.Accounts), inst.Id)
 		}
+		// Reapply routing on every reconcile tick so egress/interface changes take effect
+		// without restarting the OpenVPN process.
+		if err := applyRouting(inst, firewallComment(inst.Id)); err != nil {
+			logger.Warningf("openvpn: routing refresh failed for inbound %d: %v", inst.Id, err)
+		}
 		return nil
 	}
 	if cur, ok := m.procs[inst.Id]; ok {
+		logger.Warningf("openvpn: restarting inbound %d (running=%v structuralChanged=%v oldFP=%s newFP=%s)", inst.Id, cur.proc.IsRunning(), cur.structuralFP != structFP, cur.structuralFP, structFP)
 		_ = cur.proc.Stop()
 		removeRouting(firewallComment(inst.Id), inst.Id)
 		delete(m.procs, inst.Id)
