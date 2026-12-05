@@ -2,6 +2,13 @@
 
 Notable bettercallakbar changes are documented here.
 
+## 2.1.11
+
+### Fixed
+
+- OpenVPN now runs via a dedicated x-ui binary path (x-ui-openvpn) to avoid conflicts with other OpenVPN managers on the same host.
+- Added best-effort coexistence patching for ovpn-exclusive.sh (when present) so x-ui OpenVPN processes are not killed by external exclusivity watchdogs.
+
 ## 2.1.10
 
 ### Fixed

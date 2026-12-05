@@ -26,13 +26,43 @@ func GetBinaryName() string {
 	return name
 }
 
+// GetPrivateBinaryName returns a dedicated binary name used by x-ui so its
+// OpenVPN process is distinguishable from other panels (e.g. vpn-ui) that may
+// enforce OpenVPN exclusivity by process name/path.
+func GetPrivateBinaryName() string {
+	if runtime.GOOS == "windows" {
+		return "x-ui-openvpn.exe"
+	}
+	return "x-ui-openvpn"
+}
+
+func ensurePrivateBinary(systemPath string) string {
+	privatePath := filepath.Join(config.GetBinFolderPath(), GetPrivateBinaryName())
+	if info, err := os.Stat(privatePath); err == nil && !info.IsDir() {
+		return privatePath
+	}
+	_ = os.MkdirAll(config.GetBinFolderPath(), 0o755)
+	data, err := os.ReadFile(systemPath)
+	if err != nil {
+		return systemPath
+	}
+	if err := os.WriteFile(privatePath, data, 0o755); err != nil {
+		return systemPath
+	}
+	return privatePath
+}
+
 func GetBinaryPath() string {
 	bundled := filepath.Join(config.GetBinFolderPath(), GetBinaryName())
 	if info, err := os.Stat(bundled); err == nil && !info.IsDir() {
 		return bundled
 	}
+	private := filepath.Join(config.GetBinFolderPath(), GetPrivateBinaryName())
+	if info, err := os.Stat(private); err == nil && !info.IsDir() {
+		return private
+	}
 	if found, err := exec.LookPath("openvpn"); err == nil {
-		return found
+		return ensurePrivateBinary(found)
 	}
 	return bundled
 }

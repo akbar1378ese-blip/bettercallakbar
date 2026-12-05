@@ -57,6 +57,7 @@ func (m *Manager) Ensure(inst Instance) error {
 }
 
 func (m *Manager) ensureLocked(inst Instance) error {
+	EnsureCoexistence()
 	structFP := inst.structuralFingerprint()
 	accFP := inst.accountsFingerprint()
 	inst = m.bindUniqueNetwork(inst)
