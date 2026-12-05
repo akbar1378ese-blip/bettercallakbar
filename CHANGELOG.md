@@ -2,6 +2,12 @@
 
 Notable bettercallakbar changes are documented here.
 
+## 2.1.13
+
+### Added
+
+- OpenVPN inbounds now expose client-attachment actions in the inbound list (attach existing clients / attach clients to other inbounds), making it easy to attach users to OpenVPN.
+
 ## 2.1.12
 
 ### Fixed
