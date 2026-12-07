@@ -2,6 +2,7 @@ package service
 
 import (
 	"bufio"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -637,12 +638,12 @@ func (f *linuxFirewall) blockIPTables(ip string, ipv6 bool) (string, error) {
 	if binary == "" {
 		return "", errors.New("ip6tables is not installed")
 	}
-	if exec.Command(binary, "-w", "5", "-C", "INPUT", "-s", ip, "-j", "DROP").Run() == nil {
+	if _, err := runFirewallCommand(binary, "-w", "5", "-C", "INPUT", "-s", ip, "-j", "DROP"); err == nil {
 		return "iptables", nil
 	}
-	out, err := exec.Command(binary, "-w", "5", "-I", "INPUT", "1", "-s", ip, "-j", "DROP").CombinedOutput()
+	out, err := runFirewallCommand(binary, "-w", "5", "-I", "INPUT", "1", "-s", ip, "-j", "DROP")
 	if err != nil {
-		return "", fmt.Errorf("iptables block failed: %v: %s", err, strings.TrimSpace(string(out)))
+		return "", fmt.Errorf("iptables block failed: %w: %s", err, strings.TrimSpace(string(out)))
 	}
 	return "iptables", nil
 }
@@ -663,17 +664,17 @@ func (f *linuxFirewall) ensureNft() error {
 		{"add", "chain", "inet", "xui_security", "input", "{ type filter hook input priority 0; policy accept; }"},
 	}
 	for _, args := range commands {
-		_ = exec.Command(f.nft, args...).Run()
+		_, _ = runFirewallCommand(f.nft, args...)
 	}
 
-	out, _ := exec.Command(f.nft, "list", "chain", "inet", "xui_security", "input").Output()
+	out, _ := runFirewallCommand(f.nft, "list", "chain", "inet", "xui_security", "input")
 	if !strings.Contains(string(out), "@blocked_v4") {
-		if err := exec.Command(f.nft, "add", "rule", "inet", "xui_security", "input", "ip", "saddr", "@blocked_v4", "drop").Run(); err != nil {
+		if _, err := runFirewallCommand(f.nft, "add", "rule", "inet", "xui_security", "input", "ip", "saddr", "@blocked_v4", "drop"); err != nil {
 			return fmt.Errorf("nft rule setup failed: %w", err)
 		}
 	}
 	if !strings.Contains(string(out), "@blocked_v6") {
-		if err := exec.Command(f.nft, "add", "rule", "inet", "xui_security", "input", "ip6", "saddr", "@blocked_v6", "drop").Run(); err != nil {
+		if _, err := runFirewallCommand(f.nft, "add", "rule", "inet", "xui_security", "input", "ip6", "saddr", "@blocked_v6", "drop"); err != nil {
 			return fmt.Errorf("nft rule setup failed: %w", err)
 		}
 	}
@@ -688,12 +689,12 @@ func (f *linuxFirewall) blockNft(ip string, ipv6 bool) error {
 	if ipv6 {
 		set = "blocked_v6"
 	}
-	out, err := exec.Command(f.nft, "add", "element", "inet", "xui_security", set, "{", ip, "}").CombinedOutput()
+	out, err := runFirewallCommand(f.nft, "add", "element", "inet", "xui_security", set, "{", ip, "}")
 	if err != nil {
 		if strings.Contains(strings.ToLower(string(out)), "exist") {
 			return nil
 		}
-		return fmt.Errorf("nft block failed: %v: %s", err, strings.TrimSpace(string(out)))
+		return fmt.Errorf("nft block failed: %w: %s", err, strings.TrimSpace(string(out)))
 	}
 	return nil
 }
@@ -740,12 +741,12 @@ func (f *linuxFirewall) unblockIPTables(ip string, ipv6 bool) error {
 	}
 	var lastErr error
 	for i := 0; i < 5; i++ {
-		if exec.Command(binary, "-w", "5", "-C", "INPUT", "-s", ip, "-j", "DROP").Run() != nil {
+		if _, err := runFirewallCommand(binary, "-w", "5", "-C", "INPUT", "-s", ip, "-j", "DROP"); err != nil {
 			return nil
 		}
-		out, err := exec.Command(binary, "-w", "5", "-D", "INPUT", "-s", ip, "-j", "DROP").CombinedOutput()
+		out, err := runFirewallCommand(binary, "-w", "5", "-D", "INPUT", "-s", ip, "-j", "DROP")
 		if err != nil {
-			lastErr = fmt.Errorf("iptables unblock failed: %v: %s", err, strings.TrimSpace(string(out)))
+			lastErr = fmt.Errorf("iptables unblock failed: %w: %s", err, strings.TrimSpace(string(out)))
 			break
 		}
 	}
@@ -760,15 +761,21 @@ func (f *linuxFirewall) unblockNft(ip string, ipv6 bool) error {
 	if ipv6 {
 		set = "blocked_v6"
 	}
-	out, err := exec.Command(f.nft, "delete", "element", "inet", "xui_security", set, "{", ip, "}").CombinedOutput()
+	out, err := runFirewallCommand(f.nft, "delete", "element", "inet", "xui_security", set, "{", ip, "}")
 	if err != nil {
 		msg := strings.ToLower(string(out))
 		if strings.Contains(msg, "no such") || strings.Contains(msg, "does not exist") {
 			return nil
 		}
-		return fmt.Errorf("nft unblock failed: %v: %s", err, strings.TrimSpace(string(out)))
+		return fmt.Errorf("nft unblock failed: %w: %s", err, strings.TrimSpace(string(out)))
 	}
 	return nil
+}
+
+func runFirewallCommand(binary string, args ...string) ([]byte, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+	defer cancel()
+	return exec.CommandContext(ctx, binary, args...).CombinedOutput()
 }
 
 func readLinuxConnectionSample() (map[string]*connectionCount, int, error) {
