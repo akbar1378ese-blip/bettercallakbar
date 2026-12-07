@@ -22,7 +22,8 @@ import (
 )
 
 const (
-	securityStateKey = "securityMonitorState"
+	securityStateKey     = "securityMonitorState"
+	securityStateVersion = 2
 
 	securityRequestWindow = 10 * time.Second
 	securityFlagTTL       = 15 * time.Minute
@@ -34,6 +35,7 @@ const (
 )
 
 type SecurityConfig struct {
+	Enabled               bool `json:"enabled"`
 	AutoBlock             bool `json:"autoBlock"`
 	PanelRequestThreshold int  `json:"panelRequestThreshold"`
 	ConnectionThreshold   int  `json:"connectionThreshold"`
@@ -65,6 +67,7 @@ type SecuritySnapshot struct {
 	Supported             bool                `json:"supported"`
 	Privileged            bool                `json:"privileged"`
 	FirewallBackend       string              `json:"firewallBackend"`
+	Enabled               bool                `json:"enabled"`
 	AutoBlock             bool                `json:"autoBlock"`
 	PanelRequestThreshold int                 `json:"panelRequestThreshold"`
 	ConnectionThreshold   int                 `json:"connectionThreshold"`
@@ -77,6 +80,7 @@ type SecuritySnapshot struct {
 }
 
 type securityState struct {
+	Version int                 `json:"version"`
 	Config  SecurityConfig      `json:"config"`
 	Blocked []SecurityBlockedIP `json:"blocked"`
 }
@@ -135,6 +139,7 @@ func newSecurityMonitor() *SecurityMonitor {
 
 func defaultSecurityConfig() SecurityConfig {
 	return SecurityConfig{
+		Enabled:               true,
 		AutoBlock:             false,
 		PanelRequestThreshold: 240,
 		ConnectionThreshold:   120,
@@ -181,6 +186,9 @@ func (m *SecurityMonitor) ensureLoadedLocked() {
 	}
 
 	m.config = normalizeSecurityConfig(state.Config)
+	if state.Version < securityStateVersion {
+		m.config.Enabled = true
+	}
 	for _, entry := range state.Blocked {
 		addr, ok := normalizeSecurityIP(entry.IP)
 		if !ok {
@@ -205,7 +213,7 @@ func (m *SecurityMonitor) persistLocked() error {
 		return blocked[i].BlockedAt < blocked[j].BlockedAt
 	})
 
-	payload, err := json.Marshal(securityState{Config: m.config, Blocked: blocked})
+	payload, err := json.Marshal(securityState{Version: securityStateVersion, Config: m.config, Blocked: blocked})
 	if err != nil {
 		return err
 	}
@@ -234,6 +242,10 @@ func (m *SecurityMonitor) AllowRequest(ip string) bool {
 	defer m.mu.Unlock()
 	m.ensureLoadedLocked()
 
+	if !m.config.Enabled {
+		return true
+	}
+
 	record := m.requests[key]
 	if record == nil || now.Sub(record.windowStart) >= securityRequestWindow {
 		record = &securityRequestRecord{windowStart: now}
@@ -260,7 +272,16 @@ func (m *SecurityMonitor) AllowRequest(ip string) bool {
 func (m *SecurityMonitor) Sample() {
 	m.mu.Lock()
 	m.ensureLoadedLocked()
+	enabled := m.config.Enabled
 	m.mu.Unlock()
+
+	if !enabled {
+		m.mu.Lock()
+		m.sampledAt = time.Now()
+		m.totalConnections = 0
+		m.mu.Unlock()
+		return
+	}
 
 	stats, total, err := readLinuxConnectionSample()
 	if err != nil {
@@ -414,6 +435,7 @@ func (m *SecurityMonitor) Snapshot() SecuritySnapshot {
 		Supported:             m.firewall != nil,
 		Privileged:            securityPrivileged(),
 		FirewallBackend:       "none",
+		Enabled:               m.config.Enabled,
 		AutoBlock:             m.config.AutoBlock,
 		PanelRequestThreshold: m.config.PanelRequestThreshold,
 		ConnectionThreshold:   m.config.ConnectionThreshold,
@@ -472,6 +494,11 @@ func (m *SecurityMonitor) SetConfig(cfg SecurityConfig) error {
 	defer m.mu.Unlock()
 	m.ensureLoadedLocked()
 	m.config = normalizeSecurityConfig(cfg)
+	if !m.config.Enabled {
+		m.requests = make(map[string]*securityRequestRecord)
+		m.flags = make(map[string]*securityFlag)
+		m.totalConnections = 0
+	}
 	return m.persistLocked()
 }
 

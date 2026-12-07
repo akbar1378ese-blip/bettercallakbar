@@ -73,6 +73,8 @@ func (a *ServerController) initRouter(g *gin.RouterGroup) {
 
 	g.POST("/stopXrayService", a.stopXrayService)
 	g.POST("/restartXrayService", a.restartXrayService)
+	g.POST("/startAllCores", a.startAllCores)
+	g.POST("/restartAllCores", a.restartAllCores)
 	g.POST("/updatePanel", a.updatePanel)
 	g.POST("/setUpdateChannel", a.setUpdateChannel)
 	g.POST("/updateGeofile", a.updateGeofile)
@@ -353,6 +355,41 @@ func (a *ServerController) restartXrayService(c *gin.Context) {
 	websocket.BroadcastNotification(
 		I18nWeb(c, "pages.xray.restartSuccess"),
 		"Xray service has been restarted successfully",
+		"success",
+	)
+}
+
+// startAllCores starts Xray when needed and brings up every MTProto and
+// OpenVPN sidecar that has a running inbound.
+func (a *ServerController) startAllCores(c *gin.Context) {
+	err := a.serverService.StartAllCores()
+	if err != nil {
+		jsonMsg(c, I18nWeb(c, "pages.index.startAllCoresFailed"), err)
+		websocket.BroadcastXrayState("error", err.Error())
+		return
+	}
+	jsonMsg(c, I18nWeb(c, "pages.index.startAllCoresSuccess"), err)
+	websocket.BroadcastXrayState("running", "")
+	websocket.BroadcastNotification(
+		I18nWeb(c, "pages.index.startAllCoresSuccess"),
+		"All cores have been started",
+		"success",
+	)
+}
+
+// restartAllCores restarts Xray and every MTProto and OpenVPN sidecar.
+func (a *ServerController) restartAllCores(c *gin.Context) {
+	err := a.serverService.RestartAllCores()
+	if err != nil {
+		jsonMsg(c, I18nWeb(c, "pages.index.restartAllCoresFailed"), err)
+		websocket.BroadcastXrayState("error", err.Error())
+		return
+	}
+	jsonMsg(c, I18nWeb(c, "pages.index.restartAllCoresSuccess"), err)
+	websocket.BroadcastXrayState("running", "")
+	websocket.BroadcastNotification(
+		I18nWeb(c, "pages.index.restartAllCoresSuccess"),
+		"All cores have been restarted",
 		"success",
 	)
 }

@@ -315,7 +315,15 @@
       "securityHint": "Detects IPs with abnormal request or connection rates across all ports. Blocking drops their traffic in the server firewall.",
       "securityAutoBlockHint": "When enabled, suspicious IPs are blocked automatically.",
       "securityTotalConnections": "TCP connections",
-      "securityNoFirewall": "No firewall"
+      "securityNoFirewall": "No firewall",
+      "securityEnabled": "Monitor enabled",
+      "securityEnabledHint": "Turn off to stop flood monitoring and reduce system load.",
+      "startAllCores": "Start all cores",
+      "restartAllCores": "Restart all cores",
+      "startAllCoresSuccess": "All cores started",
+      "startAllCoresFailed": "Failed to start all cores",
+      "restartAllCoresSuccess": "All cores restarted",
+      "restartAllCoresFailed": "Failed to restart all cores"
     },
     "inbounds": {
       "title": "Inbounds",

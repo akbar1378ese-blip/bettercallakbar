@@ -1,6 +1,18 @@
-# Changelog
+﻿# Changelog
 
 Notable bettercallakbar changes are documented here.
+
+## 2.1.15
+
+### Added
+
+- Security monitor can now be turned on or off from the dashboard and settings modal. When disabled, flood sampling and request counting are skipped to reduce system load.
+- Dashboard core controls: added "Start all cores" and "Restart all cores" actions for Xray, MTProto, and OpenVPN sidecars.
+
+### Changed
+
+- Refreshed dashboard card styling with a more modern look and cleaner hover states.
+- Rewrote README with updated project overview, features, and installation instructions.
 
 ## 2.1.14
 
@@ -223,4 +235,5 @@ Notable bettercallakbar changes are documented here.
 - Corrected profile header-map editing, TCP HTTP obfuscation, TLS and REALITY SNI synchronization, mKCP/finalmask ownership, and runtime shared-port routing.
 - Prevented duplicate or conflicting runtime listeners from being persisted.
 - Improved validation and synchronization between inbound profiles, generated runtime listeners, and subscription output.
+
 

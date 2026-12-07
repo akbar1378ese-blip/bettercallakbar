@@ -6,9 +6,11 @@
 .nodes-page .ant-card,
 .groups-page .ant-card,
 .api-docs-page .ant-card {
-  border-radius: 12px;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
-  transition: transform 0.2s ease, box-shadow 0.25s ease, border-color 0.2s ease;
+  border-radius: 16px;
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 10px 24px rgba(15, 23, 42, 0.03);
+  transition: transform 0.22s ease, box-shadow 0.28s ease, border-color 0.22s ease, background-color 0.22s ease;
+  overflow: hidden;
 }
 
 .index-page.is-dark .ant-card,
@@ -19,9 +21,11 @@
 .nodes-page.is-dark .ant-card,
 .groups-page.is-dark .ant-card,
 .api-docs-page.is-dark .ant-card {
+  border-color: rgba(255, 255, 255, 0.06);
   box-shadow:
     0 1px 2px rgba(0, 0, 0, 0.4),
-    inset 0 1px 0 rgba(255, 255, 255, 0.03);
+    0 14px 30px rgba(0, 0, 0, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
 .index-page.is-dark.is-ultra .ant-card,
@@ -46,7 +50,9 @@
 .groups-page .ant-card.ant-card-hoverable:hover,
 .api-docs-page .ant-card.ant-card-hoverable:hover {
   cursor: default;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+  transform: translateY(-2px);
+  border-color: rgba(22, 119, 255, 0.18);
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.1), 0 2px 8px rgba(22, 119, 255, 0.08);
 }
 
 .index-page.is-dark .ant-card.ant-card-hoverable:hover,
@@ -57,9 +63,11 @@
 .nodes-page.is-dark .ant-card.ant-card-hoverable:hover,
 .groups-page.is-dark .ant-card.ant-card-hoverable:hover,
 .api-docs-page.is-dark .ant-card.ant-card-hoverable:hover {
+  border-color: rgba(96, 165, 250, 0.24);
   box-shadow:
-    0 8px 24px rgba(0, 0, 0, 0.5),
-    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    0 14px 34px rgba(0, 0, 0, 0.42),
+    0 0 0 1px rgba(96, 165, 250, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 
 .index-page.is-dark.is-ultra .ant-card.ant-card-hoverable:hover,
@@ -84,6 +92,57 @@
 .groups-page .ant-card .ant-card-actions,
 .api-docs-page .ant-card .ant-card-actions {
   background: transparent;
+}
+
+.index-page .ant-card .ant-card-actions > li,
+.clients-page .ant-card .ant-card-actions > li,
+.inbounds-page .ant-card .ant-card-actions > li,
+.xray-page .ant-card .ant-card-actions > li,
+.settings-page .ant-card .ant-card-actions > li,
+.nodes-page .ant-card .ant-card-actions > li,
+.groups-page .ant-card .ant-card-actions > li,
+.api-docs-page .ant-card .ant-card-actions > li {
+  margin: 6px 0;
+}
+
+.index-page .ant-card .ant-card-actions .action,
+.clients-page .ant-card .ant-card-actions .action,
+.inbounds-page .ant-card .ant-card-actions .action,
+.xray-page .ant-card .ant-card-actions .action,
+.settings-page .ant-card .ant-card-actions .action,
+.nodes-page .ant-card .ant-card-actions .action,
+.groups-page .ant-card .ant-card-actions .action,
+.api-docs-page .ant-card .ant-card-actions .action {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  color: var(--ant-color-text-secondary);
+  transition: color 0.2s ease, background-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.index-page .ant-card .ant-card-actions .action:hover,
+.clients-page .ant-card .ant-card-actions .action:hover,
+.inbounds-page .ant-card .ant-card-actions .action:hover,
+.xray-page .ant-card .ant-card-actions .action:hover,
+.settings-page .ant-card .ant-card-actions .action:hover,
+.nodes-page .ant-card .ant-card-actions .action:hover,
+.groups-page .ant-card .ant-card-actions .action:hover,
+.api-docs-page .ant-card .ant-card-actions .action:hover,
+.index-page .ant-card .ant-card-actions .action:focus-visible,
+.clients-page .ant-card .ant-card-actions .action:focus-visible,
+.inbounds-page .ant-card .ant-card-actions .action:focus-visible,
+.xray-page .ant-card .ant-card-actions .action:focus-visible,
+.settings-page .ant-card .ant-card-actions .action:focus-visible,
+.nodes-page .ant-card .ant-card-actions .action:focus-visible,
+.groups-page .ant-card .ant-card-actions .action:focus-visible,
+.api-docs-page .ant-card .ant-card-actions .action:focus-visible {
+  color: var(--ant-color-primary);
+  background: color-mix(in srgb, var(--ant-color-primary) 10%, transparent);
+  transform: translateY(-1px);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ant-color-primary) 18%, transparent);
+  outline: none;
 }
 
 /* Hosts page shares the same card styling + hover shadows (without the default

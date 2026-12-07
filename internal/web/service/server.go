@@ -29,6 +29,8 @@ import (
 	"github.com/mhsanaei/3x-ui/v3/internal/config"
 	"github.com/mhsanaei/3x-ui/v3/internal/database"
 	"github.com/mhsanaei/3x-ui/v3/internal/logger"
+	"github.com/mhsanaei/3x-ui/v3/internal/mtproto"
+	"github.com/mhsanaei/3x-ui/v3/internal/openvpn"
 	"github.com/mhsanaei/3x-ui/v3/internal/util/common"
 	"github.com/mhsanaei/3x-ui/v3/internal/util/sys"
 	"github.com/mhsanaei/3x-ui/v3/internal/xray"
@@ -797,6 +799,53 @@ func (s *ServerService) RestartXrayService() error {
 		logger.Error("start xray failed:", err)
 		return err
 	}
+	return nil
+}
+
+func (s *ServerService) StartAllCores() error {
+	var errs []error
+	if !s.xrayService.IsXrayRunning() {
+		if err := s.xrayService.RestartXray(true); err != nil {
+			errs = append(errs, fmt.Errorf("start xray: %w", err))
+		}
+	}
+	if err := s.reconcileSidecarCores(false); err != nil {
+		errs = append(errs, err)
+	}
+	return errors.Join(errs...)
+}
+
+func (s *ServerService) RestartAllCores() error {
+	var errs []error
+	if err := s.xrayService.RestartXray(true); err != nil {
+		errs = append(errs, fmt.Errorf("restart xray: %w", err))
+	}
+	if err := s.reconcileSidecarCores(true); err != nil {
+		errs = append(errs, err)
+	}
+	return errors.Join(errs...)
+}
+
+func (s *ServerService) reconcileSidecarCores(forceRestart bool) error {
+	s.inboundService.EnsureOpenvpnEgressTunInbound()
+
+	mtprotoDesired, err := s.inboundService.DesiredMtprotoInstances()
+	if err != nil {
+		return fmt.Errorf("mtproto: %w", err)
+	}
+	openvpnDesired, err := s.inboundService.DesiredOpenvpnInstances()
+	if err != nil {
+		return fmt.Errorf("openvpn: %w", err)
+	}
+
+	mtprotoManager := mtproto.GetManager()
+	openvpnManager := openvpn.GetManager()
+	if forceRestart {
+		mtprotoManager.StopAll()
+		openvpnManager.StopAll()
+	}
+	mtprotoManager.Reconcile(mtprotoDesired)
+	openvpnManager.Reconcile(openvpnDesired)
 	return nil
 }
 

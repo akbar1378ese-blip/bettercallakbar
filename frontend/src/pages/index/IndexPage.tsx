@@ -13,6 +13,7 @@ import {
   Space,
   Spin,
   Statistic,
+  Switch,
   Tag,
   Tooltip,
 } from 'antd';
@@ -75,6 +76,7 @@ export default function IndexPage() {
   const [devChannelEnable, setDevChannelEnable] = useState(false);
   const [securityOpen, setSecurityOpen] = useState(false);
   const [securitySummary, setSecuritySummary] = useState<SecuritySnapshot | null>(null);
+  const [securityToggling, setSecurityToggling] = useState(false);
   const [panelUpdateInfo, setPanelUpdateInfo] = useState<PanelUpdateInfo>({
     currentVersion: '',
     latestVersion: '',
@@ -150,6 +152,33 @@ export default function IndexPage() {
     await refresh();
   }, [refresh]);
 
+  const startAllCores = useCallback(async () => {
+    await HttpUtil.post('/panel/api/server/startAllCores');
+    await refresh();
+  }, [refresh]);
+
+  const restartAllCores = useCallback(async () => {
+    await HttpUtil.post('/panel/api/server/restartAllCores');
+    await refresh();
+  }, [refresh]);
+
+  const toggleSecurityMonitor = useCallback(async (enabled: boolean) => {
+    if (!securitySummary) return;
+    setSecurityToggling(true);
+    try {
+      const msg = await HttpUtil.post<SecuritySnapshot>('/panel/api/server/securityConfig', {
+        enabled,
+        autoBlock: securitySummary.autoBlock,
+        panelRequestThreshold: securitySummary.panelRequestThreshold,
+        connectionThreshold: securitySummary.connectionThreshold,
+        synRecvThreshold: securitySummary.synRecvThreshold,
+      });
+      if (msg?.success) await refreshSecuritySummary();
+    } finally {
+      setSecurityToggling(false);
+    }
+  }, [refreshSecuritySummary, securitySummary]);
+
   function openPanelVersion() {
     setPanelUpdateOpen(true);
   }
@@ -224,6 +253,8 @@ export default function IndexPage() {
                       accessLogEnable={accessLogEnable}
                       onStopXray={stopXray}
                       onRestartXray={restartXray}
+                      onStartAllCores={startAllCores}
+                      onRestartAllCores={restartAllCores}
                       onOpenXrayLogs={() => setXrayLogsOpen(true)}
                       onOpenLogs={() => setLogsOpen(true)}
                       onOpenVersionSwitch={() => setVersionOpen(true)}
@@ -479,6 +510,18 @@ export default function IndexPage() {
                         </Space>
                       )}
                       hoverable
+                      extra={
+                        <Tooltip title={t('pages.index.securityEnabledHint')}>
+                          <Switch
+                            size="small"
+                            checked={!!securitySummary?.enabled}
+                            loading={securityToggling}
+                            disabled={!securitySummary}
+                            aria-label={t('pages.index.securityEnabled')}
+                            onChange={toggleSecurityMonitor}
+                          />
+                        </Tooltip>
+                      }
                       actions={[
                         <Space
                           className="action"
@@ -516,11 +559,16 @@ export default function IndexPage() {
                         </Col>
                         <Col span={8}>
                           <Statistic
-                            title={t('pages.index.securityAutoBlock')}
+                            title={t('pages.index.securityEnabled')}
                             value={
-                              securitySummary?.autoBlock
+                              securitySummary?.enabled
                                 ? t('pages.index.securityActive')
                                 : t('pages.index.securityInactive')
+                            }
+                            valueStyle={
+                              securitySummary && !securitySummary.enabled
+                                ? { color: 'var(--ant-color-text-tertiary)' }
+                                : undefined
                             }
                           />
                         </Col>

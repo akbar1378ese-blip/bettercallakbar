@@ -56,6 +56,7 @@ export interface SecuritySnapshot {
   supported: boolean;
   privileged: boolean;
   firewallBackend: string;
+  enabled: boolean;
   autoBlock: boolean;
   panelRequestThreshold: number;
   connectionThreshold: number;
@@ -91,6 +92,7 @@ export default function SecurityModal({ open, onClose, onChanged }: SecurityModa
   const [dirty, setDirty] = useState(false);
   const dirtyRef = useRef(false);
   const [autoBlock, setAutoBlock] = useState(false);
+  const [enabled, setEnabled] = useState(true);
   const [requestThreshold, setRequestThreshold] = useState(240);
   const [connectionThreshold, setConnectionThreshold] = useState(120);
   const [synThreshold, setSynThreshold] = useState(60);
@@ -102,6 +104,7 @@ export default function SecurityModal({ open, onClose, onChanged }: SecurityModa
 
   const applyConfig = useCallback((value: SecuritySnapshot) => {
     if (dirtyRef.current) return;
+    setEnabled(value.enabled);
     setAutoBlock(value.autoBlock);
     setRequestThreshold(value.panelRequestThreshold);
     setConnectionThreshold(value.connectionThreshold);
@@ -178,6 +181,7 @@ export default function SecurityModal({ open, onClose, onChanged }: SecurityModa
       const msg = await HttpUtil.post(
         '/panel/api/server/securityConfig',
         {
+          enabled,
           autoBlock,
           panelRequestThreshold: requestThreshold,
           connectionThreshold,
@@ -195,7 +199,7 @@ export default function SecurityModal({ open, onClose, onChanged }: SecurityModa
     } finally {
       setSaving(false);
     }
-  }, [autoBlock, connectionThreshold, messageApi, onChanged, refresh, requestThreshold, synThreshold, t]);
+  }, [autoBlock, connectionThreshold, enabled, messageApi, onChanged, refresh, requestThreshold, synThreshold, t]);
 
   const reasonLabel = useCallback((reason: string) => {
     if (reason === 'panel_request_flood') return t('pages.index.securityReasonPanel');
@@ -377,16 +381,31 @@ export default function SecurityModal({ open, onClose, onChanged }: SecurityModa
 
         <Card size="small" className="security-config">
           <div className="security-config-head">
-            <Space>
-              <Switch
-                checked={autoBlock}
-                onChange={(value) => {
-                  setAutoBlock(value);
-                  markDirty();
-                }}
-                disabled={!snapshot?.supported}
-              />
-              <span>{t('pages.index.securityAutoBlock')}</span>
+            <Space wrap size={16}>
+              <Tooltip title={t('pages.index.securityEnabledHint')}>
+                <Space>
+                  <Switch
+                    checked={enabled}
+                    onChange={(value) => {
+                      setEnabled(value);
+                      markDirty();
+                    }}
+                    disabled={!snapshot?.supported}
+                  />
+                  <span>{t('pages.index.securityEnabled')}</span>
+                </Space>
+              </Tooltip>
+              <Space>
+                <Switch
+                  checked={autoBlock}
+                  onChange={(value) => {
+                    setAutoBlock(value);
+                    markDirty();
+                  }}
+                  disabled={!snapshot?.supported || !enabled}
+                />
+                <span>{t('pages.index.securityAutoBlock')}</span>
+              </Space>
             </Space>
             <Tooltip title={t('pages.index.securityAutoBlockHint')}>
               <span className="security-firewall">

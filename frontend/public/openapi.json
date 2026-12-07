@@ -5010,6 +5010,110 @@
         }
       }
     },
+    "/panel/api/server/startAllCores": {
+      "post": {
+        "tags": [
+          "Server"
+        ],
+        "summary": "Start Xray if it is not running and bring up every enabled MTProto and OpenVPN sidecar on this server.",
+        "operationId": "post_panel_api_server_startAllCores",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "example": {
+                  "success": false,
+                  "msg": "start xray: ..."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/server/restartAllCores": {
+      "post": {
+        "tags": [
+          "Server"
+        ],
+        "summary": "Restart Xray and restart every enabled MTProto and OpenVPN sidecar on this server.",
+        "operationId": "post_panel_api_server_restartAllCores",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "example": {
+                  "success": false,
+                  "msg": "restart xray: ..."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/panel/api/server/updatePanel": {
       "post": {
         "tags": [
@@ -5715,6 +5819,7 @@
                     "supported": true,
                     "privileged": true,
                     "firewallBackend": "iptables",
+                    "enabled": true,
                     "autoBlock": false,
                     "panelRequestThreshold": 240,
                     "connectionThreshold": 120,

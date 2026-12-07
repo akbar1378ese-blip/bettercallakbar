@@ -442,6 +442,20 @@ export const sections: readonly Section[] = [
       },
       {
         method: 'POST',
+        path: '/panel/api/server/startAllCores',
+        summary: 'Start Xray if it is not running and bring up every enabled MTProto and OpenVPN sidecar on this server.',
+        errorResponse:
+          '{\n  "success": false,\n  "msg": "start xray: ..."\n}',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/server/restartAllCores',
+        summary: 'Restart Xray and restart every enabled MTProto and OpenVPN sidecar on this server.',
+        errorResponse:
+          '{\n  "success": false,\n  "msg": "restart xray: ..."\n}',
+      },
+      {
+        method: 'POST',
         path: '/panel/api/server/updatePanel',
         summary: 'Self-update the panel to the latest version. The server restarts on success.',
         response: '{\n  "success": true,\n  "obj": {\n    "runId": "1735689600123456789"\n  }\n}',
@@ -587,7 +601,7 @@ export const sections: readonly Section[] = [
         method: 'GET',
         path: '/panel/api/server/securityStatus',
         summary: 'Flood-monitor state: IPs flagged for excessive panel requests or for too many concurrent / half-open TCP connections on any port, the persistent firewall block list, thresholds, and firewall availability.',
-        response: '{\n  "success": true,\n  "obj": {\n    "supported": true,\n    "privileged": true,\n    "firewallBackend": "iptables",\n    "autoBlock": false,\n    "panelRequestThreshold": 240,\n    "connectionThreshold": 120,\n    "synRecvThreshold": 60,\n    "requestWindowSeconds": 10,\n    "totalConnections": 3826,\n    "sampledAt": 1765100000,\n    "flagged": [\n      { "ip": "203.0.113.10", "reason": "syn_flood", "requestCount": 0, "connectionCount": 140, "synRecvCount": 130, "rejectedCount": 0, "firstSeen": 1765099990, "lastSeen": 1765100000, "active": true, "blocked": false }\n    ],\n    "blocked": [\n      { "ip": "198.51.100.7", "reason": "panel_request_flood", "blockedAt": 1765099900, "auto": true, "backend": "iptables" }\n    ]\n  }\n}',
+        response: '{\n  "success": true,\n  "obj": {\n    "supported": true,\n    "privileged": true,\n    "firewallBackend": "iptables",\n    "enabled": true,\n    "autoBlock": false,\n    "panelRequestThreshold": 240,\n    "connectionThreshold": 120,\n    "synRecvThreshold": 60,\n    "requestWindowSeconds": 10,\n    "totalConnections": 3826,\n    "sampledAt": 1765100000,\n    "flagged": [\n      { "ip": "203.0.113.10", "reason": "syn_flood", "requestCount": 0, "connectionCount": 140, "synRecvCount": 130, "rejectedCount": 0, "firstSeen": 1765099990, "lastSeen": 1765100000, "active": true, "blocked": false }\n    ],\n    "blocked": [\n      { "ip": "198.51.100.7", "reason": "panel_request_flood", "blockedAt": 1765099900, "auto": true, "backend": "iptables" }\n    ]\n  }\n}',
       },
       {
         method: 'POST',
@@ -614,6 +628,7 @@ export const sections: readonly Section[] = [
         auth: 'cookie-only',
         summary: 'Update flood-monitor thresholds and the automatic blocking switch. Owner only.',
         params: [
+          { name: 'enabled', in: 'body (json)', type: 'boolean', desc: 'Enable or disable flood monitoring and request counting. Disabling it reduces monitoring load.' },
           { name: 'autoBlock', in: 'body (json)', type: 'boolean', desc: 'Automatically firewall-block IPs that exceed a threshold.' },
           { name: 'panelRequestThreshold', in: 'body (json)', type: 'integer', desc: 'Panel requests allowed per IP inside each request window.' },
           { name: 'connectionThreshold', in: 'body (json)', type: 'integer', desc: 'Concurrent TCP connections per IP before it is flagged.' },

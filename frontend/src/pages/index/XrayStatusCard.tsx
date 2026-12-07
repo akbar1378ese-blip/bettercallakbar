@@ -2,7 +2,9 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Badge, Card, Col, Popover, Row, Space, Tag } from 'antd';
 import {
+  AppstoreOutlined,
   BarsOutlined,
+  PlayCircleOutlined,
   PoweroffOutlined,
   ReloadOutlined,
   ToolOutlined,
@@ -18,6 +20,8 @@ interface XrayStatusCardProps {
   accessLogEnable: boolean;
   onStopXray: () => void;
   onRestartXray: () => void;
+  onStartAllCores: () => void;
+  onRestartAllCores: () => void;
   onOpenLogs: () => void;
   onOpenXrayLogs: () => void;
   onOpenVersionSwitch: () => void;
@@ -35,6 +39,8 @@ export default function XrayStatusCard({
   accessLogEnable,
   onStopXray,
   onRestartXray,
+  onStartAllCores,
+  onRestartAllCores,
   onOpenLogs,
   onOpenXrayLogs,
   onOpenVersionSwitch,
@@ -87,8 +93,6 @@ export default function XrayStatusCard({
     );
 
   const actions = [
-    // the xray log viewer reads the access log file, so the button only makes
-    // sense when one is configured (unlike IP limit, which no longer needs it)
     ...(accessLogEnable
       ? [
           <Space className="action" key="xraylogs" role="button" tabIndex={0} aria-label={t('pages.index.accessLogs')} onClick={onOpenXrayLogs} onKeyDown={activateOnKey(onOpenXrayLogs)}>
@@ -104,6 +108,14 @@ export default function XrayStatusCard({
     <Space className="action" key="restart" role="button" tabIndex={0} aria-label={t('pages.index.restartXray')} onClick={onRestartXray} onKeyDown={activateOnKey(onRestartXray)}>
       <ReloadOutlined />
       {!isMobile && <span>{t('pages.index.restartXray')}</span>}
+    </Space>,
+    <Space className="action" key="start-all" role="button" tabIndex={0} aria-label={t('pages.index.startAllCores')} onClick={onStartAllCores} onKeyDown={activateOnKey(onStartAllCores)}>
+      <PlayCircleOutlined />
+      {!isMobile && <span>{t('pages.index.startAllCores')}</span>}
+    </Space>,
+    <Space className="action" key="restart-all" role="button" tabIndex={0} aria-label={t('pages.index.restartAllCores')} onClick={onRestartAllCores} onKeyDown={activateOnKey(onRestartAllCores)}>
+      <AppstoreOutlined />
+      {!isMobile && <span>{t('pages.index.restartAllCores')}</span>}
     </Space>,
     <Space className="action" key="switch" role="button" tabIndex={0} aria-label={t('pages.index.xraySwitch')} onClick={onOpenVersionSwitch} onKeyDown={activateOnKey(onOpenVersionSwitch)}>
       <ToolOutlined />

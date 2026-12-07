@@ -10,6 +10,7 @@
   justify-content: center;
   max-width: 100%;
   flex-wrap: nowrap;
+  min-height: 38px;
 }
 
 .index-page .action > span:not(.anticon):not(.tg-icon) {
