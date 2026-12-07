@@ -18,8 +18,9 @@ func TestParseProcNetAddress(t *testing.T) {
 		{name: "ipv4 loopback", hex: "0100007F", want: "127.0.0.1", ok: true},
 		{name: "ipv4 short", hex: "0101", ok: false},
 		{name: "ipv4 invalid", hex: "zzzzzzzz", ok: false},
-		{name: "ipv6 loopback", hex: "01000000000000000000000000000000", ipv6: true, want: "::1", ok: true},
+		{name: "ipv6 loopback", hex: "00000000000000000000000001000000", ipv6: true, want: "::1", ok: true},
 		{name: "ipv6 public", hex: "60480120000060480000000088880000", ipv6: true, want: "2001:4860:4860::8888", ok: true},
+		{name: "ipv6 mapped ipv4", hex: "0000000000000000ffff0000057100CB", ipv6: true, want: "203.0.113.5", ok: true},
 		{name: "ipv6 short", hex: "0100", ipv6: true, ok: false},
 	}
 
@@ -65,8 +66,16 @@ func TestReadProcNetTCP(t *testing.T) {
 	if first == nil {
 		t.Fatal("missing stats for 192.168.1.1")
 	}
-	if first.Total != 2 || first.Established != 1 || first.SynRecv != 1 {
-		t.Fatalf("192.168.1.1 = %+v, want total 2 established 1 syn 1", first)
+	if first.Total != 1 || first.Established != 1 || first.SynRecv != 0 {
+		t.Fatalf("192.168.1.1 = %+v, want total 1 established 1 syn 0", first)
+	}
+
+	halfOpen := stats["192.168.1.5"]
+	if halfOpen == nil {
+		t.Fatal("missing stats for 192.168.1.5")
+	}
+	if halfOpen.Total != 1 || halfOpen.Established != 0 || halfOpen.SynRecv != 1 {
+		t.Fatalf("192.168.1.5 = %+v, want total 1 established 0 syn 1", halfOpen)
 	}
 
 	closed := stats["192.168.1.9"]

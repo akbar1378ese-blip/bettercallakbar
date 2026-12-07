@@ -863,6 +863,12 @@ func readProcNetTCP(path string, ipv6 bool) (map[string]*connectionCount, int, e
 			continue
 		}
 
+		switch row.state {
+		case "01", "02", "03", "04", "05", "08", "09", "0B":
+		default:
+			continue
+		}
+
 		key := row.addr.String()
 		count := stats[key]
 		if count == nil {
@@ -911,7 +917,7 @@ func parseProcNetAddress(hex string, ipv6 bool) (netip.Addr, bool) {
 			raw[i*4+2] = byte(word >> 16)
 			raw[i*4+3] = byte(word >> 24)
 		}
-		return netip.AddrFrom16(raw), true
+		return netip.AddrFrom16(raw).Unmap(), true
 	}
 
 	if len(hex) != 8 {
