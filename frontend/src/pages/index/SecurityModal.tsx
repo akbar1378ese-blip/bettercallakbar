@@ -187,7 +187,7 @@ export default function SecurityModal({ open, onClose, onChanged }: SecurityModa
           connectionThreshold,
           synRecvThreshold: synThreshold,
         },
-        { silentSuccess: true },
+        { silentSuccess: true, headers: { 'Content-Type': 'application/json' } },
       );
       if (msg?.success) {
         dirtyRef.current = false;

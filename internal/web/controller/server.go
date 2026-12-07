@@ -131,7 +131,7 @@ func (a *ServerController) securityStatus(c *gin.Context) {
 
 func (a *ServerController) setSecurityConfig(c *gin.Context) {
 	var cfg service.SecurityConfig
-	if err := c.ShouldBindJSON(&cfg); err != nil {
+	if err := c.ShouldBind(&cfg); err != nil {
 		jsonMsg(c, "invalid security configuration", err)
 		return
 	}

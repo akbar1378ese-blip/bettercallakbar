@@ -2,6 +2,12 @@
 
 Notable bettercallakbar changes are documented here.
 
+## 2.1.17
+
+### Fixed
+
+- Fixed security monitor toggle failing with "invalid security configuration" when saving settings from the dashboard.
+
 ## 2.1.16
 
 ### Fixed
@@ -246,6 +252,7 @@ Notable bettercallakbar changes are documented here.
 - Corrected profile header-map editing, TCP HTTP obfuscation, TLS and REALITY SNI synchronization, mKCP/finalmask ownership, and runtime shared-port routing.
 - Prevented duplicate or conflicting runtime listeners from being persisted.
 - Improved validation and synchronization between inbound profiles, generated runtime listeners, and subscription output.
+
 
 
 

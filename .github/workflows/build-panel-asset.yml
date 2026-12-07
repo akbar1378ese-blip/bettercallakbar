@@ -6,7 +6,7 @@ on:
       tag:
         description: "Release tag to attach the assets to (e.g. v2.1.5)"
         required: true
-        default: "v2.1.16"
+        default: "v2.1.17"
       ref:
         description: "Git ref to build from"
         required: false

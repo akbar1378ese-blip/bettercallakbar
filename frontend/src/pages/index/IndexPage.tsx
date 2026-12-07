@@ -166,13 +166,17 @@ export default function IndexPage() {
     if (!securitySummary) return;
     setSecurityToggling(true);
     try {
-      const msg = await HttpUtil.post<SecuritySnapshot>('/panel/api/server/securityConfig', {
-        enabled,
-        autoBlock: securitySummary.autoBlock,
-        panelRequestThreshold: securitySummary.panelRequestThreshold,
-        connectionThreshold: securitySummary.connectionThreshold,
-        synRecvThreshold: securitySummary.synRecvThreshold,
-      });
+      const msg = await HttpUtil.post<SecuritySnapshot>(
+        '/panel/api/server/securityConfig',
+        {
+          enabled,
+          autoBlock: securitySummary.autoBlock,
+          panelRequestThreshold: securitySummary.panelRequestThreshold,
+          connectionThreshold: securitySummary.connectionThreshold,
+          synRecvThreshold: securitySummary.synRecvThreshold,
+        },
+        { headers: { 'Content-Type': 'application/json' } },
+      );
       if (msg?.success) await refreshSecuritySummary();
     } finally {
       setSecurityToggling(false);

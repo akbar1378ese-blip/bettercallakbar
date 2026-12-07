@@ -35,11 +35,11 @@ const (
 )
 
 type SecurityConfig struct {
-	Enabled               bool `json:"enabled"`
-	AutoBlock             bool `json:"autoBlock"`
-	PanelRequestThreshold int  `json:"panelRequestThreshold"`
-	ConnectionThreshold   int  `json:"connectionThreshold"`
-	SynRecvThreshold      int  `json:"synRecvThreshold"`
+	Enabled               bool `json:"enabled" form:"enabled"`
+	AutoBlock             bool `json:"autoBlock" form:"autoBlock"`
+	PanelRequestThreshold int  `json:"panelRequestThreshold" form:"panelRequestThreshold"`
+	ConnectionThreshold   int  `json:"connectionThreshold" form:"connectionThreshold"`
+	SynRecvThreshold      int  `json:"synRecvThreshold" form:"synRecvThreshold"`
 }
 
 type SecurityFlaggedIP struct {
