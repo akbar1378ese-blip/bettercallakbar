@@ -161,10 +161,23 @@ func (s *Server) initRouter() (*gin.Engine, error) {
 		gin.SetMode(gin.ReleaseMode)
 	}
 
-	engine := gin.Default()
+	var engine *gin.Engine
+	if config.IsDebug() {
+		engine = gin.Default()
+	} else {
+		engine = gin.New()
+		engine.Use(gin.CustomRecovery(func(c *gin.Context, recovered any) {
+			logger.Error("panic recovered in web handler:", recovered)
+			if !c.Writer.Written() {
+				c.AbortWithStatus(http.StatusInternalServerError)
+			}
+		}))
+	}
+
 	directHTTPS := s.isDirectHTTPSConfigured()
 	sendHSTS := directHTTPS && !config.IsSkipHSTS()
 	engine.Use(middleware.SecurityHeadersMiddleware(sendHSTS))
+	engine.Use(middleware.PanelRequestGuard())
 
 	// Cap request bodies on state-changing requests so a stolen session/API
 	// token or a buggy client can't force large allocations or long DB
@@ -649,6 +662,8 @@ func (s *Server) start(restartXray bool, startTgBot bool) (err error) {
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      30 * time.Second,
 		IdleTimeout:       120 * time.Second,
+		MaxHeaderBytes:    32 << 10,
+		ErrorLog:          newTLSErrorLogger(),
 	}
 
 	go func() {

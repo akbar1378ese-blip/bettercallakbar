@@ -35,6 +35,9 @@ import {
   ForkOutlined,
   CopyOutlined,
   TelegramFilled,
+  SafetyOutlined,
+  StopOutlined,
+  WarningOutlined,
 } from '@ant-design/icons';
 
 import { HttpUtil, SizeFormatter, TimeFormatter, ClipboardManager, FileManager } from '@/utils';
@@ -56,6 +59,8 @@ const SystemHistoryModal = lazy(() => import('./SystemHistoryModal'));
 const XrayMetricsModal = lazy(() => import('./XrayMetricsModal'));
 const XrayLogModal = lazy(() => import('./XrayLogModal'));
 const VersionModal = lazy(() => import('./VersionModal'));
+const SecurityModal = lazy(() => import('./SecurityModal'));
+import type { SecuritySnapshot } from './SecurityModal';
 import './IndexPage.css';
 
 export default function IndexPage() {
@@ -68,6 +73,8 @@ export default function IndexPage() {
 
   const [accessLogEnable, setAccessLogEnable] = useState(false);
   const [devChannelEnable, setDevChannelEnable] = useState(false);
+  const [securityOpen, setSecurityOpen] = useState(false);
+  const [securitySummary, setSecuritySummary] = useState<SecuritySnapshot | null>(null);
   const [panelUpdateInfo, setPanelUpdateInfo] = useState<PanelUpdateInfo>({
     currentVersion: '',
     latestVersion: '',
@@ -88,6 +95,23 @@ export default function IndexPage() {
   const [configText, setConfigText] = useState('');
   const [loading, setLoading] = useState(false);
   const [loadingTip, setLoadingTip] = useState(t('loading'));
+
+  const refreshSecuritySummary = useCallback(async () => {
+    const msg = await HttpUtil.get<SecuritySnapshot>(
+      '/panel/api/server/securityStatus',
+      undefined,
+      { silent: true },
+    );
+    if (msg?.success && msg.obj) setSecuritySummary(msg.obj);
+  }, []);
+
+  useEffect(() => {
+    void refreshSecuritySummary();
+    const timer = window.setInterval(() => {
+      void refreshSecuritySummary();
+    }, 30000);
+    return () => window.clearInterval(timer);
+  }, [refreshSecuritySummary]);
 
   useEffect(() => {
     HttpUtil.post<{ accessLogEnable?: boolean; devChannelEnable?: boolean }>(
@@ -447,6 +471,64 @@ export default function IndexPage() {
                   </Col>
 
                   <Col xs={24} lg={12}>
+                    <Card
+                      title={(
+                        <Space>
+                          <SafetyOutlined />
+                          <span>{t('pages.index.securityTitle')}</span>
+                        </Space>
+                      )}
+                      hoverable
+                      actions={[
+                        <Space
+                          className="action"
+                          key="security"
+                          role="button"
+                          tabIndex={0}
+                          aria-label={t('pages.index.securityOpen')}
+                          onClick={() => setSecurityOpen(true)}
+                          onKeyDown={activateOnKey(() => setSecurityOpen(true))}
+                        >
+                          <SafetyOutlined />
+                          {!isMobile && <span>{t('pages.index.securityOpen')}</span>}
+                        </Space>,
+                      ]}
+                    >
+                      <Row gutter={isMobile ? [8, 8] : 0}>
+                        <Col span={8}>
+                          <Statistic
+                            title={t('pages.index.securityFlagged')}
+                            value={securitySummary?.flagged.length ?? 0}
+                            prefix={<WarningOutlined />}
+                            valueStyle={
+                              securitySummary && securitySummary.flagged.length > 0
+                                ? { color: 'var(--ant-color-warning)' }
+                                : undefined
+                            }
+                          />
+                        </Col>
+                        <Col span={8}>
+                          <Statistic
+                            title={t('pages.index.securityBlocked')}
+                            value={securitySummary?.blocked.length ?? 0}
+                            prefix={<StopOutlined />}
+                          />
+                        </Col>
+                        <Col span={8}>
+                          <Statistic
+                            title={t('pages.index.securityAutoBlock')}
+                            value={
+                              securitySummary?.autoBlock
+                                ? t('pages.index.securityActive')
+                                : t('pages.index.securityInactive')
+                            }
+                          />
+                        </Col>
+                      </Row>
+                    </Card>
+                  </Col>
+
+                  <Col xs={24} lg={12}>
                     <Card title={t('pages.index.connectionCount')} hoverable>
                       <Row gutter={isMobile ? [8, 8] : 0}>
                         <Col span={12}>
@@ -512,6 +594,16 @@ export default function IndexPage() {
             status={status}
             onClose={() => setVersionOpen(false)}
             onBusy={setBusy}
+          />
+        </LazyMount>
+        <LazyMount when={securityOpen}>
+          <SecurityModal
+            open={securityOpen}
+            onClose={() => {
+              setSecurityOpen(false);
+              void refreshSecuritySummary();
+            }}
+            onChanged={refreshSecuritySummary}
           />
         </LazyMount>
 

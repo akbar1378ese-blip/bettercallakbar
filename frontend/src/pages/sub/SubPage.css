@@ -128,3 +128,41 @@
   font-size: 18px;
 }
 
+@media (max-width: 576px) {
+  .subscription-page .content {
+    padding: 12px 6px;
+  }
+
+  .subscription-card .ant-card-body {
+    padding: 12px;
+  }
+
+  .info-table .ant-descriptions-item-content {
+    word-break: break-word;
+    overflow-wrap: anywhere;
+  }
+
+  .sub-link-row {
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 8px;
+  }
+
+  .sub-link-title {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .sub-link-actions {
+    margin-inline-start: auto;
+  }
+
+  .usage-summary {
+    padding: 12px;
+  }
+
+  .usage-summary-head {
+    flex-wrap: wrap;
+  }
+}
+

@@ -2,6 +2,21 @@
 
 Notable bettercallakbar changes are documented here.
 
+## 2.1.14
+
+### Added
+
+- Dashboard security card and manager: a new monitor samples the kernel connection table every 5 seconds and flags IPs that flood the panel or open too many concurrent / half-open (SYN-RECV) connections on any port, not just the panel port.
+- Flagged IPs can be blocked and unblocked from the dashboard. Blocks use iptables/ip6tables with an nftables fallback, are persisted in the settings table, and survive restarts. Automatic blocking is available but off by default. Block and unblock actions are owner-only.
+
+### Fixed
+
+- Subscription pages now render correctly on mobile: the date formatter falls back safely when a WebView lacks Intl date styles, and heavy background effects (matrix rain, large blurs, backdrop filters) are disabled on small screens. Added responsive layouts for the built-in subscription page so long links, tables, and QR codes no longer overflow.
+
+### Changed
+
+- Panel hardening: repeated TLS handshake errors are aggregated instead of flooding the log, request headers are capped at 32 KB, the release build uses gin recovery without per-request debug logging, and a per-IP request guard rejects panel request floods with HTTP 429 before they reach the router.
+
 ## 2.1.13
 
 ### Added

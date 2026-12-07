@@ -583,6 +583,43 @@ export const sections: readonly Section[] = [
           { name: 'pinnedCertSha256', in: 'body (json)', type: 'string', desc: 'Optional pinned parent certificate hash.', optional: true },
         ],
       },
+      {
+        method: 'GET',
+        path: '/panel/api/server/securityStatus',
+        summary: 'Flood-monitor state: IPs flagged for excessive panel requests or for too many concurrent / half-open TCP connections on any port, the persistent firewall block list, thresholds, and firewall availability.',
+        response: '{\n  "success": true,\n  "obj": {\n    "supported": true,\n    "privileged": true,\n    "firewallBackend": "iptables",\n    "autoBlock": false,\n    "panelRequestThreshold": 240,\n    "connectionThreshold": 120,\n    "synRecvThreshold": 60,\n    "requestWindowSeconds": 10,\n    "totalConnections": 3826,\n    "sampledAt": 1765100000,\n    "flagged": [\n      { "ip": "203.0.113.10", "reason": "syn_flood", "requestCount": 0, "connectionCount": 140, "synRecvCount": 130, "rejectedCount": 0, "firstSeen": 1765099990, "lastSeen": 1765100000, "active": true, "blocked": false }\n    ],\n    "blocked": [\n      { "ip": "198.51.100.7", "reason": "panel_request_flood", "blockedAt": 1765099900, "auto": true, "backend": "iptables" }\n    ]\n  }\n}',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/server/securityBlockIP',
+        auth: 'cookie-only',
+        summary: 'Block an IP in the server firewall (iptables/ip6tables, falling back to nftables) and persist the rule. Owner only.',
+        params: [
+          { name: 'ip', in: 'body (json)', type: 'string', desc: 'IPv4 or IPv6 address to drop.' },
+          { name: 'reason', in: 'body (json)', type: 'string', desc: 'Optional reason label stored with the block.', optional: true },
+        ],
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/server/securityUnblockIP',
+        auth: 'cookie-only',
+        summary: 'Remove a persisted firewall block for an IP. Owner only.',
+        params: [
+          { name: 'ip', in: 'body (json)', type: 'string', desc: 'IPv4 or IPv6 address to unblock.' },
+        ],
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/server/securityConfig',
+        auth: 'cookie-only',
+        summary: 'Update flood-monitor thresholds and the automatic blocking switch. Owner only.',
+        params: [
+          { name: 'autoBlock', in: 'body (json)', type: 'boolean', desc: 'Automatically firewall-block IPs that exceed a threshold.' },
+          { name: 'panelRequestThreshold', in: 'body (json)', type: 'integer', desc: 'Panel requests allowed per IP inside each request window.' },
+          { name: 'connectionThreshold', in: 'body (json)', type: 'integer', desc: 'Concurrent TCP connections per IP before it is flagged.' },
+          { name: 'synRecvThreshold', in: 'body (json)', type: 'integer', desc: 'Half-open (SYN-RECV) connections per IP before it is flagged.' },
+        ],
+      },
     ],
   },
 

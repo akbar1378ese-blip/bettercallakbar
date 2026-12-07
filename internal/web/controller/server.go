@@ -63,6 +63,13 @@ func (a *ServerController) initRouter(g *gin.RouterGroup) {
 	g.GET("/getNewmlkem768", a.getNewmlkem768)
 	g.GET("/getNewVlessEnc", a.getNewVlessEnc)
 	g.GET("/clientIps", a.getClientIps)
+	g.GET("/securityStatus", a.securityStatus)
+
+	security := g.Group("")
+	security.Use(requireOwnerAdminMiddleware())
+	security.POST("/securityBlockIP", a.blockSecurityIP)
+	security.POST("/securityUnblockIP", a.unblockSecurityIP)
+	security.POST("/securityConfig", a.setSecurityConfig)
 
 	g.POST("/stopXrayService", a.stopXrayService)
 	g.POST("/restartXrayService", a.restartXrayService)
@@ -106,11 +113,53 @@ func (a *ServerController) startTask() {
 		a.xrayMetricsService.Sample(time.Now())
 		websocket.BroadcastStatus(status)
 	})
+	_, _ = c.AddFunc("@every 5s", func() {
+		service.GetSecurityMonitor().Sample()
+	})
 	_, _ = c.AddFunc("@every 1m", func() {
 		if err := service.PersistSystemMetrics(); err != nil {
 			logger.Warning("persist system metrics failed:", err)
 		}
 	})
+}
+
+func (a *ServerController) securityStatus(c *gin.Context) {
+	jsonObj(c, service.GetSecurityMonitor().Snapshot(), nil)
+}
+
+func (a *ServerController) setSecurityConfig(c *gin.Context) {
+	var cfg service.SecurityConfig
+	if err := c.ShouldBindJSON(&cfg); err != nil {
+		jsonMsg(c, "invalid security configuration", err)
+		return
+	}
+	err := service.GetSecurityMonitor().SetConfig(cfg)
+	jsonMsg(c, I18nWeb(c, "pages.index.securitySaved"), err)
+}
+
+type securityIPRequest struct {
+	IP     string `json:"ip"`
+	Reason string `json:"reason"`
+}
+
+func (a *ServerController) blockSecurityIP(c *gin.Context) {
+	var req securityIPRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		jsonMsg(c, "invalid IP address", err)
+		return
+	}
+	_, err := service.GetSecurityMonitor().Block(req.IP, req.Reason, false)
+	jsonMsg(c, I18nWeb(c, "pages.index.securityBlockedOk"), err)
+}
+
+func (a *ServerController) unblockSecurityIP(c *gin.Context) {
+	var req securityIPRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		jsonMsg(c, "invalid IP address", err)
+		return
+	}
+	err := service.GetSecurityMonitor().Unblock(req.IP)
+	jsonMsg(c, I18nWeb(c, "pages.index.securityUnblockedOk"), err)
 }
 
 // status returns the current server status information.

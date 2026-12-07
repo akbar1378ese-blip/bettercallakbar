@@ -5685,6 +5685,311 @@
         }
       }
     },
+    "/panel/api/server/securityStatus": {
+      "get": {
+        "tags": [
+          "Server"
+        ],
+        "summary": "Flood-monitor state: IPs flagged for excessive panel requests or for too many concurrent / half-open TCP connections on any port, the persistent firewall block list, thresholds, and firewall availability.",
+        "operationId": "get_panel_api_server_securityStatus",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": {
+                    "supported": true,
+                    "privileged": true,
+                    "firewallBackend": "iptables",
+                    "autoBlock": false,
+                    "panelRequestThreshold": 240,
+                    "connectionThreshold": 120,
+                    "synRecvThreshold": 60,
+                    "requestWindowSeconds": 10,
+                    "totalConnections": 3826,
+                    "sampledAt": 1765100000,
+                    "flagged": [
+                      {
+                        "ip": "203.0.113.10",
+                        "reason": "syn_flood",
+                        "requestCount": 0,
+                        "connectionCount": 140,
+                        "synRecvCount": 130,
+                        "rejectedCount": 0,
+                        "firstSeen": 1765099990,
+                        "lastSeen": 1765100000,
+                        "active": true,
+                        "blocked": false
+                      }
+                    ],
+                    "blocked": [
+                      {
+                        "ip": "198.51.100.7",
+                        "reason": "panel_request_flood",
+                        "blockedAt": 1765099900,
+                        "auto": true,
+                        "backend": "iptables"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/server/securityBlockIP": {
+      "post": {
+        "tags": [
+          "Server"
+        ],
+        "summary": "Block an IP in the server firewall (iptables/ip6tables, falling back to nftables) and persist the rule. Owner only.",
+        "operationId": "post_panel_api_server_securityBlockIP",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Browser login required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "example": {
+                  "success": false,
+                  "msg": "login required"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Browser session or required administrator permission is missing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "example": {
+                  "success": false,
+                  "msg": "browser session required"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/server/securityUnblockIP": {
+      "post": {
+        "tags": [
+          "Server"
+        ],
+        "summary": "Remove a persisted firewall block for an IP. Owner only.",
+        "operationId": "post_panel_api_server_securityUnblockIP",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Browser login required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "example": {
+                  "success": false,
+                  "msg": "login required"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Browser session or required administrator permission is missing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "example": {
+                  "success": false,
+                  "msg": "browser session required"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/server/securityConfig": {
+      "post": {
+        "tags": [
+          "Server"
+        ],
+        "summary": "Update flood-monitor thresholds and the automatic blocking switch. Owner only.",
+        "operationId": "post_panel_api_server_securityConfig",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Browser login required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "example": {
+                  "success": false,
+                  "msg": "login required"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Browser session or required administrator permission is missing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "example": {
+                  "success": false,
+                  "msg": "browser session required"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/panel/ip-limit/v1/lease": {
       "post": {
         "tags": [
