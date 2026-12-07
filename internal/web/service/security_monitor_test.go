@@ -41,10 +41,12 @@ func TestParseProcNetAddress(t *testing.T) {
 
 func TestReadProcNetTCP(t *testing.T) {
 	fixture := `  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode
-   0: 0100007F:1F90 0101A8C0:0050 01 00000000:00000000 00:00000000 00000000     0        0 1
-   1: 0100007F:1F90 0501A8C0:0050 03 00000000:00000000 00:00000000 00000000     0        0 2
-   2: 0100007F:1F90 0901A8C0:0050 06 00000000:00000000 00:00000000 00000000     0        0 3
-   3: 0100007F:1F90 0100007F:0050 01 00000000:00000000 00:00000000 00000000     0        0 4
+   0: 00000000:1F90 00000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 1
+   1: 0100007F:1F90 0101A8C0:0050 01 00000000:00000000 00:00000000 00000000     0        0 2
+   2: 0100007F:1F90 0501A8C0:0050 03 00000000:00000000 00:00000000 00000000     0        0 3
+   3: 0100007F:1F90 0901A8C0:0050 06 00000000:00000000 00:00000000 00000000     0        0 4
+   4: 0100007F:1F90 0100007F:0050 01 00000000:00000000 00:00000000 00000000     0        0 5
+   5: 0100007F:C350 057100CB:01BB 01 00000000:00000000 00:00000000 00000000     0        0 6
 `
 	path := filepath.Join(t.TempDir(), "tcp")
 	if err := os.WriteFile(path, []byte(fixture), 0o600); err != nil {
@@ -55,8 +57,8 @@ func TestReadProcNetTCP(t *testing.T) {
 	if err != nil {
 		t.Fatalf("readProcNetTCP: %v", err)
 	}
-	if total != 3 {
-		t.Fatalf("total = %d, want 3", total)
+	if total != 2 {
+		t.Fatalf("total = %d, want 2", total)
 	}
 
 	first := stats["192.168.1.1"]
@@ -74,6 +76,10 @@ func TestReadProcNetTCP(t *testing.T) {
 
 	if _, ok := stats["127.0.0.1"]; ok {
 		t.Fatal("loopback remote should be skipped")
+	}
+
+	if outbound := stats["203.0.113.5"]; outbound != nil {
+		t.Fatalf("outbound connection should not be counted, got %+v", outbound)
 	}
 }
 

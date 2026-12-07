@@ -813,32 +813,64 @@ func readProcNetTCP(path string, ipv6 bool) (map[string]*connectionCount, int, e
 	}
 	defer file.Close()
 
-	stats := make(map[string]*connectionCount)
-	total := 0
+	type procRow struct {
+		addr      netip.Addr
+		localPort uint16
+		state     string
+	}
+
+	var rows []procRow
+	listenPorts := make(map[uint16]struct{})
 	scanner := bufio.NewScanner(file)
 	for scanner.Scan() {
 		fields := strings.Fields(scanner.Text())
 		if len(fields) < 4 || fields[0] == "sl" {
 			continue
 		}
-		remote := fields[2]
-		hostHex, _, ok := strings.Cut(remote, ":")
+		_, localPortHex, ok := strings.Cut(fields[1], ":")
 		if !ok {
 			continue
 		}
-		addr, ok := parseProcNetAddress(hostHex, ipv6)
-		if !ok || addr.IsUnspecified() || addr.IsLoopback() {
+		localPort, ok := parseProcPort(localPortHex)
+		if !ok {
+			continue
+		}
+		if fields[3] == "0A" {
+			listenPorts[localPort] = struct{}{}
+			continue
+		}
+		remoteHost, _, ok := strings.Cut(fields[2], ":")
+		if !ok {
+			continue
+		}
+		addr, ok := parseProcNetAddress(remoteHost, ipv6)
+		if !ok {
+			continue
+		}
+		rows = append(rows, procRow{addr: addr, localPort: localPort, state: fields[3]})
+	}
+	if err := scanner.Err(); err != nil {
+		return nil, 0, err
+	}
+
+	stats := make(map[string]*connectionCount)
+	total := 0
+	for _, row := range rows {
+		if _, listened := listenPorts[row.localPort]; !listened {
+			continue
+		}
+		if row.addr.IsUnspecified() || row.addr.IsLoopback() {
 			continue
 		}
 
-		key := addr.String()
+		key := row.addr.String()
 		count := stats[key]
 		if count == nil {
 			count = &connectionCount{}
 			stats[key] = count
 		}
 
-		switch fields[3] {
+		switch row.state {
 		case "01":
 			count.Established++
 			count.Total++
@@ -852,7 +884,15 @@ func readProcNetTCP(path string, ipv6 bool) (map[string]*connectionCount, int, e
 			total++
 		}
 	}
-	return stats, total, scanner.Err()
+	return stats, total, nil
+}
+
+func parseProcPort(hex string) (uint16, bool) {
+	value, err := strconv.ParseUint(hex, 16, 16)
+	if err != nil {
+		return 0, false
+	}
+	return uint16(value), true
 }
 
 func parseProcNetAddress(hex string, ipv6 bool) (netip.Addr, bool) {
