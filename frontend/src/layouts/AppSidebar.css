@@ -25,8 +25,8 @@
 
 .sider-brand-collapsed {
   justify-content: center;
-  font-size: 16px;
-  padding: 14px 4px;
+  font-size: 18px;
+  padding: 16px 0;
   letter-spacing: 0;
 }
 
@@ -48,6 +48,22 @@
 
 .sider-brand-collapsed .brand-block {
   flex: 0 0 auto;
+  justify-content: center;
+}
+
+.sider-brand-collapsed .brand-text {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 18px;
+  color: #fff;
+  background: linear-gradient(135deg, #1677ff 0%, #6366f1 100%);
+  box-shadow: 0 8px 18px rgba(22, 119, 255, 0.28);
+  overflow: visible;
 }
 
 .brand-actions {

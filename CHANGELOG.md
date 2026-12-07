@@ -2,6 +2,17 @@
 
 Notable bettercallakbar changes are documented here.
 
+## 2.1.16
+
+### Fixed
+
+- Fixed broken Persian text in security/core controls and repaired README Persian encoding.
+- Fixed collapsed sidebar brand display so the panel name is readable.
+
+### Changed
+
+- Further refreshed panel theme (colors, spacing, and modernized card/menu styling).
+
 ## 2.1.15
 
 ### Added
@@ -235,5 +246,6 @@ Notable bettercallakbar changes are documented here.
 - Corrected profile header-map editing, TCP HTTP obfuscation, TLS and REALITY SNI synchronization, mKCP/finalmask ownership, and runtime shared-port routing.
 - Prevented duplicate or conflicting runtime listeners from being persisted.
 - Improved validation and synchronization between inbound profiles, generated runtime listeners, and subscription output.
+
 
 

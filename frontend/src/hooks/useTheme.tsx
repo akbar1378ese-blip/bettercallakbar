@@ -83,18 +83,59 @@ export function buildAntdThemeConfig(isDark: boolean, isUltra: boolean): ThemeCo
   if (!isDark) {
     return {
       algorithm: antdTheme.defaultAlgorithm,
+      token: {
+        colorPrimary: '#3b82f6',
+        colorInfo: '#3b82f6',
+        borderRadius: 12,
+        borderRadiusLG: 16,
+        colorBgLayout: '#eef2f7',
+        colorBgContainer: '#ffffff',
+        fontFamily: "'Vazirmatn', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+        boxShadowSecondary: '0 8px 24px rgba(15, 23, 42, 0.08)',
+      },
       components: {
+        Layout: {
+          bodyBg: '#eef2f7',
+          headerBg: '#ffffff',
+          siderBg: '#ffffff',
+        },
+        Menu: {
+          itemBorderRadius: 10,
+          itemMarginInline: 8,
+          itemMarginBlock: 4,
+          activeBarBorderWidth: 0,
+        },
+        Card: {
+          headerBg: 'transparent',
+        },
         Statistic: STATISTIC_TOKENS,
       },
     };
   }
   return {
     algorithm: antdTheme.darkAlgorithm,
-    token: isUltra ? ULTRA_DARK_TOKENS : DARK_TOKENS,
+    token: {
+      ...(isUltra ? ULTRA_DARK_TOKENS : DARK_TOKENS),
+      colorPrimary: '#60a5fa',
+      colorInfo: '#60a5fa',
+      borderRadius: 12,
+      borderRadiusLG: 16,
+      fontFamily: "'Vazirmatn', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+      boxShadowSecondary: '0 10px 30px rgba(0, 0, 0, 0.35)',
+    },
     components: {
       Layout: isUltra ? ULTRA_DARK_LAYOUT_TOKENS : DARK_LAYOUT_TOKENS,
-      Menu: isUltra ? ULTRA_DARK_MENU_TOKENS : DARK_MENU_TOKENS,
-      Card: isUltra ? ULTRA_DARK_CARD_TOKENS : DARK_CARD_TOKENS,
+      Menu: {
+        ...(isUltra ? ULTRA_DARK_MENU_TOKENS : DARK_MENU_TOKENS),
+        itemBorderRadius: 10,
+        itemMarginInline: 8,
+        itemMarginBlock: 4,
+        activeBarBorderWidth: 0,
+      },
+      Card: {
+        ...(isUltra ? ULTRA_DARK_CARD_TOKENS : DARK_CARD_TOKENS),
+        headerBg: 'transparent',
+      },
       Statistic: STATISTIC_TOKENS,
     },
   };
