@@ -273,6 +273,30 @@ export default function OutboundsTab({
       messageApi.error(t('pages.xray.importInvalidJson'));
       return;
     }
+    const taken = new Set<string>(
+      (templateSettings?.outbounds || [])
+        .map((o) => (typeof o?.tag === 'string' ? o.tag.trim() : ''))
+        .filter((tag) => tag.length > 0),
+    );
+    for (const tag of subscriptionOutboundTags || []) {
+      if (tag) taken.add(tag);
+    }
+    for (const item of list) {
+      if (typeof item !== 'object' || item === null) {
+        messageApi.error(t('pages.xray.importInvalidJson'));
+        return;
+      }
+      const tag = typeof (item as { tag?: unknown }).tag === 'string' ? (item as { tag: string }).tag.trim() : '';
+      if (!tag) {
+        messageApi.error(t('pages.xray.outboundForm.tagRequired'));
+        return;
+      }
+      if (taken.has(tag)) {
+        messageApi.error(t('pages.xray.outboundForm.tagDuplicate'));
+        return;
+      }
+      taken.add(tag);
+    }
     mutate((tt) => {
       if (!Array.isArray(tt.outbounds)) tt.outbounds = [];
       tt.outbounds.push(...(list as never[]));

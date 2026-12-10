@@ -4,7 +4,9 @@ import (
 	_ "embed"
 	"encoding/base64"
 	"encoding/json"
+	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/mhsanaei/3x-ui/v3/internal/util/common"
 	"github.com/mhsanaei/3x-ui/v3/internal/xray"
@@ -46,6 +48,9 @@ func (s *XraySettingService) CheckXrayConfig(XrayTemplateConfig string) error {
 		if err := json.Unmarshal(xrayConfig.OutboundConfigs, &outbounds); err != nil {
 			return common.NewError("xray template config invalid: outbounds is not an array:", err)
 		}
+		if err := validateOutboundTags(outbounds); err != nil {
+			return err
+		}
 		for _, outbound := range outbounds {
 			if err := xray.ValidateOutboundConfig(outbound); err != nil {
 				tagged := struct {
@@ -57,6 +62,42 @@ func (s *XraySettingService) CheckXrayConfig(XrayTemplateConfig string) error {
 		}
 	}
 	return nil
+}
+
+// validateOutboundTags rejects outbound sets the panel cannot address safely.
+// Empty tags make an outbound unreachable from routing, balancers and the
+// outbounds tab; duplicate tags make two handlers answer to the same name, so a
+// hot reload may update the wrong one and the next config build can drop an
+// outbound unexpectedly. Both conditions were easy to introduce through bulk
+// import, which is what made "add a second outbound" take xray down until the
+// panel was restarted.
+func validateOutboundTags(outbounds []json.RawMessage) error {
+	seen := make(map[string]int, len(outbounds))
+	for i, outbound := range outbounds {
+		var meta struct {
+			Tag string `json:"tag"`
+		}
+		if err := json.Unmarshal(outbound, &meta); err != nil {
+			return common.NewError(fmt.Sprintf("xray template config invalid: outbound #%d is not a valid object:", i+1), err)
+		}
+		tag := strings.TrimSpace(meta.Tag)
+		if tag == "" {
+			return common.NewError(fmt.Sprintf("xray template config invalid: outbound #%d has an empty tag", i+1))
+		}
+		if prev, dup := seen[tag]; dup {
+			return common.NewError(fmt.Sprintf("xray template config invalid: duplicate outbound tag \"%s\" (outbound #%d and #%d)", tag, prev+1, i+1))
+		}
+		seen[tag] = i
+	}
+	return nil
+}
+
+// RestoreXraySetting writes a previously stored template back without running
+// validation. It exists for the rollback path after a restart failure: the old
+// template may predate newer validation rules, and refusing to restore it would
+// leave the broken new template persisted.
+func (s *XraySettingService) RestoreXraySetting(raw string) error {
+	return s.saveSetting("xrayTemplateConfig", UnwrapXrayTemplateConfig(raw))
 }
 
 func (s *XraySettingService) UpdateWarpXraySetting(warpData map[string]string, warpConfig map[string]any) error {

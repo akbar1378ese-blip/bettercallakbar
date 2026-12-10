@@ -2,6 +2,7 @@ package controller
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strconv"
 	"strings"
@@ -141,14 +142,15 @@ func (a *XraySettingController) getXraySetting(c *gin.Context) {
 func (a *XraySettingController) updateSetting(c *gin.Context) {
 	xraySetting := c.PostForm("xraySetting")
 
-	if currentSetting, err := a.SettingService.GetXrayConfigTemplate(); err == nil {
-		currentSetting = service.UnwrapXrayTemplateConfig(currentSetting)
+	previousSetting, previousSettingErr := a.SettingService.GetXrayConfigTemplate()
+	if previousSettingErr == nil {
+		previousSetting = service.UnwrapXrayTemplateConfig(previousSetting)
 
-		if mergedSetting, mergeErr := service.MergeHiddenOutboundsIntoXraySetting(xraySetting, currentSetting); mergeErr == nil {
+		if mergedSetting, mergeErr := service.MergeHiddenOutboundsIntoXraySetting(xraySetting, previousSetting); mergeErr == nil {
 			xraySetting = mergedSetting
 		}
 
-		if mergedSetting, mergeErr := service.MergeHiddenBalancersAndRoutingIntoXraySetting(xraySetting, currentSetting); mergeErr == nil {
+		if mergedSetting, mergeErr := service.MergeHiddenBalancersAndRoutingIntoXraySetting(xraySetting, previousSetting); mergeErr == nil {
 			xraySetting = mergedSetting
 		}
 	}
@@ -160,18 +162,46 @@ func (a *XraySettingController) updateSetting(c *gin.Context) {
 	if outboundTestUrl == "" {
 		outboundTestUrl = "https://www.google.com/generate_204"
 	}
+	previousTestUrl, _ := a.SettingService.GetXrayOutboundTestUrl()
 	if err := a.SettingService.SetXrayOutboundTestUrl(outboundTestUrl); err != nil {
+		if previousSettingErr == nil {
+			_ = a.XraySettingService.RestoreXraySetting(previousSetting)
+		}
 		jsonMsg(c, I18nWeb(c, "pages.settings.toasts.modifySettings"), err)
 		return
 	}
 	// Only reconcile a running core; a manually stopped xray stays stopped.
 	if a.XrayService.IsXrayRunning() {
-		if err := a.XrayService.RestartXray(false); err != nil {
-			jsonMsg(c, I18nWeb(c, "pages.settings.toasts.modifySettings"), err)
+		if restartErr := a.XrayService.RestartXray(false); restartErr != nil {
+			rollbackErr := a.rollbackXraySetting(previousSetting, previousSettingErr == nil, previousTestUrl)
+			jsonMsg(c, I18nWeb(c, "pages.settings.toasts.modifySettings"), errors.Join(restartErr, rollbackErr))
 			return
 		}
 	}
 	jsonMsg(c, I18nWeb(c, "pages.settings.toasts.modifySettings"), nil)
+}
+
+// rollbackXraySetting restores the template (and outbound test URL) that was
+// persisted before this update. SaveXraySetting writes the new template before
+// the core is restarted, so without this a config the core refuses to start
+// would survive the failed request, and every later restart or reboot would hit
+// the same broken template until the panel was fixed by hand.
+func (a *XraySettingController) rollbackXraySetting(previousSetting string, hadPrevious bool, previousTestUrl string) error {
+	if !hadPrevious {
+		return nil
+	}
+	if err := a.XraySettingService.RestoreXraySetting(previousSetting); err != nil {
+		return fmt.Errorf("restore previous xray template: %w", err)
+	}
+	if previousTestUrl != "" {
+		_ = a.SettingService.SetXrayOutboundTestUrl(previousTestUrl)
+	}
+	if a.XrayService.IsXrayRunning() {
+		if err := a.XrayService.ReconcileXray(); err != nil {
+			return fmt.Errorf("reconcile xray with restored template: %w", err)
+		}
+	}
+	return nil
 }
 
 // getDefaultXrayConfig retrieves the default Xray configuration.

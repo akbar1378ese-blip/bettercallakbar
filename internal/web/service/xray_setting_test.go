@@ -203,3 +203,46 @@ func TestEnsureStatsRouting_AcceptsInboundTagAsString(t *testing.T) {
 		t.Fatalf("api rule with string-form inboundTag should hoist to front, got %q\nfull: %s", got, out)
 	}
 }
+
+func TestValidateOutboundTags(t *testing.T) {
+	t.Run("accepts unique non-empty tags", func(t *testing.T) {
+		outbounds := []json.RawMessage{
+			json.RawMessage(`{"tag":"direct","protocol":"freedom"}`),
+			json.RawMessage(`{"tag":"blocked","protocol":"blackhole"}`),
+		}
+		if err := validateOutboundTags(outbounds); err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+	})
+
+	t.Run("rejects an empty tag", func(t *testing.T) {
+		outbounds := []json.RawMessage{
+			json.RawMessage(`{"tag":"direct","protocol":"freedom"}`),
+			json.RawMessage(`{"protocol":"blackhole"}`),
+		}
+		err := validateOutboundTags(outbounds)
+		if err == nil || !strings.Contains(err.Error(), "empty tag") {
+			t.Fatalf("want empty-tag error, got %v", err)
+		}
+	})
+
+	t.Run("rejects a duplicate tag", func(t *testing.T) {
+		outbounds := []json.RawMessage{
+			json.RawMessage(`{"tag":"direct","protocol":"freedom"}`),
+			json.RawMessage(`{"tag":"direct","protocol":"blackhole"}`),
+		}
+		err := validateOutboundTags(outbounds)
+		if err == nil || !strings.Contains(err.Error(), "duplicate outbound tag") {
+			t.Fatalf("want duplicate-tag error, got %v", err)
+		}
+	})
+}
+
+func TestCheckXrayConfigRejectsDuplicateOutboundTags(t *testing.T) {
+	service := &XraySettingService{}
+	config := `{"outbounds":[{"tag":"a","protocol":"freedom","settings":{}},{"tag":"a","protocol":"blackhole","settings":{}}]}`
+	err := service.CheckXrayConfig(config)
+	if err == nil || !strings.Contains(err.Error(), "duplicate outbound tag") {
+		t.Fatalf("want duplicate-tag rejection, got %v", err)
+	}
+}

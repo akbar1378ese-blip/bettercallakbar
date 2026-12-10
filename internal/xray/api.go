@@ -125,6 +125,31 @@ func (x *XrayAPI) Close() {
 	x.isConnected = false
 }
 
+// GetSysStats performs a lightweight round-trip to the core's StatsService.
+// The health job uses it to distinguish a live process from a running-but-hung
+// core, which the OS process check alone cannot detect.
+func (x *XrayAPI) GetSysStats(timeout time.Duration) error {
+	if x.StatsServiceClient == nil {
+		return common.NewError("xray StatsServiceClient is not initialized")
+	}
+	if timeout <= 0 {
+		timeout = 3 * time.Second
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	defer cancel()
+	_, err := (*x.StatsServiceClient).GetSysStats(ctx, &statsService.SysStatsRequest{})
+	if err == nil {
+		return nil
+	}
+	// A template whose API block omits StatsService answers Unimplemented even
+	// though the core is healthy. Treating that as a hang would restart a
+	// perfectly fine core on every probe, so it counts as responsive.
+	if status.Code(err) == codes.Unimplemented || strings.Contains(err.Error(), "unknown service") {
+		return nil
+	}
+	return err
+}
+
 // handlerRPCTimeout bounds per-call gRPC handler operations (add/remove inbound,
 // alter user) so a hung core connection cannot block the caller indefinitely —
 // for example while the process restart lock is held.

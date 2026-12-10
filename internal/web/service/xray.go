@@ -705,6 +705,14 @@ func mergeSubscriptionOutbounds(cfg *xray.Config, prepend, appendList []any) {
 			return
 		}
 	}
+	usedTags := make(map[string]struct{}, len(templateOutbounds)+len(prepend)+len(appendList))
+	for _, outbound := range templateOutbounds {
+		if tag := outboundTag(outbound); tag != "" {
+			usedTags[tag] = struct{}{}
+		}
+	}
+	prepend = keepUniqueOutboundTags(prepend, usedTags)
+	appendList = keepUniqueOutboundTags(appendList, usedTags)
 	var merged []any
 	merged = append(merged, prepend...)
 	merged = append(merged, templateOutbounds...)
@@ -714,6 +722,41 @@ func mergeSubscriptionOutbounds(cfg *xray.Config, prepend, appendList []any) {
 		return
 	}
 	cfg.OutboundConfigs = json_util.RawMessage(combined)
+}
+
+// outboundTag returns the trimmed tag of an arbitrary outbound value.
+func outboundTag(outbound any) string {
+	m, ok := outbound.(map[string]any)
+	if !ok {
+		return ""
+	}
+	tag, _ := m["tag"].(string)
+	return strings.TrimSpace(tag)
+}
+
+// keepUniqueOutboundTags drops subscription outbounds whose tag is empty or
+// already taken by the template or an earlier subscription. Subscription tag
+// allocation is only unique inside a single subscription, so two subscriptions
+// (or a subscription and a manual outbound) can collide. Xray cannot route to
+// two outbounds with the same tag deterministically and the panel cannot edit
+// either one, so dropping the later duplicate is safer than shipping a config
+// with ambiguous handlers.
+func keepUniqueOutboundTags(outbounds []any, used map[string]struct{}) []any {
+	kept := make([]any, 0, len(outbounds))
+	for _, outbound := range outbounds {
+		tag := outboundTag(outbound)
+		if tag == "" {
+			logger.Warning("subscription outbound without a tag was dropped while building the xray config")
+			continue
+		}
+		if _, dup := used[tag]; dup {
+			logger.Warningf("subscription outbound %q was dropped because another outbound already uses that tag", tag)
+			continue
+		}
+		used[tag] = struct{}{}
+		kept = append(kept, outbound)
+	}
+	return kept
 }
 
 // ensureAPIServices guarantees the gRPC services the panel depends on are
@@ -1540,6 +1583,32 @@ func (s *XrayService) GetXrayAPIPort() int {
 	return p.GetAPIPort()
 }
 
+// xrayAPIHealthProbeTimeout bounds the health RPC so a wedged core cannot make
+// the one-second health job pile up connections.
+const xrayAPIHealthProbeTimeout = 3 * time.Second
+
+// CheckXrayAPIResponsive reports whether the running core still answers its
+// control-plane RPC. It returns nil when xray is not running (the crash path
+// owns that case) and when the config exposes no API port, so a template
+// without the panel API block is never mistaken for a hung core. A non-nil
+// error means the process is alive but traffic/routing RPCs are not being
+// served — the state that used to require a manual restart.
+func (s *XrayService) CheckXrayAPIResponsive() error {
+	if p == nil || !p.IsRunning() {
+		return nil
+	}
+	apiPort := p.GetAPIPort()
+	if apiPort <= 0 {
+		return nil
+	}
+	api := xray.XrayAPI{}
+	if err := api.Init(apiPort); err != nil {
+		return err
+	}
+	defer api.Close()
+	return api.GetSysStats(xrayAPIHealthProbeTimeout)
+}
+
 // IsNeedRestartAndSetFalse checks if restart is needed and resets the flag to false.
 func (s *XrayService) IsNeedRestartAndSetFalse() bool {
 	return isNeedXrayRestart.CompareAndSwap(true, false)
@@ -1606,7 +1675,6 @@ func liftOutboundsXhttpSessionIDKeys(raw json_util.RawMessage) json_util.RawMess
 	}
 	return raw
 }
-
 
 func wireguardHasLocalAddress(settings map[string]any) bool {
 	for _, key := range []string{"endpoint", "address"} {

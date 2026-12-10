@@ -375,3 +375,34 @@ func TestInjectMtprotoEgress_TagCollisionSkips(t *testing.T) {
 		t.Fatal("a real inbound already owning the tag must make the bridge a no-op")
 	}
 }
+
+func TestMergeSubscriptionOutboundsDropsDuplicateAndEmptyTags(t *testing.T) {
+	cfg := &xray.Config{
+		OutboundConfigs: json_util.RawMessage(`[{"tag":"direct","protocol":"freedom"},{"tag":"blocked","protocol":"blackhole"}]`),
+	}
+	prepend := []any{
+		map[string]any{"tag": "sub-a", "protocol": "freedom"},
+		map[string]any{"tag": " ", "protocol": "freedom"},
+	}
+	appendList := []any{
+		map[string]any{"tag": "direct", "protocol": "freedom"},
+		map[string]any{"tag": "sub-a", "protocol": "freedom"},
+		map[string]any{"tag": "sub-b", "protocol": "freedom"},
+	}
+
+	mergeSubscriptionOutbounds(cfg, prepend, appendList)
+
+	var got []map[string]any
+	if err := json.Unmarshal(cfg.OutboundConfigs, &got); err != nil {
+		t.Fatalf("merged outbounds are not valid JSON: %v", err)
+	}
+	want := []string{"sub-a", "direct", "blocked", "sub-b"}
+	if len(got) != len(want) {
+		t.Fatalf("got %d outbounds, want %d: %s", len(got), len(want), cfg.OutboundConfigs)
+	}
+	for i, tag := range want {
+		if got[i]["tag"] != tag {
+			t.Fatalf("outbound %d tag = %v, want %q", i, got[i]["tag"], tag)
+		}
+	}
+}

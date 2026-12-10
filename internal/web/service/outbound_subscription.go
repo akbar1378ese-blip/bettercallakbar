@@ -464,7 +464,7 @@ func (s *OutboundSubscriptionService) AllActiveOutbounds() ([]any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return append(prepend, appendList...), nil
+	return appendUniqueOutbounds(prepend, appendList), nil
 }
 
 // activeOutboundsSplit returns the active subscription outbounds split into those
@@ -488,12 +488,40 @@ func (s *OutboundSubscriptionService) activeOutboundsSplit() (prepend []any, app
 		}
 		arr, _ = filterOutboundsRejectedByCore(fmt.Sprintf("outbound sub %d", sub.Id), arr)
 		if sub.Prepend {
-			prepend = append(prepend, arr...)
+			prepend = appendUniqueOutbounds(prepend, arr)
 		} else {
-			appendList = append(appendList, arr...)
+			appendList = appendUniqueOutbounds(appendList, arr)
 		}
 	}
 	return prepend, appendList, nil
+}
+
+// appendUniqueOutbounds appends outbounds from dst whose tag is not already
+// present in dst. Tag stability is per subscription, so two subscriptions that
+// share a prefix (or a manual template outbound) can produce the same tag; the
+// merged config must not contain both. Later duplicates are dropped, matching
+// mergeSubscriptionOutbounds so the read-only list shown in the panel matches
+// what xray actually receives.
+func appendUniqueOutbounds(dst []any, src []any) []any {
+	used := make(map[string]struct{}, len(dst)+len(src))
+	for _, outbound := range dst {
+		if tag := outboundTag(outbound); tag != "" {
+			used[tag] = struct{}{}
+		}
+	}
+	for _, outbound := range src {
+		tag := outboundTag(outbound)
+		if tag == "" {
+			continue
+		}
+		if _, dup := used[tag]; dup {
+			logger.Warningf("outbound subscription outbound %q is shadowed by an earlier subscription", tag)
+			continue
+		}
+		used[tag] = struct{}{}
+		dst = append(dst, outbound)
+	}
+	return dst
 }
 
 // Move shifts a subscription one step up or down in the priority order and
