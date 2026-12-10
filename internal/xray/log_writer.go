@@ -74,6 +74,13 @@ func (lw *LogWriter) Write(m []byte) (n int, err error) {
 			msgBody := matches[3]
 			msgBodyLower := strings.ToLower(msgBody)
 
+			// A bare level line carries no information; logging it as an error
+			// only makes the panel log look scary and unactionable.
+			if strings.TrimSpace(msgBody) == "" {
+				lw.setLastLine("")
+				continue
+			}
+
 			if strings.Contains(msgBodyLower, "tls handshake error") ||
 				strings.Contains(msgBodyLower, "connection ends") {
 				logger.Debug("XRAY: " + msgBody)

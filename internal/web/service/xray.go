@@ -1344,8 +1344,6 @@ func (s *XrayService) restartXray(isForce, honorPending, clearPending bool) erro
 
 		if !isForce &&
 			!configUnchanged &&
-			previousConfig.SharedPortPlan.Empty() &&
-			xrayConfig.SharedPortPlan.Empty() &&
 			s.tryHotApply(xrayConfig) {
 			logger.Info(
 				"Xray config changes applied through the core API, no restart needed",
@@ -1424,10 +1422,6 @@ func (s *XrayService) restartXray(isForce, honorPending, clearPending bool) erro
 // partially applied. Callers must hold the package-level lock.
 func (s *XrayService) tryHotApply(newCfg *xray.Config) bool {
 	oldCfg := p.GetConfig()
-	if !oldCfg.SharedPortPlan.Empty() || !newCfg.SharedPortPlan.Empty() {
-		logger.Debug("hot apply: shared-port topology requires a transactional full restart")
-		return false
-	}
 	diff, ok := xray.ComputeHotDiff(oldCfg, newCfg)
 	if !ok {
 		logger.Debug("hot apply: config change is not API-applicable, falling back to restart")

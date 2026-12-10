@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/mhsanaei/3x-ui/v3/internal/frontmux"
 	xuilogger "github.com/mhsanaei/3x-ui/v3/internal/logger"
 	"github.com/mhsanaei/3x-ui/v3/internal/util/json_util"
 
@@ -364,4 +365,89 @@ func TestComputeHotDiff_PublicPlaintextVLESSNeedsRestart(t *testing.T) {
 			t.Fatal("changing an outbound to public plaintext VLESS must force a full restart")
 		}
 	})
+}
+
+func sharedPortConfig() *Config {
+	cfg := makeHotConfig()
+	cfg.SharedPortPlan = frontmux.Plan{Groups: []frontmux.Group{
+		{
+			ID:     "group-443",
+			Listen: "0.0.0.0",
+			Port:   443,
+			Routes: []frontmux.Route{
+				{ID: "route-vless", Backend: "inbound-1080", Network: "tcp", Security: "tls", Kind: "sni", SNI: []string{"example.com"}},
+			},
+		},
+	}}
+	return cfg
+}
+
+func TestComputeHotDiff_SharedPortOutboundChangeIsHotAppliable(t *testing.T) {
+	oldCfg := sharedPortConfig()
+	newCfg := sharedPortConfig()
+	newCfg.OutboundConfigs = json_util.RawMessage(`[{"protocol":"freedom","tag":"direct"},{"protocol":"blackhole","tag":"blocked"},{"protocol":"socks","tag":"warp"}]`)
+
+	diff, ok := ComputeHotDiff(oldCfg, newCfg)
+	if !ok {
+		t.Fatal("an outbound-only change on a shared-port setup must hot-apply")
+	}
+	if len(diff.AddedOutbounds) != 1 || string(diff.AddedOutbounds[0]) != `{"protocol":"socks","tag":"warp"}` {
+		t.Fatalf("unexpected added outbounds: %q", diff.AddedOutbounds)
+	}
+	if diff.touchesListeners() {
+		t.Fatal("an outbound-only change must not touch listeners")
+	}
+}
+
+func TestComputeHotDiff_SharedPortRoutingChangeIsHotAppliable(t *testing.T) {
+	oldCfg := sharedPortConfig()
+	newCfg := sharedPortConfig()
+	newCfg.RouterConfig = json_util.RawMessage(`{"domainStrategy":"AsIs","rules":[{"type":"field","inboundTag":["api"],"outboundTag":"api"},{"type":"field","inboundTag":["inbound-1080"],"outboundTag":"warp"}]}`)
+
+	diff, ok := ComputeHotDiff(oldCfg, newCfg)
+	if !ok {
+		t.Fatal("a routing-only change on a shared-port setup must hot-apply")
+	}
+	if diff.RoutingConfig == nil {
+		t.Fatal("routing diff must carry the new routing section")
+	}
+}
+
+func TestComputeHotDiff_SharedPortInboundChangeNeedsRestart(t *testing.T) {
+	oldCfg := sharedPortConfig()
+	newCfg := sharedPortConfig()
+	newCfg.InboundConfigs = append(newCfg.InboundConfigs, InboundConfig{
+		Port:     1081,
+		Protocol: "vless",
+		Tag:      "inbound-1081",
+		Listen:   json_util.RawMessage(`"0.0.0.0"`),
+		Settings: json_util.RawMessage(`{"clients":[]}`),
+	})
+	if _, ok := ComputeHotDiff(oldCfg, newCfg); ok {
+		t.Fatal("an inbound change behind the frontmux must force a restart")
+	}
+}
+
+func TestComputeHotDiff_SharedPortTopologyChangeNeedsRestart(t *testing.T) {
+	oldCfg := sharedPortConfig()
+	newCfg := sharedPortConfig()
+	newCfg.SharedPortPlan.Groups[0].Port = 8443
+	if _, ok := ComputeHotDiff(oldCfg, newCfg); ok {
+		t.Fatal("a frontmux topology change must force a restart")
+	}
+}
+
+func TestComputeHotDiff_EmptyRoutingKeysAreNotAChange(t *testing.T) {
+	oldCfg := makeHotConfig()
+	oldCfg.RouterConfig = json_util.RawMessage(`{"rules":[{"type":"field","inboundTag":["api"],"outboundTag":"api"}]}`)
+	newCfg := makeHotConfig()
+	newCfg.RouterConfig = json_util.RawMessage(`{"domainStrategy":"","domainMatcher":null,"rules":[{"type":"field","inboundTag":["api"],"outboundTag":"api"}]}`)
+
+	diff, ok := ComputeHotDiff(oldCfg, newCfg)
+	if !ok {
+		t.Fatal("empty restart-only routing keys must not force a restart")
+	}
+	if diff.RoutingConfig != nil {
+		t.Fatalf("rules are logically identical, expected no routing ops, got %s", diff.RoutingConfig)
+	}
 }

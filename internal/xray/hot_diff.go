@@ -50,6 +50,13 @@ func ComputeHotDiff(oldCfg, newCfg *Config) (*HotDiff, bool) {
 		return nil, false
 	}
 
+	// The frontmux plan owns the public sockets, so any change to it means the
+	// listener topology changed and only a restart can apply it.
+	if !oldCfg.SharedPortPlan.Equal(newCfg.SharedPortPlan) {
+		logger.Debug("hot diff: shared-port topology changed and has no reload API")
+		return nil, false
+	}
+
 	// Sections without a reload API must be semantically identical.
 	// Comparison is whitespace-insensitive: a template save that merely
 	// reformats the JSON (frontend textarea, API clients) must not be
@@ -94,7 +101,27 @@ func ComputeHotDiff(oldCfg, newCfg *Config) (*HotDiff, bool) {
 		return nil, false
 	}
 
+	// Behind the frontmux public sockets belong to the panel, and inbound or
+	// user changes imply a listener change the mux cannot pick up without a
+	// restart. Outbound and routing changes are pure handler/runtime state, so
+	// they still hot-apply — which keeps every existing connection alive when a
+	// user only adds or edits an outbound on a shared-port setup.
+	if !newCfg.SharedPortPlan.Empty() && diff.touchesListeners() {
+		logger.Debug("hot diff: inbound/user change behind the shared-port frontmux requires a restart")
+		return nil, false
+	}
+
 	return diff, true
+}
+
+// touchesListeners reports whether the diff creates or removes an inbound
+// handler, or alters the users of one. Those operations change what the
+// frontmux backends are listening for, which is only reconciled by a restart.
+func (d *HotDiff) touchesListeners() bool {
+	return len(d.RemovedInboundTags) > 0 ||
+		len(d.AddedInbounds) > 0 ||
+		len(d.RemovedUsers) > 0 ||
+		len(d.AddedUsers) > 0
 }
 
 // diffInbounds fills diff with inbound removals/additions (a changed inbound
@@ -361,12 +388,49 @@ func diffRouting(oldCfg, newCfg *Config, diff *HotDiff) bool {
 	if !bytes.Equal(oldRest, newRest) {
 		return false
 	}
+	oldReloadable, ok := routingReloadable(oldCfg.RouterConfig)
+	if !ok {
+		return false
+	}
+	newReloadable, ok := routingReloadable(newCfg.RouterConfig)
+	if !ok {
+		return false
+	}
+	if bytes.Equal(oldReloadable, newReloadable) {
+		return true
+	}
 	diff.RoutingConfig = newCfg.RouterConfig
 	return true
 }
 
+// routingReloadable returns the runtime-replaceable part of the routing
+// section (rules and balancers) in canonical form, so a UI save that only
+// reformats or reorders them does not trigger a needless rule reinstall.
+func routingReloadable(raw []byte) ([]byte, bool) {
+	parsed := map[string]any{}
+	if len(raw) > 0 {
+		decoder := json.NewDecoder(bytes.NewReader(raw))
+		decoder.UseNumber()
+		if err := decoder.Decode(&parsed); err != nil {
+			return nil, false
+		}
+	}
+	reloadable := map[string]any{
+		"rules":     parsed["rules"],
+		"balancers": parsed["balancers"],
+	}
+	out, err := json.Marshal(reloadable)
+	if err != nil {
+		return nil, false
+	}
+	return out, true
+}
+
 // routingWithoutReloadable returns the routing section normalized with the
 // runtime-reloadable keys removed, for comparing the restart-only remainder.
+// Empty strings and nulls are dropped as well: the settings UI writes
+// `"domainStrategy": ""` (and similar) for a field the user never touched, and
+// an untouched field must not be read as a change that restarts the core.
 func routingWithoutReloadable(raw []byte) ([]byte, bool) {
 	parsed := map[string]any{}
 	if len(raw) > 0 {
@@ -378,6 +442,15 @@ func routingWithoutReloadable(raw []byte) ([]byte, bool) {
 	}
 	delete(parsed, "rules")
 	delete(parsed, "balancers")
+	for key, value := range parsed {
+		if value == nil {
+			delete(parsed, key)
+			continue
+		}
+		if text, isString := value.(string); isString && text == "" {
+			delete(parsed, key)
+		}
+	}
 	out, err := json.Marshal(parsed)
 	if err != nil {
 		return nil, false
