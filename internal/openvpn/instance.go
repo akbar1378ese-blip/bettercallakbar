@@ -23,6 +23,12 @@ const (
 	defaultMTU       = 1500
 	firstHostOctet   = 2
 	maxAccountsPerID = 2000
+
+	// ManagedEgressTunName is the panel-owned Xray TUN that OpenVPN clients
+	// exit through by default. It only exists while Xray is running, so routing
+	// must tolerate the interface vanishing during a core restart instead of
+	// rewriting its rules to the host default interface.
+	ManagedEgressTunName = "xuiovpneg0"
 )
 
 type Account struct {

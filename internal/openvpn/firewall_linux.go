@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/mhsanaei/3x-ui/v3/internal/logger"
@@ -151,6 +152,69 @@ func (f *firewallTool) delete(table, chain string, spec []string) {
 	}
 }
 
+// egressLogState keeps the last successful egress per inbound and the last
+// notice printed for it. OpenVPN reconciliation runs every few seconds, so
+// logging the same success or warning on every tick would drown the panel log.
+var egressLogState = struct {
+	sync.Mutex
+	applied map[int]string
+	notice  map[int]string
+}{
+	applied: map[int]string{},
+	notice:  map[int]string{},
+}
+
+func recordEgressApplied(id int, cidr, egress string) {
+	egressLogState.Lock()
+	previous, known := egressLogState.applied[id]
+	wasPending := egressLogState.notice[id] == "pending:"+egress
+	egressLogState.applied[id] = egress
+	delete(egressLogState.notice, id)
+	egressLogState.Unlock()
+
+	switch {
+	case wasPending:
+		logger.Infof("openvpn: egress %s is available again for inbound %d", egress, id)
+	case !known || previous != egress:
+		logger.Infof("openvpn: routing %s via %s for inbound %d", cidr, egress, id)
+	}
+}
+
+func noticeEgressPending(id int, egress string) {
+	egressLogState.Lock()
+	if egressLogState.notice[id] == "pending:"+egress {
+		egressLogState.Unlock()
+		return
+	}
+	egressLogState.notice[id] = "pending:" + egress
+	egressLogState.Unlock()
+	logger.Warningf("openvpn: egress interface %s is not up yet for inbound %d; keeping the existing rules untouched until it returns", egress, id)
+}
+
+func noticeEgressFallback(id int, egress, fallback string) {
+	egressLogState.Lock()
+	signature := "fallback:" + egress + "->" + fallback
+	if egressLogState.notice[id] == signature {
+		egressLogState.Unlock()
+		return
+	}
+	egressLogState.notice[id] = signature
+	egressLogState.Unlock()
+	logger.Warningf("openvpn: egress interface %s not found for inbound %d, falling back to %s", egress, id, fallback)
+}
+
+func forgetEgressLogState(id int) {
+	egressLogState.Lock()
+	delete(egressLogState.applied, id)
+	delete(egressLogState.notice, id)
+	egressLogState.Unlock()
+}
+
+func interfaceExists(name string) bool {
+	_, err := os.Stat("/sys/class/net/" + name)
+	return err == nil
+}
+
 func applyRouting(inst Instance, comment string) error {
 	cidr := subnetCIDR(inst.Network, inst.Mask)
 	if cidr == "" {
@@ -160,29 +224,35 @@ func applyRouting(inst Instance, comment string) error {
 		return err
 	}
 	egress := strings.TrimSpace(inst.EgressInterface)
-	if egress == "" {
-		egress = "xuiovpneg0"
+	managedEgress := egress == "" || egress == ManagedEgressTunName
+	if managedEgress {
+		egress = ManagedEgressTunName
 	}
-	if egress != "" {
-		if _, err := os.Stat("/sys/class/net/" + egress); err != nil {
-			logger.Warningf("openvpn: egress interface %s not found for inbound %d, falling back to default route", egress, inst.Id)
-			detected, err := egressInterface()
-			if err != nil {
-				return err
-			}
-			egress = detected
+	if !interfaceExists(egress) {
+		if managedEgress {
+			// The rules already target this device name and start working again
+			// the moment Xray recreates the TUN. Rewriting them to the host's
+			// default interface would silently send VPN clients out of the
+			// server IP for the whole duration of a core restart.
+			noticeEgressPending(inst.Id, egress)
+			return nil
 		}
-	}
-	if egress == "" {
 		detected, err := egressInterface()
 		if err != nil {
 			return err
 		}
+		noticeEgressFallback(inst.Id, egress, detected)
 		egress = detected
 	}
 	tool, err := newFirewallTool()
 	if err != nil {
 		return err
+	}
+	egressLogState.Lock()
+	previousEgress, hasPreviousEgress := egressLogState.applied[inst.Id]
+	egressLogState.Unlock()
+	if hasPreviousEgress && previousEgress != egress {
+		removeRouting(comment, inst.Id)
 	}
 	device := tunDeviceName(inst.Id)
 	rules := []firewallRule{
@@ -211,7 +281,7 @@ func applyRouting(inst Instance, comment string) error {
 	if err := applyEgressPolicyRoute(inst, cidr, egress); err != nil {
 		return err
 	}
-	logger.Infof("openvpn: routing %s via %s for inbound %d", cidr, egress, inst.Id)
+	recordEgressApplied(inst.Id, cidr, egress)
 	return nil
 }
 
@@ -233,7 +303,7 @@ func egressRouteTableID(id int) int {
 func waitForInterface(name string, timeout time.Duration) bool {
 	deadline := time.Now().Add(timeout)
 	for {
-		if _, err := os.Stat("/sys/class/net/" + name); err == nil {
+		if interfaceExists(name) {
 			return true
 		}
 		if time.Now().After(deadline) {
@@ -245,6 +315,10 @@ func waitForInterface(name string, timeout time.Duration) bool {
 
 func applyEgressPolicyRoute(inst Instance, cidr, egress string) error {
 	if inst.EgressInterface == "" {
+		// The managed default egress needs no policy route, but a rule left over
+		// from an earlier explicit egress would keep steering this inbound's
+		// clients into a tunnel the user has since cleared.
+		removeEgressPolicyRoute(inst.Id)
 		return nil
 	}
 	if host, err := egressInterface(); err == nil && host == egress {
@@ -307,27 +381,32 @@ func interfaceGateway(device string) string {
 func removeEgressPolicyRoute(id int) {
 	table := strconv.Itoa(egressRouteTableID(id))
 	out, err := runCommand("ip", "rule", "show")
-	if err == nil {
-		for _, line := range strings.Split(out, "\n") {
-			fields := strings.Fields(line)
-			if len(fields) < 4 {
-				continue
-			}
-			matched := false
-			for i, field := range fields {
-				if field == "lookup" && i+1 < len(fields) && fields[i+1] == table {
-					matched = true
-					break
-				}
-			}
-			if !matched || !strings.HasSuffix(fields[0], ":") {
-				continue
-			}
-			priority := strings.TrimSuffix(fields[0], ":")
-			_, _ = runCommand("ip", "rule", "del", "priority", priority)
-		}
+	if err != nil {
+		return
 	}
-	_, _ = runCommand("ip", "route", "flush", "table", table)
+	removed := false
+	for _, line := range strings.Split(out, "\n") {
+		fields := strings.Fields(line)
+		if len(fields) < 4 {
+			continue
+		}
+		matched := false
+		for i, field := range fields {
+			if field == "lookup" && i+1 < len(fields) && fields[i+1] == table {
+				matched = true
+				break
+			}
+		}
+		if !matched || !strings.HasSuffix(fields[0], ":") {
+			continue
+		}
+		priority := strings.TrimSuffix(fields[0], ":")
+		_, _ = runCommand("ip", "rule", "del", "priority", priority)
+		removed = true
+	}
+	if removed {
+		_, _ = runCommand("ip", "route", "flush", "table", table)
+	}
 }
 
 func removeRouting(comment string, id int) {
@@ -355,4 +434,5 @@ func removeRouting(comment string, id int) {
 		}
 	}
 	removeEgressPolicyRoute(id)
+	forgetEgressLogState(id)
 }

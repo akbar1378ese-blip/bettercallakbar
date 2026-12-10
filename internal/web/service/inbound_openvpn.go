@@ -139,7 +139,7 @@ func (s *InboundService) DesiredOpenvpnAccountEmails() map[string]int {
 
 const (
 	OpenvpnEgressTunTag  = "tun-ovpn-egress"
-	OpenvpnEgressTunName = "xuiovpneg0"
+	OpenvpnEgressTunName = openvpn.ManagedEgressTunName
 )
 
 // EnsureOpenvpnEgressTunInbound creates a built-in Xray TUN inbound used as the
