@@ -147,6 +147,8 @@ type ServerService struct {
 	lastStatusMu sync.RWMutex
 	lastStatus   *Status
 
+	swapMu sync.Mutex
+
 	versionsCacheMu sync.Mutex
 	versionsCache   *cachedXrayVersions
 }
@@ -847,6 +849,309 @@ func (s *ServerService) reconcileSidecarCores(forceRestart bool) error {
 	mtprotoManager.Reconcile(mtprotoDesired)
 	openvpnManager.Reconcile(openvpnDesired)
 	return nil
+}
+
+const (
+	managedSwapPath    = "/swapfile"
+	systemFstabPath    = "/etc/fstab"
+	minSwapSizeMB      = 128
+	maxSwapSizeMB      = 262144
+	swapCommandTimeout = 2 * time.Minute
+)
+
+// SwapInfo is the dashboard's view of host swap. Total and Used cover every
+// active swap device; Managed reports whether the panel-owned /swapfile exists.
+type SwapInfo struct {
+	Supported bool   `json:"supported"`
+	Managed   bool   `json:"managed"`
+	Path      string `json:"path"`
+	Size      uint64 `json:"size"`
+	Total     uint64 `json:"total"`
+	Used      uint64 `json:"used"`
+	OnFstab   bool   `json:"onFstab"`
+}
+
+type procSwapEntry struct {
+	filename string
+	sizeKB   uint64
+	usedKB   uint64
+}
+
+func readProcSwaps() ([]procSwapEntry, error) {
+	data, err := os.ReadFile("/proc/swaps")
+	if err != nil {
+		return nil, err
+	}
+	var entries []procSwapEntry
+	scanner := bufio.NewScanner(bytes.NewReader(data))
+	first := true
+	for scanner.Scan() {
+		line := strings.TrimSpace(scanner.Text())
+		if line == "" {
+			continue
+		}
+		if first {
+			first = false
+			continue
+		}
+		fields := strings.Fields(line)
+		if len(fields) < 3 {
+			continue
+		}
+		sizeKB, _ := strconv.ParseUint(fields[2], 10, 64)
+		var usedKB uint64
+		if len(fields) > 3 {
+			usedKB, _ = strconv.ParseUint(fields[3], 10, 64)
+		}
+		entries = append(entries, procSwapEntry{filename: fields[0], sizeKB: sizeKB, usedKB: usedKB})
+	}
+	if err := scanner.Err(); err != nil {
+		return nil, err
+	}
+	return entries, nil
+}
+
+// GetSwapStatus reports whether swap management is available on this host and
+// what the active swap currently looks like.
+func (s *ServerService) GetSwapStatus() (*SwapInfo, error) {
+	info := &SwapInfo{Path: managedSwapPath}
+	if runtime.GOOS != "linux" {
+		return info, nil
+	}
+	info.Supported = true
+	if stat, err := os.Stat(managedSwapPath); err == nil && stat.Mode().IsRegular() {
+		info.Managed = true
+	}
+	entries, err := readProcSwaps()
+	if err != nil {
+		return info, err
+	}
+	for _, entry := range entries {
+		info.Total += entry.sizeKB * 1024
+		info.Used += entry.usedKB * 1024
+		if entry.filename == managedSwapPath {
+			info.Size = entry.sizeKB * 1024
+		}
+	}
+	if info.Size == 0 {
+		if stat, statErr := os.Stat(managedSwapPath); statErr == nil && stat.Mode().IsRegular() {
+			info.Size = uint64(stat.Size())
+		}
+	}
+	info.OnFstab = fstabHasSwap(managedSwapPath)
+	return info, nil
+}
+
+// SetSwapSize creates or resizes the panel-managed swap file and keeps
+// /etc/fstab in sync so the change survives a reboot. A size of 0 disables the
+// managed swap file. Only /swapfile is touched; swap partitions are rejected so
+// a dashboard click can never repartition a disk.
+func (s *ServerService) SetSwapSize(sizeMB int) error {
+	if runtime.GOOS != "linux" {
+		return common.NewError("swap management is only supported on Linux")
+	}
+	if sizeMB != 0 && (sizeMB < minSwapSizeMB || sizeMB > maxSwapSizeMB) {
+		return common.NewError(fmt.Sprintf("swap size must be 0 or between %d and %d MB", minSwapSizeMB, maxSwapSizeMB))
+	}
+
+	s.swapMu.Lock()
+	defer s.swapMu.Unlock()
+
+	if stat, err := os.Stat(managedSwapPath); err == nil && !stat.Mode().IsRegular() {
+		return common.NewError(managedSwapPath + " is not a regular file; refusing to manage it")
+	}
+
+	active, err := swapEntryFor(managedSwapPath)
+	if err != nil {
+		return err
+	}
+	previousSizeKB := uint64(0)
+	if active != nil {
+		previousSizeKB = active.sizeKB
+	}
+
+	if sizeMB == 0 {
+		if active != nil {
+			if err := runSwapCommand("swapoff", managedSwapPath); err != nil {
+				return err
+			}
+		}
+		removeErr := os.Remove(managedSwapPath)
+		if removeErr != nil && !os.IsNotExist(removeErr) {
+			logger.Warning("failed to remove managed swap file:", removeErr)
+		}
+		fstabErr := updateFstabSwap(managedSwapPath, false)
+		if removeErr != nil && !os.IsNotExist(removeErr) {
+			return removeErr
+		}
+		return fstabErr
+	}
+
+	if active != nil && active.sizeKB == uint64(sizeMB)*1024 {
+		return updateFstabSwap(managedSwapPath, true)
+	}
+	if active != nil {
+		if err := runSwapCommand("swapoff", managedSwapPath); err != nil {
+			return err
+		}
+	}
+
+	restorePrevious := func(cause error) error {
+		if previousSizeKB == 0 {
+			return cause
+		}
+		if restoreErr := restoreManagedSwap(previousSizeKB); restoreErr != nil {
+			logger.Warning("failed to restore previous swap after a resize error:", restoreErr)
+			return errors.Join(cause, restoreErr)
+		}
+		return cause
+	}
+
+	if err := createSwapFile(managedSwapPath, sizeMB); err != nil {
+		return restorePrevious(err)
+	}
+	if err := os.Chmod(managedSwapPath, 0o600); err != nil {
+		return restorePrevious(err)
+	}
+	if err := runSwapCommand("mkswap", managedSwapPath); err != nil {
+		return restorePrevious(err)
+	}
+	if err := runSwapCommand("swapon", managedSwapPath); err != nil {
+		return restorePrevious(err)
+	}
+	if err := updateFstabSwap(managedSwapPath, true); err != nil {
+		_ = runSwapCommand("swapoff", managedSwapPath)
+		return restorePrevious(err)
+	}
+	return nil
+}
+
+func restoreManagedSwap(sizeKB uint64) error {
+	sizeMB := int(sizeKB / 1024)
+	if sizeMB <= 0 {
+		return nil
+	}
+	if err := createSwapFile(managedSwapPath, sizeMB); err != nil {
+		return err
+	}
+	if err := os.Chmod(managedSwapPath, 0o600); err != nil {
+		return err
+	}
+	if err := runSwapCommand("mkswap", managedSwapPath); err != nil {
+		return err
+	}
+	return runSwapCommand("swapon", managedSwapPath)
+}
+
+func swapEntryFor(path string) (*procSwapEntry, error) {
+	entries, err := readProcSwaps()
+	if err != nil {
+		if os.IsNotExist(err) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	for i := range entries {
+		if entries[i].filename == path {
+			return &entries[i], nil
+		}
+	}
+	return nil, nil
+}
+
+func createSwapFile(path string, sizeMB int) error {
+	if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	size := fmt.Sprintf("%dM", sizeMB)
+	if err := runSwapCommand("fallocate", "-l", size, path); err != nil {
+		logger.Warning("fallocate swapfile failed, falling back to dd:", err)
+		return runSwapCommand("dd", "if=/dev/zero", "of="+path, "bs=1M", fmt.Sprintf("count=%d", sizeMB), "status=none")
+	}
+	return nil
+}
+
+func runSwapCommand(name string, args ...string) error {
+	ctx, cancel := context.WithTimeout(context.Background(), swapCommandTimeout)
+	defer cancel()
+	output, err := exec.CommandContext(ctx, name, args...).CombinedOutput()
+	if err == nil {
+		return nil
+	}
+	if ctx.Err() == context.DeadlineExceeded {
+		return fmt.Errorf("%s timed out after %s", name, swapCommandTimeout)
+	}
+	if message := strings.TrimSpace(string(output)); message != "" {
+		return fmt.Errorf("%s failed: %w: %s", name, err, message)
+	}
+	return fmt.Errorf("%s failed: %w", name, err)
+}
+
+func fstabHasSwap(path string) bool {
+	data, err := os.ReadFile(systemFstabPath)
+	if err != nil {
+		return false
+	}
+	for _, line := range strings.Split(string(data), "\n") {
+		fields := strings.Fields(line)
+		if len(fields) >= 3 && fields[0] == path && fields[2] == "swap" {
+			return true
+		}
+	}
+	return false
+}
+
+func updateFstabSwap(path string, enable bool) error {
+	data, err := os.ReadFile(systemFstabPath)
+	if err != nil {
+		if !os.IsNotExist(err) {
+			return err
+		}
+		if !enable {
+			return nil
+		}
+		data = nil
+	}
+	var lines []string
+	for _, line := range strings.Split(string(data), "\n") {
+		fields := strings.Fields(line)
+		if len(fields) >= 3 && fields[0] == path && fields[2] == "swap" {
+			continue
+		}
+		lines = append(lines, line)
+	}
+	if enable {
+		for len(lines) > 0 && strings.TrimSpace(lines[len(lines)-1]) == "" {
+			lines = lines[:len(lines)-1]
+		}
+		lines = append(lines, path+" none swap sw 0 0")
+	}
+	output := strings.Join(lines, "\n")
+	if output != "" && !strings.HasSuffix(output, "\n") {
+		output += "\n"
+	}
+	mode := os.FileMode(0o644)
+	if stat, statErr := os.Stat(systemFstabPath); statErr == nil {
+		mode = stat.Mode().Perm()
+	}
+	tmp, err := os.CreateTemp(filepath.Dir(systemFstabPath), ".fstab-*")
+	if err != nil {
+		return err
+	}
+	tmpName := tmp.Name()
+	defer os.Remove(tmpName)
+	if _, err := tmp.WriteString(output); err != nil {
+		_ = tmp.Close()
+		return err
+	}
+	if err := tmp.Chmod(mode); err != nil {
+		_ = tmp.Close()
+		return err
+	}
+	if err := tmp.Close(); err != nil {
+		return err
+	}
+	return os.Rename(tmpName, systemFstabPath)
 }
 
 func (s *ServerService) downloadXRay(version string) (string, error) {

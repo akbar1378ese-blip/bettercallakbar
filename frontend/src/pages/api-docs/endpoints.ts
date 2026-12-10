@@ -635,6 +635,21 @@ export const sections: readonly Section[] = [
           { name: 'synRecvThreshold', in: 'body (json)', type: 'integer', desc: 'Half-open (SYN-RECV) connections per IP before it is flagged.' },
         ],
       },
+      {
+        method: 'GET',
+        path: '/panel/api/server/swapStatus',
+        summary: 'Current swap usage plus whether the panel-managed /swapfile exists and is persisted in /etc/fstab. supported is false on non-Linux hosts.',
+        response: '{\n  "success": true,\n  "obj": {\n    "supported": true,\n    "managed": true,\n    "path": "/swapfile",\n    "size": 4294967296,\n    "total": 4294967296,\n    "used": 134217728,\n    "onFstab": true\n  }\n}',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/server/swapSize',
+        auth: 'cookie-only',
+        summary: 'Create, resize or disable (sizeMB=0) the panel-managed /swapfile, update /etc/fstab, and apply swapon/swapoff immediately. Owner only; Linux only; 128–262144 MB.',
+        params: [
+          { name: 'sizeMB', in: 'body (json)', type: 'integer', desc: 'Target swap file size in megabytes. Use 0 to disable the managed swap file.' },
+        ],
+      },
     ],
   },
 

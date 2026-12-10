@@ -323,7 +323,19 @@
       "startAllCoresSuccess": "All cores started",
       "startAllCoresFailed": "Failed to start all cores",
       "restartAllCoresSuccess": "All cores restarted",
-      "restartAllCoresFailed": "Failed to restart all cores"
+      "restartAllCoresFailed": "Failed to restart all cores",
+      "swapEdit": "Ajustar tamanho do swap",
+      "swapTitle": "Tamanho do swap",
+      "swapUsed": "Swap usado",
+      "swapSize": "Tamanho (MB)",
+      "swapSizeHint": "Use 0 para desativar o arquivo swap gerenciado. Após alterar, reinicie todos os núcleos para que usem a nova memória disponível.",
+      "swapSaveSuccess": "Swap atualizado",
+      "swapSaveFailed": "Falha ao atualizar o swap",
+      "swapUnsupported": "O gerenciamento de swap não está disponível neste sistema operacional.",
+      "swapRestartTitle": "Reiniciar todos os núcleos agora?",
+      "swapRestartDesc": "O tamanho do swap mudou. Reinicie Xray, MTProto e OpenVPN para que usem os novos limites de memória.",
+      "swapRestartNow": "Reiniciar todos os núcleos",
+      "swapRestartLater": "Depois"
     },
     "inbounds": {
       "title": "Entradas",

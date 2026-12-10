@@ -323,7 +323,19 @@
       "startAllCoresSuccess": "All cores started",
       "startAllCoresFailed": "Failed to start all cores",
       "restartAllCoresSuccess": "All cores restarted",
-      "restartAllCoresFailed": "Failed to restart all cores"
+      "restartAllCoresFailed": "Failed to restart all cores",
+      "swapEdit": "Swapサイズを調整",
+      "swapTitle": "Swapサイズ",
+      "swapUsed": "Swap使用量",
+      "swapSize": "サイズ (MB)",
+      "swapSizeHint": "0 を入力すると管理対象の swap ファイルを無効にします。変更後はすべてのコアを再起動して新しいメモリ上限を反映してください。",
+      "swapSaveSuccess": "Swapを更新しました",
+      "swapSaveFailed": "Swapの更新に失敗しました",
+      "swapUnsupported": "このOSではSwap管理を利用できません。",
+      "swapRestartTitle": "すべてのコアを今すぐ再起動しますか？",
+      "swapRestartDesc": "Swapサイズが変更されました。Xray、MTProto、OpenVPNを再起動して新しいメモリ上限を反映してください。",
+      "swapRestartNow": "すべてのコアを再起動",
+      "swapRestartLater": "後で"
     },
     "inbounds": {
       "title": "インバウンド",

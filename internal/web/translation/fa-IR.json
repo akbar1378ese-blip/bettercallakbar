@@ -323,7 +323,19 @@
       "startAllCoresSuccess": "همه هسته‌ها استارت شدند",
       "startAllCoresFailed": "استارت همه هسته‌ها ناموفق بود",
       "restartAllCoresSuccess": "همه هسته‌ها ری‌استارت شدند",
-      "restartAllCoresFailed": "ری‌استارت همه هسته‌ها ناموفق بود"
+      "restartAllCoresFailed": "ری‌استارت همه هسته‌ها ناموفق بود",
+      "swapEdit": "تغییر اندازه Swap",
+      "swapTitle": "اندازه Swap",
+      "swapUsed": "Swap مصرف‌شده",
+      "swapSize": "اندازه (مگابایت)",
+      "swapSizeHint": "برای غیرفعال کردن فایل Swap مقدار ۰ را وارد کنید. بعد از تغییر، همه هسته‌ها را دوباره اجرا کنید تا با فضای حافظه جدید کار کنند.",
+      "swapSaveSuccess": "Swap با موفقیت به‌روزرسانی شد",
+      "swapSaveFailed": "به‌روزرسانی Swap ناموفق بود",
+      "swapUnsupported": "مدیریت Swap در این سیستم‌عامل پشتیبانی نمی‌شود.",
+      "swapRestartTitle": "همه هسته‌ها همین حالا دوباره اجرا شوند؟",
+      "swapRestartDesc": "اندازه Swap تغییر کرد. Xray، MTProto و OpenVPN را دوباره اجرا کنید تا با محدودیت حافظه جدید کار کنند.",
+      "swapRestartNow": "راه‌اندازی مجدد همه هسته‌ها",
+      "swapRestartLater": "بعداً"
     },
     "inbounds": {
       "title": "ورودی‌ها",

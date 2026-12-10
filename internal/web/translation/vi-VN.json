@@ -323,7 +323,19 @@
       "startAllCoresSuccess": "All cores started",
       "startAllCoresFailed": "Failed to start all cores",
       "restartAllCoresSuccess": "All cores restarted",
-      "restartAllCoresFailed": "Failed to restart all cores"
+      "restartAllCoresFailed": "Failed to restart all cores",
+      "swapEdit": "Điều chỉnh kích thước swap",
+      "swapTitle": "Kích thước swap",
+      "swapUsed": "Swap đã dùng",
+      "swapSize": "Kích thước (MB)",
+      "swapSizeHint": "Nhập 0 để tắt tệp swap được quản lý. Sau khi thay đổi, khởi động lại tất cả core để dùng dung lượng bộ nhớ mới.",
+      "swapSaveSuccess": "Đã cập nhật swap",
+      "swapSaveFailed": "Cập nhật swap thất bại",
+      "swapUnsupported": "Quản lý swap không khả dụng trên hệ điều hành này.",
+      "swapRestartTitle": "Khởi động lại tất cả core ngay?",
+      "swapRestartDesc": "Kích thước swap đã thay đổi. Khởi động lại Xray, MTProto và OpenVPN để áp dụng giới hạn bộ nhớ mới.",
+      "swapRestartNow": "Khởi động lại tất cả core",
+      "swapRestartLater": "Để sau"
     },
     "inbounds": {
       "title": "Inbound",

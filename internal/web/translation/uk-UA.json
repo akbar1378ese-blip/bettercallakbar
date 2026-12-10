@@ -323,7 +323,19 @@
       "startAllCoresSuccess": "All cores started",
       "startAllCoresFailed": "Failed to start all cores",
       "restartAllCoresSuccess": "All cores restarted",
-      "restartAllCoresFailed": "Failed to restart all cores"
+      "restartAllCoresFailed": "Failed to restart all cores",
+      "swapEdit": "Змінити розмір swap",
+      "swapTitle": "Розмір swap",
+      "swapUsed": "Використано swap",
+      "swapSize": "Розмір (МБ)",
+      "swapSizeHint": "Вкажіть 0, щоб вимкнути керований swap-файл. Після зміни перезапустіть усі ядра, щоб вони використовували новий обсяг пам'яті.",
+      "swapSaveSuccess": "Swap оновлено",
+      "swapSaveFailed": "Не вдалося оновити swap",
+      "swapUnsupported": "Керування swap недоступне в цій ОС.",
+      "swapRestartTitle": "Перезапустити всі ядра зараз?",
+      "swapRestartDesc": "Розмір swap змінено. Перезапустіть Xray, MTProto та OpenVPN, щоб застосувати нові ліміти пам'яті.",
+      "swapRestartNow": "Перезапустити всі ядра",
+      "swapRestartLater": "Пізніше"
     },
     "inbounds": {
       "title": "Вхідні",

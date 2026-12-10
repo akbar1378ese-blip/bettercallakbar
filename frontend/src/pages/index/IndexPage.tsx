@@ -61,6 +61,7 @@ const XrayMetricsModal = lazy(() => import('./XrayMetricsModal'));
 const XrayLogModal = lazy(() => import('./XrayLogModal'));
 const VersionModal = lazy(() => import('./VersionModal'));
 const SecurityModal = lazy(() => import('./SecurityModal'));
+import SwapModal from './SwapModal';
 import type { SecuritySnapshot } from './SecurityModal';
 import './IndexPage.css';
 
@@ -93,6 +94,8 @@ export default function IndexPage() {
   const [xrayMetricsOpen, setXrayMetricsOpen] = useState(false);
   const [xrayLogsOpen, setXrayLogsOpen] = useState(false);
   const [versionOpen, setVersionOpen] = useState(false);
+  const [swapOpen, setSwapOpen] = useState(false);
+  const [swapRestartOpen, setSwapRestartOpen] = useState(false);
   const [configTextOpen, setConfigTextOpen] = useState(false);
   const [configText, setConfigText] = useState('');
   const [loading, setLoading] = useState(false);
@@ -161,6 +164,16 @@ export default function IndexPage() {
     await HttpUtil.post('/panel/api/server/restartAllCores');
     await refresh();
   }, [refresh]);
+
+  const handleSwapSaved = useCallback(() => {
+    void refresh();
+    setSwapRestartOpen(true);
+  }, [refresh]);
+
+  const confirmSwapRestart = useCallback(async () => {
+    setSwapRestartOpen(false);
+    await restartAllCores();
+  }, [restartAllCores]);
 
   const toggleSecurityMonitor = useCallback(async (enabled: boolean) => {
     if (!securitySummary) return;
@@ -247,7 +260,7 @@ export default function IndexPage() {
               ) : (
                 <Row gutter={[isMobile ? 8 : 16, 12]}>
                   <Col span={24}>
-                    <StatusCard status={status} isMobile={isMobile} />
+                    <StatusCard status={status} isMobile={isMobile} onEditSwap={() => setSwapOpen(true)} />
                   </Col>
 
                   <Col xs={24} lg={12}>
@@ -658,6 +671,22 @@ export default function IndexPage() {
             onChanged={refreshSecuritySummary}
           />
         </LazyMount>
+
+        <SwapModal
+          open={swapOpen}
+          onClose={() => setSwapOpen(false)}
+          onSaved={handleSwapSaved}
+        />
+        <Modal
+          open={swapRestartOpen}
+          title={t('pages.index.swapRestartTitle')}
+          okText={t('pages.index.swapRestartNow')}
+          cancelText={t('pages.index.swapRestartLater')}
+          onOk={confirmSwapRestart}
+          onCancel={() => setSwapRestartOpen(false)}
+        >
+          <p>{t('pages.index.swapRestartDesc')}</p>
+        </Modal>
 
         <LazyMount when={configTextOpen}>
           <Modal

@@ -323,7 +323,19 @@
       "startAllCoresSuccess": "All cores started",
       "startAllCoresFailed": "Failed to start all cores",
       "restartAllCoresSuccess": "All cores restarted",
-      "restartAllCoresFailed": "Failed to restart all cores"
+      "restartAllCoresFailed": "Failed to restart all cores",
+      "swapEdit": "Swap boyutunu ayarla",
+      "swapTitle": "Swap boyutu",
+      "swapUsed": "Kullanılan swap",
+      "swapSize": "Boyut (MB)",
+      "swapSizeHint": "Yönetilen swap dosyasını devre dışı bırakmak için 0 girin. Değişiklikten sonra tüm çekirdekleri yeniden başlatın.",
+      "swapSaveSuccess": "Swap güncellendi",
+      "swapSaveFailed": "Swap güncellenemedi",
+      "swapUnsupported": "Bu işletim sisteminde swap yönetimi kullanılamıyor.",
+      "swapRestartTitle": "Tüm çekirdekler şimdi yeniden başlatılsın mı?",
+      "swapRestartDesc": "Swap boyutu değişti. Yeni bellek sınırlarıyla çalışmaları için Xray, MTProto ve OpenVPN'i yeniden başlatın.",
+      "swapRestartNow": "Tüm çekirdekleri yeniden başlat",
+      "swapRestartLater": "Daha sonra"
     },
     "inbounds": {
       "title": "Gelen Bağlantılar",

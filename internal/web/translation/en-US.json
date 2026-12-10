@@ -323,7 +323,19 @@
       "startAllCoresSuccess": "All cores started",
       "startAllCoresFailed": "Failed to start all cores",
       "restartAllCoresSuccess": "All cores restarted",
-      "restartAllCoresFailed": "Failed to restart all cores"
+      "restartAllCoresFailed": "Failed to restart all cores",
+      "swapEdit": "Adjust swap size",
+      "swapTitle": "Swap size",
+      "swapUsed": "Swap used",
+      "swapSize": "Size (MB)",
+      "swapSizeHint": "Set 0 to disable the managed swap file. After changing swap, restart all cores so they run with the new memory headroom.",
+      "swapSaveSuccess": "Swap updated",
+      "swapSaveFailed": "Failed to update swap",
+      "swapUnsupported": "Swap management is not available on this operating system.",
+      "swapRestartTitle": "Restart all cores now?",
+      "swapRestartDesc": "Swap size changed. Restart Xray, MTProto and OpenVPN so they run with the new memory limits.",
+      "swapRestartNow": "Restart all cores",
+      "swapRestartLater": "Later"
     },
     "inbounds": {
       "title": "Inbounds",

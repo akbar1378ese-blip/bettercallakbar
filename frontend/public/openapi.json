@@ -6095,6 +6095,127 @@
         }
       }
     },
+    "/panel/api/server/swapStatus": {
+      "get": {
+        "tags": [
+          "Server"
+        ],
+        "summary": "Current swap usage plus whether the panel-managed /swapfile exists and is persisted in /etc/fstab. supported is false on non-Linux hosts.",
+        "operationId": "get_panel_api_server_swapStatus",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": {
+                    "supported": true,
+                    "managed": true,
+                    "path": "/swapfile",
+                    "size": 4294967296,
+                    "total": 4294967296,
+                    "used": 134217728,
+                    "onFstab": true
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/server/swapSize": {
+      "post": {
+        "tags": [
+          "Server"
+        ],
+        "summary": "Create, resize or disable (sizeMB=0) the panel-managed /swapfile, update /etc/fstab, and apply swapon/swapoff immediately. Owner only; Linux only; 128–262144 MB.",
+        "operationId": "post_panel_api_server_swapSize",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Browser login required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "example": {
+                  "success": false,
+                  "msg": "login required"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Browser session or required administrator permission is missing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "example": {
+                  "success": false,
+                  "msg": "browser session required"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/panel/ip-limit/v1/lease": {
       "post": {
         "tags": [

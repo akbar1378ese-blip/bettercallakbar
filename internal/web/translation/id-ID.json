@@ -323,7 +323,19 @@
       "startAllCoresSuccess": "All cores started",
       "startAllCoresFailed": "Failed to start all cores",
       "restartAllCoresSuccess": "All cores restarted",
-      "restartAllCoresFailed": "Failed to restart all cores"
+      "restartAllCoresFailed": "Failed to restart all cores",
+      "swapEdit": "Ubah ukuran swap",
+      "swapTitle": "Ukuran swap",
+      "swapUsed": "Swap terpakai",
+      "swapSize": "Ukuran (MB)",
+      "swapSizeHint": "Isi 0 untuk menonaktifkan file swap yang dikelola. Setelah diubah, mulai ulang semua core agar memakai ruang memori baru.",
+      "swapSaveSuccess": "Swap diperbarui",
+      "swapSaveFailed": "Gagal memperbarui swap",
+      "swapUnsupported": "Manajemen swap tidak tersedia di sistem operasi ini.",
+      "swapRestartTitle": "Mulai ulang semua core sekarang?",
+      "swapRestartDesc": "Ukuran swap berubah. Mulai ulang Xray, MTProto, dan OpenVPN agar berjalan dengan batas memori baru.",
+      "swapRestartNow": "Mulai ulang semua core",
+      "swapRestartLater": "Nanti"
     },
     "inbounds": {
       "title": "Inbound",

@@ -323,7 +323,19 @@
       "startAllCoresSuccess": "All cores started",
       "startAllCoresFailed": "Failed to start all cores",
       "restartAllCoresSuccess": "All cores restarted",
-      "restartAllCoresFailed": "Failed to restart all cores"
+      "restartAllCoresFailed": "Failed to restart all cores",
+      "swapEdit": "تعديل حجم Swap",
+      "swapTitle": "حجم Swap",
+      "swapUsed": "Swap المستخدم",
+      "swapSize": "الحجم (ميجابايت)",
+      "swapSizeHint": "أدخل 0 لتعطيل ملف Swap المُدار. بعد التغيير، أعد تشغيل جميع الأنوية لتعمل بمساحة الذاكرة الجديدة.",
+      "swapSaveSuccess": "تم تحديث Swap",
+      "swapSaveFailed": "فشل تحديث Swap",
+      "swapUnsupported": "إدارة Swap غير متاحة على نظام التشغيل هذا.",
+      "swapRestartTitle": "إعادة تشغيل جميع الأنوية الآن؟",
+      "swapRestartDesc": "تم تغيير حجم Swap. أعد تشغيل Xray وMTProto وOpenVPN لتعمل بحدود الذاكرة الجديدة.",
+      "swapRestartNow": "إعادة تشغيل جميع الأنوية",
+      "swapRestartLater": "لاحقًا"
     },
     "inbounds": {
       "title": "الواردات",

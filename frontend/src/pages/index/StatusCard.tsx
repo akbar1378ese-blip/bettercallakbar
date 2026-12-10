@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
-import { Card, Col, Progress, Row, Tooltip } from 'antd';
-import { AreaChartOutlined } from '@ant-design/icons';
+import { Button, Card, Col, Progress, Row, Tooltip } from 'antd';
+import { AreaChartOutlined, EditOutlined } from '@ant-design/icons';
 
 import { CPUFormatter, SizeFormatter } from '@/utils';
 import { useTheme } from '@/hooks/useTheme';
@@ -10,9 +10,10 @@ import './StatusCard.css';
 interface StatusCardProps {
   status: Status;
   isMobile: boolean;
+  onEditSwap?: () => void;
 }
 
-export default function StatusCard({ status, isMobile }: StatusCardProps) {
+export default function StatusCard({ status, isMobile, onEditSwap }: StatusCardProps) {
   const { t } = useTranslation();
   const { isDark, isUltra } = useTheme();
   const gaugeSize = isMobile ? 60 : 90;
@@ -89,6 +90,18 @@ export default function StatusCard({ status, isMobile }: StatusCardProps) {
               <div>
                 <b>{t('pages.index.swap')}:</b> {SizeFormatter.sizeFormat(status.swap.current)} /{' '}
                 {SizeFormatter.sizeFormat(status.swap.total)}
+                {onEditSwap && (
+                  <Tooltip title={t('pages.index.swapEdit')}>
+                    <Button
+                      type="text"
+                      size="small"
+                      aria-label={t('pages.index.swapEdit')}
+                      icon={<EditOutlined />}
+                      onClick={onEditSwap}
+                      style={{ marginInlineStart: 4 }}
+                    />
+                  </Tooltip>
+                )}
               </div>
             </Col>
 

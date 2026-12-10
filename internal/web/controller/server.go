@@ -64,12 +64,14 @@ func (a *ServerController) initRouter(g *gin.RouterGroup) {
 	g.GET("/getNewVlessEnc", a.getNewVlessEnc)
 	g.GET("/clientIps", a.getClientIps)
 	g.GET("/securityStatus", a.securityStatus)
+	g.GET("/swapStatus", a.getSwapStatus)
 
 	security := g.Group("")
 	security.Use(requireOwnerAdminMiddleware())
 	security.POST("/securityBlockIP", a.blockSecurityIP)
 	security.POST("/securityUnblockIP", a.unblockSecurityIP)
 	security.POST("/securityConfig", a.setSecurityConfig)
+	security.POST("/swapSize", a.setSwapSize)
 
 	g.POST("/stopXrayService", a.stopXrayService)
 	g.POST("/restartXrayService", a.restartXrayService)
@@ -99,6 +101,28 @@ func (a *ServerController) setStrictIPLimitParent(c *gin.Context) {
 	}
 	err := (&service.StrictIPLimitService{}).SetParentConfig(req)
 	jsonMsg(c, "strict ip-limit parent configured", err)
+}
+
+func (a *ServerController) getSwapStatus(c *gin.Context) {
+	info, err := a.serverService.GetSwapStatus()
+	jsonObj(c, info, err)
+}
+
+type swapSizeRequest struct {
+	SizeMB int `json:"sizeMB" form:"sizeMB"`
+}
+
+func (a *ServerController) setSwapSize(c *gin.Context) {
+	var req swapSizeRequest
+	if err := c.ShouldBind(&req); err != nil {
+		jsonMsg(c, "invalid swap configuration", err)
+		return
+	}
+	if err := a.serverService.SetSwapSize(req.SizeMB); err != nil {
+		jsonMsg(c, I18nWeb(c, "pages.index.swapSaveFailed"), err)
+		return
+	}
+	jsonMsg(c, I18nWeb(c, "pages.index.swapSaveSuccess"), nil)
 }
 
 // startTask registers the @2s ticker that refreshes server status, samples

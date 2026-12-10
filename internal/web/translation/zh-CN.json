@@ -323,7 +323,19 @@
       "startAllCoresSuccess": "All cores started",
       "startAllCoresFailed": "Failed to start all cores",
       "restartAllCoresSuccess": "All cores restarted",
-      "restartAllCoresFailed": "Failed to restart all cores"
+      "restartAllCoresFailed": "Failed to restart all cores",
+      "swapEdit": "调整 Swap 大小",
+      "swapTitle": "Swap 大小",
+      "swapUsed": "已用 Swap",
+      "swapSize": "大小 (MB)",
+      "swapSizeHint": "输入 0 可禁用受管理的 swap 文件。更改后请重启所有核心，使其使用新的内存上限。",
+      "swapSaveSuccess": "Swap 已更新",
+      "swapSaveFailed": "更新 Swap 失败",
+      "swapUnsupported": "当前操作系统不支持 Swap 管理。",
+      "swapRestartTitle": "立即重启所有核心？",
+      "swapRestartDesc": "Swap 大小已更改。请重启 Xray、MTProto 和 OpenVPN，以应用新的内存限制。",
+      "swapRestartNow": "重启所有核心",
+      "swapRestartLater": "稍后"
     },
     "inbounds": {
       "title": "入站",
