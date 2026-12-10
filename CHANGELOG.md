@@ -2,6 +2,16 @@
 
 Notable bettercallakbar changes are documented here.
 
+## 2.1.19
+
+### Fixed
+
+- Adding or editing an outbound no longer restarts Xray on a shared-port (one-port multi-protocol) setup. Outbound and routing changes are applied through the core API, so existing VLESS connections stay up instead of dropping for the length of a core restart.
+- Routing saves are no longer treated as restart-worthy when they only reformat the rules, or when the settings UI writes an empty `domainStrategy`/`domainMatcher` value that the user never set.
+- OpenVPN clients are no longer rerouted to the server's default interface while the panel's Xray TUN (`xuiovpneg0`) is briefly missing during an Xray restart. Existing rules are kept until the interface returns, and the warning is logged once instead of every reconcile tick.
+- Changing an OpenVPN inbound's egress interface now removes the firewall rules that targeted the previous interface, so stale masquerade/forward rules can no longer shadow the new egress.
+- Bare empty `[Error]` lines from the Xray core no longer show up as blank `ERROR - X-UI:` entries in the panel log.
+
 ## 2.1.18
 
 ### Added
