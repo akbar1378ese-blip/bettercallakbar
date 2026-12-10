@@ -2,6 +2,19 @@
 
 Notable bettercallakbar changes are documented here.
 
+## 2.1.18
+
+### Added
+
+- The dashboard swap gauge now has an edit action. You can resize the managed `/swapfile`, disable swap with `0`, and the panel updates `/etc/fstab` so the setting survives reboots. After saving, the panel asks whether to restart all cores so they run with the new memory limits.
+
+### Fixed
+
+- Adding multiple outbounds can no longer persist a config with empty or duplicate outbound tags. Validation now rejects the save with a clear error instead of letting Xray fail on the next start.
+- Subscription outbounds whose tags collide with a manual outbound or another subscription are dropped while building the runtime config, instead of shipping ambiguous handlers to Xray.
+- A config that saves but fails to start is now rolled back to the previous template, so a bad outbound cannot survive in the database and break every later restart.
+- The Xray health job now probes the core API in addition to checking the process. A running-but-unresponsive core is restarted automatically instead of waiting for a manual restart.
+
 ## 2.1.17
 
 ### Fixed
