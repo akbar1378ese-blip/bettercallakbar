@@ -854,7 +854,7 @@ func (s *ServerService) reconcileSidecarCores(forceRestart bool) error {
 const (
 	managedSwapPath    = "/swapfile"
 	systemFstabPath    = "/etc/fstab"
-	minSwapSizeMB      = 128
+	minSwapSizeMB      = 0
 	maxSwapSizeMB      = 262144
 	swapCommandTimeout = 2 * time.Minute
 )

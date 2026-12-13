@@ -298,10 +298,10 @@ func (s *Server) initRouter() (*gin.Engine, error) {
 // node/xray state is unchanged, and export per-job duration/skipped/error
 // counters.
 const (
-	cadenceXrayRunning    = "@every 1s"
+	cadenceXrayRunning    = "@every 5s"
 	cadenceXrayRestart    = "@every 30s"
 	cadenceXrayTraffic    = "@every 5s"
-	cadenceClientPresence = "@every 1s"
+	cadenceClientPresence = "@every 5s"
 	cadenceMtproto        = "@every 10s"
 	cadenceOpenvpn        = "@every 5s"
 	cadenceClientIPScan   = "@every 10s"

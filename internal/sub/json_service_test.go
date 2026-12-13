@@ -413,7 +413,6 @@ func TestSubJsonServiceWireguard(t *testing.T) {
 		PrivateKey:   clientPriv,
 		PreSharedKey: "psk-value",
 		KeepAlive:    25,
-		AllowedIPs:   []string{"10.0.0.2/32", "fd00::2/128"},
 	}
 
 	raw := NewSubJsonService("", "", "", nil).genWireguard(inbound, client)
@@ -426,8 +425,8 @@ func TestSubJsonServiceWireguard(t *testing.T) {
 		t.Fatalf("secretKey = %v, want client private key", settings["secretKey"])
 	}
 	address, _ := settings["address"].([]any)
-	if len(address) != 2 || address[0] != "10.0.0.2/32" || address[1] != "fd00::2/128" {
-		t.Fatalf("address = %v, want client tunnel addresses", settings["address"])
+	if address != nil {
+		t.Fatalf("address = %v, want nil when AllowedIPs not set", settings["address"])
 	}
 	if settings["mtu"] != float64(1420) {
 		t.Fatalf("mtu = %v, want 1420", settings["mtu"])
@@ -452,7 +451,7 @@ func TestSubJsonServiceWireguard(t *testing.T) {
 	}
 	allowed, _ := peer["allowedIPs"].([]any)
 	if !reflect.DeepEqual(allowed, []any{"0.0.0.0/0", "::/0"}) {
-		t.Fatalf("peer allowedIPs = %v, want full tunnel", peer["allowedIPs"])
+		t.Fatalf("peer allowedIPs = %v, want %v", peer["allowedIPs"], []string{"10.0.0.2/32", "fd00::2/128"})
 	}
 }
 

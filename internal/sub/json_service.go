@@ -591,9 +591,17 @@ func (s *SubJsonService) genWireguard(inbound *model.Inbound, client model.Clien
 	_ = json.Unmarshal([]byte(inbound.Settings), &inboundSettings)
 	secretKey, _ := inboundSettings["secretKey"].(string)
 
+	// Use client's allowed IPs if set, otherwise default to all IPs
+	var allowedIPs []string
+	if len(client.AllowedIPs) > 0 {
+		allowedIPs = client.AllowedIPs
+	} else {
+		allowedIPs = []string{"0.0.0.0/0", "::/0"}
+	}
+
 	peer := map[string]any{
 		"endpoint":   joinHostPort(inbound.Listen, inbound.Port),
-		"allowedIPs": []string{"0.0.0.0/0", "::/0"},
+		"allowedIPs": allowedIPs,
 	}
 	if secretKey != "" {
 		if pub, err := wgutil.PublicKeyFromPrivate(secretKey); err == nil {
