@@ -378,6 +378,13 @@ export default function ClientFormModal({
     [inboundIds, mtprotoIds],
   );
 
+  const mtprotoBotSecret = useMemo(() => {
+    const s = (secret || '').trim();
+    if (/^[0-9a-fA-F]{32}$/.test(s)) return s.toLowerCase();
+    const m = s.match(/^(?:ee|dd)([0-9a-fA-F]{32})/i);
+    return m ? m[1].toLowerCase() : '';
+  }, [secret]);
+
   const showOpenvpn = useMemo(
     () => (inboundIds || []).some((id) => openvpnIds.has(id)),
     [inboundIds, openvpnIds],
@@ -944,14 +951,20 @@ export default function ClientFormModal({
                               <Button aria-label={t('regenerate')} icon={<ReloadOutlined />} onClick={regenerateMtprotoSecret} />
                             </Space.Compact>
                           </Form.Item>
+                          <Form.Item label="MTProxybot secret (32-hex)" extra="Give this 32-hex secret to @MTProxybot when it asks for secret. Then bot returns a 32-char proxy tag — paste it in Ad Tag below.">
+                            <Space.Compact style={{ display: 'flex' }}>
+                              <Input value={mtprotoBotSecret} readOnly style={{ flex: 1 }} placeholder="-" />
+                              <Button aria-label={t('copy')} icon={<CopyOutlined />} onClick={async () => { if (!mtprotoBotSecret) return; const ok = await ClipboardManager.copyText(mtprotoBotSecret); if (ok) messageApi.success(t('copied')); }} />
+                            </Space.Compact>
+                          </Form.Item>
                           <FormField
                             name="adTag"
                             label={t('pages.clients.mtprotoAdTag')}
-                            extra={`${t('pages.clients.mtprotoAdTagHint')} (after saving, Telegram may take some time to confirm sponsor channel)`}
+                            extra={`${t('pages.clients.mtprotoAdTagHint')} After saving, Telegram may take up to ~1 hour to confirm sponsor channel.`}
                           >
                             <Input
                               allowClear
-                              placeholder="0123456789abcdef0123456789abcdef"
+                              placeholder="df16587bfcb351c3c9c03c1fe1e6640e"
                             />
                           </FormField>
                         </>

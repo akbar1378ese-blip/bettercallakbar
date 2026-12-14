@@ -2,6 +2,12 @@
 
 Notable bettercallakbar changes are documented here.
 
+## 3.2.2
+
+### Changed
+
+- MTProto client form now shows the 32-hex secret to give to @MTProxybot (copy button) and clarifies the sponsor-tag flow (bot returns 32-char proxy tag to paste as Ad Tag; Telegram confirmation may take ~1 hour).
+
 ## 3.2.1
 
 ### Changed
