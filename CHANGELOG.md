@@ -2,7 +2,15 @@
 
 Notable bettercallakbar changes are documented here.
 
-## 3.0.2
+## 3.1.0
+
+### Changed
+
+- Removed dashboard “Charts / System History / Xray Metrics” sections from the index page to reduce UI clutter.
+
+### Notes
+
+- MTProto sponsor/channel panel setting, VLESS speed tuning defaults, and “client GPS/phone model” collection require additional design work and are not included in this release (server-side cannot obtain precise GPS/device model without client app changes).
 
 ### Fixed
 
