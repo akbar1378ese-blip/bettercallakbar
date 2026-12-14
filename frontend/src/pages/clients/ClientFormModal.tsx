@@ -20,12 +20,12 @@ import {
   Typography,
   message,
 } from 'antd';
-import { DeleteOutlined, EyeOutlined, PlusOutlined, ReloadOutlined, RetweetOutlined } from '@ant-design/icons';
+import { CopyOutlined, DeleteOutlined, EyeOutlined, PlusOutlined, ReloadOutlined, RetweetOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import type { Dayjs } from 'dayjs';
 import { FormProvider, useForm, useWatch, useFieldArray } from 'react-hook-form';
 
-import { HttpUtil, RandomUtil, Wireguard } from '@/utils';
+import { ClipboardManager, HttpUtil, RandomUtil, Wireguard } from '@/utils';
 import { formatInboundLabel } from '@/lib/inbounds/label';
 import { generateMtprotoSecret } from '@/lib/xray/inbound-defaults';
 import { normalizeClientIps, type ClientIpInfo } from '@/lib/clients/ip-log';
@@ -209,7 +209,7 @@ export default function ClientFormModal({
     if (!open) return;
     setIpsModalOpen(false);
     HttpUtil.get('/panel/api/admins/current')
-      .then((msg: ApiMsg<any>) => {
+      .then((msg: ApiMsg<Record<string, unknown>>) => {
         if (msg?.success && msg.obj) {
           const dataLimit = Number(msg.obj.dataLimit ?? msg.obj.data_limit ?? 0);
           const remainingBytes = Number(msg.obj.remainingBytes ?? msg.obj.remaining_bytes ?? 0);
@@ -940,13 +940,14 @@ export default function ClientFormModal({
                           <Form.Item label={t('pages.clients.mtprotoSecret')} extra={t('pages.clients.mtprotoSecretHint')}>
                             <Space.Compact style={{ display: 'flex' }}>
                               <Input value={secret} style={{ flex: 1 }} onChange={(e) => methods.setValue('secret', e.target.value)} />
+                              <Button aria-label={t('copy')} icon={<CopyOutlined />} onClick={async () => { if (!secret) return; const ok = await ClipboardManager.copyText(secret); if (ok) messageApi.success(t('copied')); }} />
                               <Button aria-label={t('regenerate')} icon={<ReloadOutlined />} onClick={regenerateMtprotoSecret} />
                             </Space.Compact>
                           </Form.Item>
                           <FormField
                             name="adTag"
                             label={t('pages.clients.mtprotoAdTag')}
-                            extra={t('pages.clients.mtprotoAdTagHint')}
+                            extra={`${t('pages.clients.mtprotoAdTagHint')} (after saving, Telegram may take some time to confirm sponsor channel)`}
                           >
                             <Input
                               allowClear

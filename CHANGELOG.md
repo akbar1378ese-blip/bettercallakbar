@@ -2,7 +2,11 @@
 
 Notable bettercallakbar changes are documented here.
 
-## 3.2.0
+## 3.2.1
+
+### Changed
+
+- Improved MTProto client form for sponsor/ad-tag flow (copy secret, clearer adTag hint).
 
 ### Changed
 
