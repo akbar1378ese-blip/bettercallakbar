@@ -2,7 +2,11 @@
 
 Notable bettercallakbar changes are documented here.
 
-## 3.1.0
+## 3.1.1
+
+### Added
+
+- Added approximate IP-based “User Region” lookup in client info (IP log section). GPS/phone model are not available from server-side.
 
 ### Changed
 

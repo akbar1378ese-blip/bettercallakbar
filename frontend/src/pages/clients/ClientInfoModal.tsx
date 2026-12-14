@@ -93,6 +93,8 @@ export default function ClientInfoModal({
   const [ipsLoading, setIpsLoading] = useState(false);
   const [ipsClearing, setIpsClearing] = useState(false);
   const [ipsModalOpen, setIpsModalOpen] = useState(false);
+  const [geoData, setGeoData] = useState<Record<string, unknown>>({});
+  const [geoLoading, setGeoLoading] = useState(false);
 
   useEffect(() => {
     if (!open) {
@@ -101,6 +103,7 @@ export default function ClientInfoModal({
       setLinksError('');
       setClientIps([]);
       setIpsModalOpen(false);
+      setGeoData({});
       return;
     }
     if (!client?.subId) {
@@ -356,6 +359,40 @@ export default function ClientInfoModal({
                     <Button size="small" icon={<EyeOutlined />} aria-label={t('pages.clients.ipLog')} loading={ipsLoading} onClick={openIpsModal}>
                       {clientIps.length > 0 ? clientIps.length : ''}
                     </Button>
+                  </td>
+                </tr>
+                <tr>
+                  <td>User Region (approx)</td>
+                  <td>
+                    <Button size="small" loading={geoLoading} onClick={async () => {
+                      if (clientIps.length === 0) { messageApi.info('No IPs'); return; }
+                      setGeoLoading(true);
+                      const results: Record<string, unknown> = {};
+                      for (const ci of clientIps) {
+                        const ip = ci.ip;
+                        if (!ip) continue;
+                        try {
+                          const res = await fetch(`https://ip-api.com/json/${ip}?fields=status,country,regionName,city,lat,lon,isp,query`);
+                          if (res.ok) results[ip] = await res.json();
+                          else results[ip] = { status: 'fail' };
+                        } catch (e) {
+                          results[ip] = { status: 'fail', message: String(e) };
+                        }
+                      }
+                      setGeoData(results);
+                      setGeoLoading(false);
+                    }}>Lookup (IP)</Button>
+                    {Object.keys(geoData).length > 0 && (
+                      <div style={{marginTop: 8, fontSize: 12}}>
+                        {Object.entries(geoData).map(([ip, data]) => {
+                          const d = data as { status?: string; city?: string; regionName?: string; country?: string; lat?: number; lon?: number; message?: string };
+                          return (
+                            <div key={ip}>{ip}: {d.status === 'success' ? `${d.city || ''}, ${d.regionName || ''}, ${d.country || ''}${d.lat ? ` (${d.lat},${d.lon})` : ''}` : (d.message || 'lookup failed')}</div>
+                          );
+                        })}
+                      </div>
+                    )}
+                    <div style={{marginTop: 4, color: '#888', fontSize: 11}}>GPS/phone model not available from server.</div>
                   </td>
                 </tr>
                 <tr>
