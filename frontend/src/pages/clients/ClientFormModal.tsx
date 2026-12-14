@@ -951,7 +951,7 @@ export default function ClientFormModal({
                               <Button aria-label={t('regenerate')} icon={<ReloadOutlined />} onClick={regenerateMtprotoSecret} />
                             </Space.Compact>
                           </Form.Item>
-                          <Form.Item label="MTProxybot secret (32-hex)" extra="Give this 32-hex secret to @MTProxybot when it asks for secret. Then bot returns a 32-char proxy tag — paste it in Ad Tag below.">
+                          <Form.Item label="MTProxybot secret (32-hex)" extra="Give this 32-hex secret to @MTProxybot when it asks for secret. Then bot returns a 32-char proxy tag — paste it in Ad Tag below. Do NOT use the bot's tg:// link if your panel secret is FakeTLS (ee...); use this panel/client link instead.">
                             <Space.Compact style={{ display: 'flex' }}>
                               <Input value={mtprotoBotSecret} readOnly style={{ flex: 1 }} placeholder="-" />
                               <Button aria-label={t('copy')} icon={<CopyOutlined />} onClick={async () => { if (!mtprotoBotSecret) return; const ok = await ClipboardManager.copyText(mtprotoBotSecret); if (ok) messageApi.success(t('copied')); }} />
@@ -960,7 +960,7 @@ export default function ClientFormModal({
                           <FormField
                             name="adTag"
                             label={t('pages.clients.mtprotoAdTag')}
-                            extra={`${t('pages.clients.mtprotoAdTagHint')} After saving, Telegram may take up to ~1 hour to confirm sponsor channel.`}
+                            extra={`${t('pages.clients.mtprotoAdTagHint')} After saving, Telegram may take up to ~1 hour to confirm sponsor channel. Keep using the panel share link; ad-tag is applied server-side.`}
                           >
                             <Input
                               allowClear

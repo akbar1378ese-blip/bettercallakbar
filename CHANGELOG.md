@@ -2,6 +2,12 @@
 
 Notable bettercallakbar changes are documented here.
 
+## 3.2.4
+
+### Changed
+
+- Clarified MTProto sponsor flow: use panel/client share link (not @MTProxybot's plain-secret link) when proxy secret is FakeTLS.
+
 ## 3.2.3
 
 ### Fixed
