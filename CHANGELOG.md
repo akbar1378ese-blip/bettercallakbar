@@ -2,6 +2,12 @@
 
 Notable bettercallakbar changes are documented here.
 
+## 3.0.2
+
+### Fixed
+
+- WireGuard raw `wireguard://` links are no longer injected into normal subscription link lists, preventing Telegram bots like MirzaBot from failing when a WireGuard client is present. Use JSON subscription or WireGuard `.conf` download for WireGuard configs.
+
 ## 3.0.1
 
 ### Fixed

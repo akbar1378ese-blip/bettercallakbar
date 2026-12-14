@@ -629,7 +629,7 @@ func (s *SubService) getLegacyLink(inbound *model.Inbound, email string) string 
 	case "mtproto":
 		return s.genMtprotoLink(inbound, email)
 	case "wireguard":
-		return s.genWireguardLink(inbound, email)
+		return ""
 	}
 	return ""
 }
