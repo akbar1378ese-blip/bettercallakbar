@@ -2,6 +2,13 @@
 
 Notable bettercallakbar changes are documented here.
 
+## 3.0.1
+
+### Fixed
+
+- Outbound/subscription configs that contain public plaintext VLESS are now rejected by panel validation (matching stock Xray-core behavior) instead of being accepted and crashing Xray on startup.
+- Subscription outbound merge now filters invalid outbounds as a safety net so bad stored entries cannot break config generation.
+
 ## 3.0.0
 
 ### Fixed

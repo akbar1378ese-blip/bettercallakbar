@@ -196,12 +196,6 @@ func (x *XrayAPI) DelInbound(tag string) error {
 	return err
 }
 
-const legacyPublicPlaintextVLESSGuard = "vless without TLS or other encryption is prohibited unless the server address is a private IP or domain"
-
-// embeddedOutboundBuildError validates an outbound through the xray-core
-// library linked into the panel. The deployed bettercallakbar core can intentionally
-// differ from that library, so compatibility exceptions must be handled by the
-// callers below rather than by weakening unrelated validation errors.
 func embeddedOutboundBuildError(outbound []byte) error {
 	detour := new(conf.OutboundDetourConfig)
 	if err := json.Unmarshal(outbound, detour); err != nil {
@@ -211,38 +205,12 @@ func embeddedOutboundBuildError(outbound []byte) error {
 	return err
 }
 
-// isLegacyPublicPlaintextVLESSGuard reports the one embedded-core rejection
-// that is incompatible with bettercallakbar's deployed custom core. The protocol
-// check prevents the exception from swallowing an unrelated error that merely
-// happens to contain the same text.
-func isLegacyPublicPlaintextVLESSGuard(outbound []byte, err error) bool {
-	if err == nil || !strings.Contains(err.Error(), legacyPublicPlaintextVLESSGuard) {
-		return false
-	}
-	var meta struct {
-		Protocol string `json:"protocol"`
-	}
-	return json.Unmarshal(outbound, &meta) == nil && strings.EqualFold(strings.TrimSpace(meta.Protocol), "vless")
-}
-
-// OutboundRequiresExternalCoreRestart reports whether an outbound can only be
-// built by bettercallakbar's deployed custom core. Such an outbound must bypass the
-// panel's embedded builder during hot apply and reach the external core through
-// a full process restart.
 func OutboundRequiresExternalCoreRestart(outbound []byte) bool {
-	err := embeddedOutboundBuildError(outbound)
-	return isLegacyPublicPlaintextVLESSGuard(outbound, err)
+	return false
 }
 
-// ValidateOutboundConfig validates an outbound through the xray-core library
-// linked into the panel while preserving the deployed custom core's support for
-// public plaintext VLESS outbounds. Every other parse/build error remains fatal.
 func ValidateOutboundConfig(outbound []byte) error {
-	err := embeddedOutboundBuildError(outbound)
-	if isLegacyPublicPlaintextVLESSGuard(outbound, err) {
-		return nil
-	}
-	return err
+	return embeddedOutboundBuildError(outbound)
 }
 
 // AddOutbound adds a new outbound configuration to the Xray core via gRPC.

@@ -396,6 +396,8 @@ func (s *XrayService) GetXrayConfig() (*xray.Config, error) {
 	// routing rules continue to work.
 	subSvc := &OutboundSubscriptionService{}
 	if prepend, appendList, err := subSvc.activeOutboundsSplit(); err == nil && (len(prepend) > 0 || len(appendList) > 0) {
+		prepend, _ = filterOutboundsRejectedByCore("subscription outbound", prepend)
+		appendList, _ = filterOutboundsRejectedByCore("subscription outbound", appendList)
 		mergeSubscriptionOutbounds(xrayConfig, prepend, appendList)
 	}
 
