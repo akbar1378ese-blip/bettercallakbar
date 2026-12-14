@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"encoding/json"
+	"strings"
 	"time"
 
 	"github.com/mhsanaei/3x-ui/v3/internal/database"
@@ -86,6 +87,48 @@ func (s *InboundService) DesiredMtprotoInstances() ([]mtproto.Instance, error) {
 // filters depleted clients exactly like the reconcile job, and is a no-op for
 // node-owned or non-mtproto inbounds. Failures are logged and swallowed: the
 // reconcile job is the backstop, and an xray restart cannot help the sidecar.
+// DesiredMtprotoSponsorTargets returns official-sponsor docker containers that should be
+// tracked for traffic/online (per-client sponsor mode).
+func (s *InboundService) DesiredMtprotoSponsorTargets() ([]mtproto.SponsorTrafficTarget, error) {
+	db := database.GetDB()
+	var inbounds []*model.Inbound
+	err := db.Model(model.Inbound{}).
+		Where("protocol = ? AND enable = ? AND node_id IS NULL", model.MTProto, true).
+		Find(&inbounds).Error
+	if err != nil {
+		return nil, err
+	}
+	var targets []mtproto.SponsorTrafficTarget
+	for _, ib := range inbounds {
+		var st struct {
+			Clients []struct {
+				Email          string `json:"email"`
+				Secret         string `json:"secret"`
+				AdTag          string `json:"adTag"`
+				SponsorEnabled bool   `json:"sponsorEnabled"`
+				SponsorPort    int    `json:"sponsorPort"`
+				Enable         bool   `json:"enable"`
+			} `json:"clients"`
+		}
+		if err := json.Unmarshal([]byte(ib.Settings), &st); err != nil {
+			continue
+		}
+		for _, c := range st.Clients {
+			secret := strings.TrimSpace(c.Secret)
+			tag := strings.TrimSpace(c.AdTag)
+			if !c.SponsorEnabled || !c.Enable || c.SponsorPort <= 0 || c.SponsorPort > 65535 || len(tag) != 32 || len(secret) < 32 {
+				continue
+			}
+			targets = append(targets, mtproto.SponsorTrafficTarget{
+				Email:     c.Email,
+				Tag:       ib.Tag,
+				Container: mtproto.ClientSponsorContainerName(ib.Id, c.Email),
+			})
+		}
+	}
+	return targets, nil
+}
+
 func (s *InboundService) applyLocalMtproto(inboundId int) {
 	inbound, err := s.GetInbound(inboundId)
 	if err != nil || inbound == nil || inbound.Protocol != model.MTProto || inbound.NodeID != nil {

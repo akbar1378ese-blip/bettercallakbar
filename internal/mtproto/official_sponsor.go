@@ -4,8 +4,11 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"os"
 	"os/exec"
+	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/mhsanaei/3x-ui/v3/internal/logger"
@@ -165,3 +168,90 @@ func OfficialSponsorFromSettings(settings string) OfficialSponsorConfig {
 	}
 	return cfg
 }
+
+type SponsorTrafficTarget struct {
+	Email     string
+	Tag       string
+	Container string
+}
+
+var (
+	sponsorMu   sync.Mutex
+	sponsorLast = map[string]clientCounters{}
+)
+
+func CollectSponsorTraffic(targets []SponsorTrafficTarget) ([]Traffic, []string) {
+	sponsorMu.Lock()
+	defer sponsorMu.Unlock()
+
+	var out []Traffic
+	var online []string
+	seen := map[string]bool{}
+
+	for _, t := range targets {
+		seen[t.Container] = true
+		rx, tx, ok := readContainerNetBytes(t.Container)
+		if !ok {
+			continue
+		}
+		up := int64(rx)
+		down := int64(tx)
+		key := t.Container
+		prev, had := sponsorLast[key]
+		sponsorLast[key] = clientCounters{up: up, down: down}
+		if had {
+			du := up - prev.up
+			dd := down - prev.down
+			if du < 0 { du = 0 }
+			if dd < 0 { dd = 0 }
+			if du > 0 || dd > 0 {
+				out = append(out, Traffic{Tag: t.Tag, Email: t.Email, Up: du, Down: dd})
+				online = append(online, t.Email)
+			}
+		}
+		// first observation stores baseline only (no fake delta/online)
+	}
+
+	for k := range sponsorLast {
+		if !seen[k] {
+			delete(sponsorLast, k)
+		}
+	}
+	return out, online
+}
+
+func readContainerNetBytes(name string) (rx uint64, tx uint64, ok bool) {
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "docker", "inspect", "-f", "{{.State.Pid}}", name)
+	b, err := cmd.Output()
+	if err != nil {
+		return 0, 0, false
+	}
+	pid := strings.TrimSpace(string(b))
+	if pid == "" || pid == "0" {
+		return 0, 0, false
+	}
+	data, err := os.ReadFile(fmt.Sprintf("/proc/%s/net/dev", pid))
+	if err != nil {
+		return 0, 0, false
+	}
+	for _, line := range strings.Split(string(data), "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" || strings.HasPrefix(line, "Inter-") || strings.HasPrefix(line, "face") {
+			continue
+		}
+		parts := strings.SplitN(line, ":", 2)
+		if len(parts) != 2 { continue }
+		iface := strings.TrimSpace(parts[0])
+		if iface == "lo" || iface == "" { continue }
+		fields := strings.Fields(strings.TrimSpace(parts[1]))
+		if len(fields) < 16 { continue }
+		r, _ := strconv.ParseUint(fields[0], 10, 64)
+		t, _ := strconv.ParseUint(fields[8], 10, 64)
+		rx += r
+		tx += t
+	}
+	return rx, tx, true
+}
+

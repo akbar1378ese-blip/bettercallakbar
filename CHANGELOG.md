@@ -2,6 +2,12 @@
 
 Notable bettercallakbar changes are documented here.
 
+## 3.2.9
+
+### Fixed
+
+- Official Sponsor Proxy (per-client docker): track approximate traffic/online by sampling container network bytes in mtproto job (so usage/online no longer stays empty).
+
 ## 3.2.8
 
 ### Added
