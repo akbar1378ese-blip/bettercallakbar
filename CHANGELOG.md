@@ -2,6 +2,12 @@
 
 Notable bettercallakbar changes are documented here.
 
+## 3.2.7
+
+### Added
+
+- MTProto inbound: optional Official Sponsor Proxy (telegrammessenger/proxy via Docker) settings (enabled/port/secret/tag) and auto-apply on save.
+
 ## 3.2.6
 
 ### Fixed

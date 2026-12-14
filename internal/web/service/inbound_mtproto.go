@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"time"
 
 	"github.com/mhsanaei/3x-ui/v3/internal/database"
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
@@ -101,6 +102,16 @@ func (s *InboundService) applyLocalMtproto(inboundId int) {
 	}
 	if err := rt.UpdateInbound(context.Background(), inbound, payload); err != nil {
 		logger.Debug("mtproto: immediate client apply failed for inbound", inboundId, ":", err)
+	}
+
+	cfg := mtproto.OfficialSponsorFromSettings(inbound.Settings)
+	if !inbound.Enable {
+		cfg.Enabled = false
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	if err := mtproto.ApplyOfficialSponsor(ctx, inboundId, cfg); err != nil {
+		logger.Warning("mtproto official sponsor apply failed for inbound", inboundId, ":", err)
 	}
 }
 
