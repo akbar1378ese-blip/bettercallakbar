@@ -2,6 +2,12 @@
 
 Notable bettercallakbar changes are documented here.
 
+## 3.2.3
+
+### Fixed
+
+- Bundle `mtg-multi v1.17.0` in release assets (replaces old bundled mtg binary) to support MTProto per-secret sponsor/ad-tag config without breaking proxy startup.
+
 ## 3.2.2
 
 ### Changed

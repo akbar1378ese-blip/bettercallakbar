@@ -6,7 +6,7 @@ on:
       tag:
         description: "Release tag to attach the assets to (e.g. v2.1.5)"
         required: true
-        default: "v3.2.2"
+        default: "v3.2.3"
       ref:
         description: "Git ref to build from"
         required: false
@@ -93,17 +93,22 @@ jobs:
           done
           test -f sub_templates/ourenus-src/LICENSE
           install -m 0644 sub_templates/ourenus-src/LICENSE stage-full/x-ui/sub_templates/ourenus/LICENSE
-          mkdir -p /tmp/cores
+          mkdir -p /tmp/cores /tmp/mtg
           gh release download v1.9.9.9 \
             --repo akbar1378ese-blip/bettercallakbar \
             --pattern 'x-ui-linux-amd64.tar.gz' \
             --dir /tmp/cores
           tar xzf /tmp/cores/x-ui-linux-amd64.tar.gz -C /tmp/cores
-          for asset in mtg-linux-amd64 geoip.dat geosite.dat geoip_IR.dat geosite_IR.dat geoip_RU.dat geosite_RU.dat; do
+          for asset in geoip.dat geosite.dat geoip_IR.dat geosite_IR.dat geoip_RU.dat geosite_RU.dat; do
             test -f "/tmp/cores/x-ui/bin/$asset"
             install -m 0644 "/tmp/cores/x-ui/bin/$asset" "stage-full/x-ui/bin/$asset"
           done
-          chmod 0755 stage-full/x-ui/bin/mtg-linux-amd64
+          gh release download v1.17.0 \
+            --repo mhsanaei/mtg-multi \
+            --pattern 'mtg-multi-1.17.0-linux-amd64.tar.gz' \
+            --dir /tmp/mtg
+          tar xzf /tmp/mtg/mtg-multi-1.17.0-linux-amd64.tar.gz -C /tmp/mtg
+          install -m 0755 /tmp/mtg/mtg-multi-1.17.0-linux-amd64/mtg-multi stage-full/x-ui/bin/mtg-linux-amd64
           printf '%s\n' "$VERSION" > stage-full/x-ui/RELEASE_VERSION
           printf 'VERSION=%s\nARCH=linux-amd64\n' "$VERSION" > stage-full/x-ui/RELEASE_MANIFEST
 
