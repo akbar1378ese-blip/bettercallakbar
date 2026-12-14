@@ -960,7 +960,7 @@ export default function ClientFormModal({
                           <FormField
                             name="adTag"
                             label={t('pages.clients.mtprotoAdTag')}
-                            extra={`${t('pages.clients.mtprotoAdTagHint')} After saving, Telegram may take up to ~1 hour to confirm sponsor channel. Keep using the panel share link; ad-tag is applied server-side.`}
+                            extra={`${t('pages.clients.mtprotoAdTagHint')} Tag is saved in panel. Auto-apply to mtg-multi is temporarily disabled (compatibility issue caused connection hangs); use panel share link for normal proxy connectivity.`}
                           >
                             <Input
                               allowClear

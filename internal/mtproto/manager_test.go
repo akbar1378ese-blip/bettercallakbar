@@ -39,8 +39,9 @@ func TestInstanceFromInbound(t *testing.T) {
 	if inst.Secrets[0].Secret != aliceSecret {
 		t.Fatalf("a valid secret must be preserved, got %q", inst.Secrets[0].Secret)
 	}
-	if inst.Secrets[0].AdTag != "fedcba9876543210fedcba9876543210" {
-		t.Fatalf("the client ad-tag must be parsed, got %q", inst.Secrets[0].AdTag)
+	// Ad-tag is intentionally not applied to mtg config right now (compatibility safety guard).
+	if inst.Secrets[0].AdTag != "" {
+		t.Fatalf("ad-tag must not be applied to mtg config until compatibility is confirmed, got %q", inst.Secrets[0].AdTag)
 	}
 	if inst.Secrets[0].QuotaBytes != 1073741824 {
 		t.Fatalf("totalGB must map to the byte quota, got %d", inst.Secrets[0].QuotaBytes)

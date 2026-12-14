@@ -140,8 +140,8 @@ func TestApplySecrets(t *testing.T) {
 			if gotBody.Secrets["alice"].Secret != "ee01" {
 				t.Fatalf("payload must carry the secret: %+v", gotBody)
 			}
-			if gotBody.Secrets["alice"].AdTag != "" || gotBody.Secrets["bob"].AdTag != "fedcba9876543210fedcba9876543210" {
-				t.Fatalf("payload must carry per-client ad-tags only where set: %+v", gotBody)
+			if gotBody.Secrets["alice"].AdTag != "" || gotBody.Secrets["bob"].AdTag != "" {
+				t.Fatalf("ad-tags must not be sent to mtg until compatibility is confirmed: %+v", gotBody)
 			}
 		})
 	}

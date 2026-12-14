@@ -2,6 +2,12 @@
 
 Notable bettercallakbar changes are documented here.
 
+## 3.2.6
+
+### Fixed
+
+- Prevent MTProto sponsor/ad-tag from being applied to mtg-multi config (temporary safety guard) because ad-tag caused connection hangs; tag is still saved in panel for later compatible apply.
+
 ## 3.2.5
 
 ### Fixed

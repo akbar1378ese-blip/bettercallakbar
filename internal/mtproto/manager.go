@@ -243,7 +243,9 @@ func usableAdTag(tag string) string {
 	if !model.ValidMtprotoAdTag(tag) {
 		return ""
 	}
-	return tag
+	// Disabled: applying ad-tag to mtg-multi currently causes connection hangs in observed deployments.
+	// Keep the tag stored in DB/UI; do not emit it into mtg config until compatibility is confirmed.
+	return ""
 }
 
 // Ensure starts the mtg process for an instance, or restarts it when its
@@ -632,7 +634,7 @@ type secretsPutBody struct {
 func secretsPayload(inst Instance) secretsPutBody {
 	secrets := make(map[string]secretPutEntry, len(inst.Secrets))
 	for _, e := range inst.Secrets {
-		entry := secretPutEntry{Secret: e.Secret, AdTag: e.AdTag}
+		entry := secretPutEntry{Secret: e.Secret, AdTag: usableAdTag(e.AdTag)}
 		if e.QuotaBytes > 0 {
 			entry.Quota = quotaString(e.QuotaBytes)
 		}
