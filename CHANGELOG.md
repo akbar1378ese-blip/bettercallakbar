@@ -2,7 +2,11 @@
 
 Notable bettercallakbar changes are documented here.
 
-## 3.1.3
+## 3.1.4
+
+### Fixed
+
+- Made client “User Region” lookup reliable by adding a backend GeoIP endpoint and clearer UI states/errors.
 
 ### Changed
 

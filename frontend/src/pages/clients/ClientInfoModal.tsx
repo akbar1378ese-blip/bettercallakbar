@@ -210,12 +210,12 @@ export default function ClientInfoModal({
           const ip = (ci.ip || '').trim();
           if (!ip) continue;
           try {
-            const res = await fetch(`https://ipwho.is/${encodeURIComponent(ip)}`);
-            const json = res.ok ? await res.json() : null;
-            if (json && json.success !== false) {
-              results[ip] = { status: 'success', country: json.country, regionName: json.region, city: json.city, lat: json.latitude, lon: json.longitude, timezone: json.timezone?.id, isp: json.connection?.isp, org: json.connection?.org, as: json.connection?.asn ? `AS${json.connection.asn} ${json.connection?.domain || ''}`.trim() : undefined };
+            const payload = await HttpUtil.get<Record<string, unknown>>(`/panel/api/server/geoip/${encodeURIComponent(ip)}`);
+            const json = (payload?.obj ?? payload) as Record<string, unknown>;
+            if (json?.status === 'success') {
+              results[ip] = json;
             } else {
-              results[ip] = { status: 'fail', message: json?.message || `HTTP ${res.status}` };
+              results[ip] = { status: 'fail', message: json?.message || payload?.msg || `HTTP ${res.status}` };
             }
           } catch (e) { results[ip] = { status: 'fail', message: String(e) }; }
         }
@@ -413,23 +413,12 @@ export default function ClientInfoModal({
                           const ip = (ci.ip || '').trim();
                           if (!ip) continue;
                           try {
-                            const res = await fetch(`https://ipwho.is/${encodeURIComponent(ip)}`);
-                            const json = res.ok ? await res.json() : null;
-                            if (json && json.success !== false) {
-                              results[ip] = {
-                                status: 'success',
-                                country: json.country,
-                                regionName: json.region,
-                                city: json.city,
-                                lat: json.latitude,
-                                lon: json.longitude,
-                                timezone: json.timezone?.id,
-                                isp: json.connection?.isp,
-                                org: json.connection?.org,
-                                as: json.connection?.asn ? `AS${json.connection.asn} ${json.connection?.domain || ''}`.trim() : undefined,
-                              };
+                            const payload = await HttpUtil.get<Record<string, unknown>>(`/panel/api/server/geoip/${encodeURIComponent(ip)}`);
+                            const json = (payload?.obj ?? payload) as Record<string, unknown>;
+                            if (json?.status === 'success') {
+                              results[ip] = json;
                             } else {
-                              results[ip] = { status: 'fail', message: json?.message || `HTTP ${res.status}` };
+                              results[ip] = { status: 'fail', message: json?.message || payload?.msg || `HTTP ${res.status}` };
                             }
                           } catch (e) {
                             results[ip] = { status: 'fail', message: String(e) };

@@ -6,6 +6,7 @@ import (
 	"regexp"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
@@ -65,6 +66,7 @@ func (a *ServerController) initRouter(g *gin.RouterGroup) {
 	g.GET("/clientIps", a.getClientIps)
 	g.GET("/securityStatus", a.securityStatus)
 	g.GET("/swapStatus", a.getSwapStatus)
+	g.GET("/geoip/:ip", a.getGeoIP)
 
 	security := g.Group("")
 	security.Use(requireOwnerAdminMiddleware())
@@ -91,6 +93,16 @@ func (a *ServerController) initRouter(g *gin.RouterGroup) {
 	g.POST("/scanRealityTargets", a.scanRealityTargets)
 	g.POST("/clientIps", a.setClientIps)
 	g.POST("/strictIPLimitParent", a.setStrictIPLimitParent)
+}
+
+func (a *ServerController) getGeoIP(c *gin.Context) {
+	ip := strings.TrimSpace(c.Param("ip"))
+	result, err := a.serverService.LookupGeoIP(ip)
+	if err != nil {
+		jsonMsg(c, "GeoIP lookup failed", err)
+		return
+	}
+	jsonObj(c, result, nil)
 }
 
 func (a *ServerController) setStrictIPLimitParent(c *gin.Context) {

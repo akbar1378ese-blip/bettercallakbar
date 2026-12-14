@@ -1291,6 +1291,99 @@ func (s *ServerService) UpdateXray(version string) error {
 	return fmt.Errorf("bettercallakbar uses a custom Xray Core; changing the Xray Core from the panel/API is disabled to preserve Speed & Connection Limit features")
 }
 
+type GeoIPLookupResult struct {
+	IP          string  `json:"ip"`
+	Status      string  `json:"status"`
+	Message     string  `json:"message,omitempty"`
+	Country     string  `json:"country,omitempty"`
+	Region      string  `json:"region,omitempty"`
+	City        string  `json:"city,omitempty"`
+	Latitude    float64 `json:"latitude,omitempty"`
+	Longitude   float64 `json:"longitude,omitempty"`
+	Timezone    string  `json:"timezone,omitempty"`
+	ISP         string  `json:"isp,omitempty"`
+	Org         string  `json:"org,omitempty"`
+	AS          string  `json:"as,omitempty"`
+}
+
+func (s *ServerService) LookupGeoIP(ip string) (*GeoIPLookupResult, error) {
+	ip = strings.TrimSpace(ip)
+	parsed := stdnet.ParseIP(ip)
+	if parsed == nil {
+		return nil, common.NewError("invalid ip")
+	}
+	if parsed.IsLoopback() || parsed.IsPrivate() || parsed.IsLinkLocalUnicast() || parsed.IsLinkLocalMulticast() {
+		return &GeoIPLookupResult{IP: ip, Status: "fail", Message: "private or local ip"}, nil
+	}
+
+	client := &http.Client{Timeout: 8 * time.Second}
+	req, err := http.NewRequest(http.MethodGet, "https://ipwho.is/"+url.PathEscape(ip), nil)
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("User-Agent", "3x-ui-geoip/1.0")
+	resp, err := client.Do(req)
+	if err != nil {
+		return &GeoIPLookupResult{IP: ip, Status: "fail", Message: err.Error()}, nil
+	}
+	defer resp.Body.Close()
+
+	body, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	if err != nil {
+		return &GeoIPLookupResult{IP: ip, Status: "fail", Message: err.Error()}, nil
+	}
+
+	var raw struct {
+		Success    bool    `json:"success"`
+		Message    string  `json:"message"`
+		IP         string  `json:"ip"`
+		Country    string  `json:"country"`
+		Region     string  `json:"region"`
+		City       string  `json:"city"`
+		Latitude   float64 `json:"latitude"`
+		Longitude  float64 `json:"longitude"`
+		Timezone   struct {
+			ID string `json:"id"`
+		} `json:"timezone"`
+		Connection struct {
+			ISP    string `json:"isp"`
+			Org    string `json:"org"`
+			ASN    int    `json:"asn"`
+			Domain string `json:"domain"`
+		} `json:"connection"`
+	}
+	if err := json.Unmarshal(body, &raw); err != nil {
+		return &GeoIPLookupResult{IP: ip, Status: "fail", Message: "invalid geoip response"}, nil
+	}
+	if !raw.Success {
+		msg := raw.Message
+		if msg == "" {
+			msg = "lookup failed"
+		}
+		return &GeoIPLookupResult{IP: ip, Status: "fail", Message: msg}, nil
+	}
+
+	asName := ""
+	if raw.Connection.ASN > 0 {
+		asName = fmt.Sprintf("AS%d %s", raw.Connection.ASN, raw.Connection.Domain)
+		asName = strings.TrimSpace(asName)
+	}
+
+	return &GeoIPLookupResult{
+		IP:        ip,
+		Status:    "success",
+		Country:   raw.Country,
+		Region:    raw.Region,
+		City:      raw.City,
+		Latitude:  raw.Latitude,
+		Longitude: raw.Longitude,
+		Timezone:  raw.Timezone.ID,
+		ISP:       raw.Connection.ISP,
+		Org:       raw.Connection.Org,
+		AS:        asName,
+	}, nil
+}
+
 func (s *ServerService) GetLogs(count string, level string, syslog string) []string {
 	c, _ := strconv.Atoi(count)
 	var lines []string
