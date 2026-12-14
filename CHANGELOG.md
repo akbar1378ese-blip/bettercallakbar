@@ -2,6 +2,12 @@
 
 Notable bettercallakbar changes are documented here.
 
+## 3.2.5
+
+### Fixed
+
+- Reordered MTProto mtg config sections (`secret-limits` before `secret-ad-tags`, `secrets` last) to avoid ad-tag config parsing issues causing `incorrect client random`.
+
 ## 3.2.4
 
 ### Changed

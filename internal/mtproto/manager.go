@@ -569,6 +569,18 @@ func renderConfig(inst Instance, apiPort int, apiToken string) string {
 	if inst.ThrottleMaxConnections > 0 {
 		fmt.Fprintf(&b, "\n[throttle]\nmax-connections = %d\n", inst.ThrottleMaxConnections)
 	}
+	for _, e := range inst.Secrets {
+		if e.QuotaBytes <= 0 && e.ExpiresUnix <= 0 {
+			continue
+		}
+		fmt.Fprintf(&b, "\n[secret-limits.%q]\n", e.Name)
+		if e.QuotaBytes > 0 {
+			fmt.Fprintf(&b, "quota = %q\n", quotaString(e.QuotaBytes))
+		}
+		if e.ExpiresUnix > 0 {
+			fmt.Fprintf(&b, "expires = %q\n", expiresString(e.ExpiresUnix))
+		}
+	}
 	// Only clients present in [secrets] may appear here: mtg rejects a config
 	// whose [secret-ad-tags] names an unknown secret, so a disabled client's
 	// override must vanish together with its secret.
@@ -582,18 +594,6 @@ func renderConfig(inst Instance, apiPort int, apiToken string) string {
 			tagged = true
 		}
 		fmt.Fprintf(&b, "%q = %q\n", e.Name, e.AdTag)
-	}
-	for _, e := range inst.Secrets {
-		if e.QuotaBytes <= 0 && e.ExpiresUnix <= 0 {
-			continue
-		}
-		fmt.Fprintf(&b, "\n[secret-limits.%q]\n", e.Name)
-		if e.QuotaBytes > 0 {
-			fmt.Fprintf(&b, "quota = %q\n", quotaString(e.QuotaBytes))
-		}
-		if e.ExpiresUnix > 0 {
-			fmt.Fprintf(&b, "expires = %q\n", expiresString(e.ExpiresUnix))
-		}
 	}
 	b.WriteString("\n[secrets]\n")
 	for _, e := range inst.Secrets {
