@@ -365,34 +365,75 @@ export default function ClientInfoModal({
                   <td>User Region (approx)</td>
                   <td>
                     <Button size="small" loading={geoLoading} onClick={async () => {
-                      if (clientIps.length === 0) { messageApi.info('No IPs'); return; }
+                      if (!client?.email) return;
                       setGeoLoading(true);
-                      const results: Record<string, unknown> = {};
-                      for (const ci of clientIps) {
-                        const ip = ci.ip;
-                        if (!ip) continue;
-                        try {
-                          const res = await fetch(`https://ip-api.com/json/${ip}?fields=status,country,regionName,city,lat,lon,isp,query`);
-                          if (res.ok) results[ip] = await res.json();
-                          else results[ip] = { status: 'fail' };
-                        } catch (e) {
-                          results[ip] = { status: 'fail', message: String(e) };
+                      try {
+                        let ips = clientIps;
+                        if (ips.length === 0) {
+                          const msg = await HttpUtil.post<ClientIpInfo[] | string>(`/panel/api/inbound/clientIps/${encodeURIComponent(client.email)}`);
+                          ips = msg?.success ? normalizeClientIps(msg.obj) : [];
+                          setClientIps(ips);
                         }
+                        if (ips.length === 0) {
+                          messageApi.info('No IPs found for this client yet.');
+                          setGeoData({});
+                          return;
+                        }
+                        const results: Record<string, unknown> = {};
+                        for (const ci of ips) {
+                          const ip = (ci.ip || '').trim();
+                          if (!ip) continue;
+                          try {
+                            const res = await fetch(`https://ipwho.is/${encodeURIComponent(ip)}`);
+                            const json = res.ok ? await res.json() : null;
+                            if (json && json.success !== false) {
+                              results[ip] = {
+                                status: 'success',
+                                country: json.country,
+                                regionName: json.region,
+                                city: json.city,
+                                lat: json.latitude,
+                                lon: json.longitude,
+                                timezone: json.timezone?.id,
+                                isp: json.connection?.isp,
+                                org: json.connection?.org,
+                                as: json.connection?.asn ? `AS${json.connection.asn} ${json.connection?.domain || ''}`.trim() : undefined,
+                              };
+                            } else {
+                              results[ip] = { status: 'fail', message: json?.message || `HTTP ${res.status}` };
+                            }
+                          } catch (e) {
+                            results[ip] = { status: 'fail', message: String(e) };
+                          }
+                        }
+                        setGeoData(results);
+                      } finally {
+                        setGeoLoading(false);
                       }
-                      setGeoData(results);
-                      setGeoLoading(false);
-                    }}>Lookup (IP)</Button>
+                    }}>Lookup IPs</Button>
                     {Object.keys(geoData).length > 0 && (
-                      <div style={{marginTop: 8, fontSize: 12}}>
+                      <div style={{ marginTop: 8, fontSize: 12, lineHeight: 1.8 }}>
                         {Object.entries(geoData).map(([ip, data]) => {
-                          const d = data as { status?: string; city?: string; regionName?: string; country?: string; lat?: number; lon?: number; message?: string };
+                          const d = data as { status?: string; city?: string; regionName?: string; country?: string; lat?: number; lon?: number; message?: string; isp?: string; org?: string; as?: string; timezone?: string; zip?: string };
+                          if (d.status !== 'success') {
+                            return <div key={ip}><b>{ip}</b>: {d.message || 'lookup failed'}</div>;
+                          }
+                          const place = [d.city, d.regionName, d.country].filter(Boolean).join(', ');
+                          const coords = (typeof d.lat === 'number' && typeof d.lon === 'number') ? `${d.lat}, ${d.lon}` : '';
                           return (
-                            <div key={ip}>{ip}: {d.status === 'success' ? `${d.city || ''}, ${d.regionName || ''}, ${d.country || ''}${d.lat ? ` (${d.lat},${d.lon})` : ''}` : (d.message || 'lookup failed')}</div>
+                            <div key={ip} style={{ padding: '6px 0', borderBottom: '1px solid rgba(128,128,128,0.2)' }}>
+                              <div><b>{ip}</b>{place ? ` — ${place}` : ''}</div>
+                              {coords && <div>Coords (approx): {coords}</div>}
+                              {d.timezone && <div>Timezone: {d.timezone}</div>}
+                              {d.isp && <div>ISP: {d.isp}</div>}
+                              {d.org && <div>Org: {d.org}</div>}
+                              {d.as && <div>AS: {d.as}</div>}
+                            </div>
                           );
                         })}
                       </div>
                     )}
-                    <div style={{marginTop: 4, color: '#888', fontSize: 11}}>GPS/phone model not available from server.</div>
+                    <div style={{ marginTop: 6, color: '#888', fontSize: 11 }}>Approximate IP-based location only. GPS/phone model are not available from server.</div>
                   </td>
                 </tr>
                 <tr>

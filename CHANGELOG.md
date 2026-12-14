@@ -2,7 +2,11 @@
 
 Notable bettercallakbar changes are documented here.
 
-## 3.1.1
+## 3.1.2
+
+### Fixed
+
+- Improved “User Region (approx)” in client info: auto-loads client IPs when missing, shows clear no-IP/error states, and uses HTTPS GeoIP lookup.
 
 ### Added
 
