@@ -2,6 +2,16 @@
 
 Notable bettercallakbar changes are documented here.
 
+## 3.2.8
+
+### Added
+
+- MTProto client: per-client Official Sponsor Proxy (telegrammessenger/proxy via Docker) settings (enable/port + ad tag) with auto-apply on save/delete; supports separate sponsor port per client.
+
+### Fixed
+
+- Preserve/merge MTProto sponsor fields (ad tag / sponsor settings) in client records.
+
 ## 3.2.7
 
 ### Added

@@ -105,6 +105,8 @@ type Values = ClientFormValues & {
   wgAllowedIPs: string;
   secret: string;
   adTag: string;
+  sponsorEnabled: boolean;
+  sponsorPort?: number;
 };
 
 const EMPTY: Values = {
@@ -136,6 +138,8 @@ const EMPTY: Values = {
   wgAllowedIPs: '',
   secret: '',
   adTag: '',
+  sponsorEnabled: false,
+  sponsorPort: undefined,
 };
 
 function toExternalLinkRows(links: ExternalLink[] | undefined): ExternalLinkRow[] {
@@ -253,6 +257,8 @@ export default function ClientFormModal({
         wgAllowedIPs: client.allowedIPs || '',
         secret: client.secret || '',
         adTag: client.adTag || '',
+        sponsorEnabled: !!client.sponsorEnabled,
+        sponsorPort: client.sponsorPort,
       };
       if (et < 0) {
         seed.delayedStart = true;
@@ -572,6 +578,8 @@ export default function ClientFormModal({
       }
       clientPayload.secret = values.secret;
       clientPayload.adTag = adTag;
+      clientPayload.sponsorEnabled = !!values.sponsorEnabled;
+      if (values.sponsorPort) clientPayload.sponsorPort = Number(values.sponsorPort);
     }
 
     const externalLinks: ExternalLinkInput[] = values.externalLinks
@@ -966,6 +974,12 @@ export default function ClientFormModal({
                               allowClear
                               placeholder="df16587bfcb351c3c9c03c1fe1e6640e"
                             />
+                          </FormField>
+                          <FormField name="sponsorEnabled" label="Official sponsor (docker, per-client)" valueProp="checked" extra="Runs official telegrammessenger/proxy for this client. Needs Docker. Use a dedicated port.">
+                            <Switch />
+                          </FormField>
+                          <FormField name="sponsorPort" label="Official sponsor port" extra="Example: 2091. Must be free. Register this host:port in @MTProxybot and put returned tag in Ad Tag.">
+                            <InputNumber min={1} max={65535} style={{ width: '100%' }} placeholder="2091" />
                           </FormField>
                         </>
                       )}

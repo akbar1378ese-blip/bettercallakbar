@@ -434,6 +434,12 @@ func (s *ClientService) addInboundClient(inboundSvc *InboundService, data *model
 			if client.AdTag != "" && !model.ValidMtprotoAdTag(client.AdTag) {
 				return false, common.NewError("mtproto client ad tag must be 32 hex characters")
 			}
+			if client.SponsorPort < 0 || client.SponsorPort > 65535 {
+				return false, common.NewError("mtproto sponsor port is invalid")
+			}
+			if client.SponsorEnabled && (client.SponsorPort == 0 || len(strings.TrimSpace(client.AdTag)) != 32) {
+				return false, common.NewError("mtproto sponsor requires port and 32-hex ad tag")
+			}
 		default:
 			if client.ID == "" {
 				return false, common.NewError("empty client ID")

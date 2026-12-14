@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"encoding/json"
 	"time"
 
 	"github.com/mhsanaei/3x-ui/v3/internal/database"
@@ -108,11 +109,44 @@ func (s *InboundService) applyLocalMtproto(inboundId int) {
 	if !inbound.Enable {
 		cfg.Enabled = false
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
 	defer cancel()
 	if err := mtproto.ApplyOfficialSponsor(ctx, inboundId, cfg); err != nil {
 		logger.Warning("mtproto official sponsor apply failed for inbound", inboundId, ":", err)
 	}
+
+	// Per-client official sponsor proxies (telegrammessenger/proxy via docker).
+	// Uses the stored inbound settings (includes sponsorEnabled/sponsorPort/adTag/secret).
+	var parsed struct {
+		Clients []struct {
+			Email          string `json:"email"`
+			Secret         string `json:"secret"`
+			AdTag          string `json:"adTag"`
+			SponsorEnabled bool   `json:"sponsorEnabled"`
+			SponsorPort    int    `json:"sponsorPort"`
+			Enable         bool   `json:"enable"`
+		} `json:"clients"`
+	}
+	clients := []mtproto.ClientSponsor{}
+	if err := json.Unmarshal([]byte(inbound.Settings), &parsed); err == nil {
+		for _, c := range parsed.Clients {
+			clients = append(clients, mtproto.ClientSponsor{
+				Email:          c.Email,
+				Secret:         c.Secret,
+				AdTag:          c.AdTag,
+				SponsorEnabled: c.SponsorEnabled,
+				SponsorPort:    c.SponsorPort,
+				Enabled:        c.Enable,
+			})
+		}
+	}
+	// If inbound disabled, mark all as disabled so containers are removed.
+	if !inbound.Enable {
+		for i := range clients {
+			clients[i].Enabled = false
+		}
+	}
+	mtproto.ApplyClientSponsors(ctx, inboundId, clients)
 }
 
 func (s *InboundService) resetMtprotoClientQuota(email string) {

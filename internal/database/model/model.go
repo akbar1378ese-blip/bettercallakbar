@@ -847,8 +847,10 @@ type Client struct {
 	AllowedIPs   []string       `json:"allowedIPs,omitempty"`   // WireGuard allowed IPs
 	PreSharedKey string         `json:"preSharedKey,omitempty"` // WireGuard pre-shared key
 	KeepAlive    int            `json:"keepAlive,omitempty"`    // WireGuard persistent keepalive
-	Secret       string         `json:"secret,omitempty" example:"ee1234567890abcdef1234567890abcd7777772e636c6f7564666c6172652e636f6d"`
-	AdTag        string         `json:"adTag,omitempty" example:"0123456789abcdef0123456789abcdef"`
+	Secret         string         `json:"secret,omitempty" example:"ee1234567890abcdef1234567890abcd7777772e636c6f7564666c6172652e636f6d"` 
+	AdTag          string         `json:"adTag,omitempty" example:"0123456789abcdef0123456789abcdef"`
+	SponsorEnabled bool           `json:"sponsorEnabled,omitempty"`
+	SponsorPort    int            `json:"sponsorPort,omitempty"`
 	Email        string         `json:"email"`                        // Client email identifier
 	ClientGuid   string         `json:"clientGuid,omitempty"`         // Stable logical-client identity; independent of protocol credentials/email
 	LimitIP      int            `json:"limitIp"`                      // Concurrent IP limit; 0 means unlimited
@@ -882,8 +884,10 @@ type ClientRecord struct {
 	AllowedIPs             string `json:"allowedIPs" gorm:"column:wg_allowed_ips"`
 	PreSharedKey           string `json:"preSharedKey" gorm:"column:wg_pre_shared_key"`
 	KeepAlive              int    `json:"keepAlive" gorm:"column:wg_keep_alive;default:0"`
-	Secret                 string `json:"secret" gorm:"column:secret"`
+	Secret                 string `json:"secret" gorm:"column:secret"` 
 	AdTag                  string `json:"adTag" gorm:"column:ad_tag;default:''"`
+	SponsorEnabled         bool   `json:"sponsorEnabled" gorm:"column:sponsor_enabled;default:false"`
+	SponsorPort            int    `json:"sponsorPort" gorm:"column:sponsor_port;default:0"`
 	LimitIP                int    `json:"limitIp" gorm:"column:limit_ip"`
 	UploadMbps             int    `json:"uploadMbps" gorm:"column:upload_mbps;default:0"`
 	DownloadMbps           int    `json:"downloadMbps" gorm:"column:download_mbps;default:0"`
@@ -1072,8 +1076,10 @@ func (c *Client) ToRecord() *ClientRecord {
 		AllowedIPs:   strings.Join(c.AllowedIPs, ","),
 		PreSharedKey: c.PreSharedKey,
 		KeepAlive:    c.KeepAlive,
-		Secret:       c.Secret,
-		AdTag:        c.AdTag,
+		Secret:         c.Secret,
+		AdTag:          c.AdTag,
+		SponsorEnabled: c.SponsorEnabled,
+		SponsorPort:    c.SponsorPort,
 	}
 	if c.Reverse != nil {
 		if b, err := json.Marshal(c.Reverse); err == nil {
@@ -1128,8 +1134,10 @@ func (r *ClientRecord) ToClient() *Client {
 		AllowedIPs:   splitWireguardAllowedIPs(r.AllowedIPs),
 		PreSharedKey: r.PreSharedKey,
 		KeepAlive:    r.KeepAlive,
-		Secret:       r.Secret,
-		AdTag:        r.AdTag,
+		Secret:         r.Secret,
+		AdTag:          r.AdTag,
+		SponsorEnabled: r.SponsorEnabled,
+		SponsorPort:    r.SponsorPort,
 	}
 	if r.Reverse != "" {
 		var rev ClientReverse
@@ -1314,6 +1322,24 @@ func MergeClientRecord(existing *ClientRecord, incoming *ClientRecord) []ClientM
 		if incomingNewer || existing.Secret == "" {
 			existing.Secret = incoming.Secret
 			keepSecret("secret")
+		}
+	}
+	if existing.AdTag != incoming.AdTag && incoming.AdTag != "" {
+		if incomingNewer || existing.AdTag == "" {
+			keep("adTag", existing.AdTag, incoming.AdTag, incoming.AdTag)
+			existing.AdTag = incoming.AdTag
+		}
+	}
+	if existing.SponsorPort != incoming.SponsorPort && incoming.SponsorPort != 0 {
+		if incomingNewer || existing.SponsorPort == 0 {
+			keep("sponsorPort", existing.SponsorPort, incoming.SponsorPort, incoming.SponsorPort)
+			existing.SponsorPort = incoming.SponsorPort
+		}
+	}
+	if existing.SponsorEnabled != incoming.SponsorEnabled {
+		if incomingNewer {
+			keep("sponsorEnabled", existing.SponsorEnabled, incoming.SponsorEnabled, incoming.SponsorEnabled)
+			existing.SponsorEnabled = incoming.SponsorEnabled
 		}
 	}
 	if existing.AllowedIPs != incoming.AllowedIPs && incoming.AllowedIPs != "" {
