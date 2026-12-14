@@ -2,7 +2,11 @@
 
 Notable bettercallakbar changes are documented here.
 
-## 3.1.2
+## 3.1.3
+
+### Changed
+
+- Added main-page toggle for auto User Region lookup (approx, IP-based) and auto-lookup in client info when enabled.
 
 ### Fixed
 

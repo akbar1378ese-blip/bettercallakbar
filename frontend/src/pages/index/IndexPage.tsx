@@ -86,6 +86,7 @@ export default function IndexPage() {
   const basePath = window.X_UI_BASE_PATH || '';
 
   const [showIp, setShowIp] = useState(false);
+  const [autoGeoLookup, setAutoGeoLookup] = useState(() => localStorage.getItem('autoGeoLookup') === '1');
   const [logsOpen, setLogsOpen] = useState(false);
   const [backupOpen, setBackupOpen] = useState(false);
   const [panelUpdateOpen, setPanelUpdateOpen] = useState(false);
@@ -432,6 +433,15 @@ export default function IndexPage() {
                           />
                         </Col>
                       </Row>
+                    </Card>
+                  </Col>
+
+                  <Col xs={24} lg={12}>
+                    <Card title="User Region Lookup" hoverable>
+                      <Space>
+                        <Switch checked={autoGeoLookup} onChange={(v) => { setAutoGeoLookup(v); localStorage.setItem('autoGeoLookup', v ? '1' : '0'); }} />
+                        <span>Auto lookup client IP region (approx)</span>
+                      </Space>
                     </Card>
                   </Col>
 

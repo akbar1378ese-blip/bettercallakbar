@@ -195,6 +195,35 @@ export default function ClientInfoModal({
     if (ok) messageApi.success(t('copied'));
   }
 
+  useEffect(() => {
+    if (!open || !client?.email) return;
+    if (localStorage.getItem('autoGeoLookup') !== '1') return;
+    void (async () => {
+      setGeoLoading(true);
+      try {
+        const msg = await HttpUtil.post<ClientIpInfo[] | string>(`/panel/api/clients/ips/${encodeURIComponent(client.email)}`);
+        const ips = msg?.success ? normalizeClientIps(msg.obj) : [];
+        setClientIps(ips);
+        if (ips.length === 0) { setGeoData({}); return; }
+        const results: Record<string, unknown> = {};
+        for (const ci of ips) {
+          const ip = (ci.ip || '').trim();
+          if (!ip) continue;
+          try {
+            const res = await fetch(`https://ipwho.is/${encodeURIComponent(ip)}`);
+            const json = res.ok ? await res.json() : null;
+            if (json && json.success !== false) {
+              results[ip] = { status: 'success', country: json.country, regionName: json.region, city: json.city, lat: json.latitude, lon: json.longitude, timezone: json.timezone?.id, isp: json.connection?.isp, org: json.connection?.org, as: json.connection?.asn ? `AS${json.connection.asn} ${json.connection?.domain || ''}`.trim() : undefined };
+            } else {
+              results[ip] = { status: 'fail', message: json?.message || `HTTP ${res.status}` };
+            }
+          } catch (e) { results[ip] = { status: 'fail', message: String(e) }; }
+        }
+        setGeoData(results);
+      } finally { setGeoLoading(false); }
+    })();
+  }, [open, client?.email]);
+
   async function loadIps() {
     if (!client?.email) return;
     setIpsLoading(true);
@@ -370,7 +399,7 @@ export default function ClientInfoModal({
                       try {
                         let ips = clientIps;
                         if (ips.length === 0) {
-                          const msg = await HttpUtil.post<ClientIpInfo[] | string>(`/panel/api/inbound/clientIps/${encodeURIComponent(client.email)}`);
+                          const msg = await HttpUtil.post<ClientIpInfo[] | string>(`/panel/api/clients/ips/${encodeURIComponent(client.email)}`);
                           ips = msg?.success ? normalizeClientIps(msg.obj) : [];
                           setClientIps(ips);
                         }
