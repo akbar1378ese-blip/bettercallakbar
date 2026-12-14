@@ -16,12 +16,12 @@ import (
 )
 
 const (
-	nodeTrafficSyncConcurrency    = 8
-	nodeTrafficSyncRequestTimeout = 4 * time.Second
+	nodeTrafficSyncConcurrency    = 4
+	nodeTrafficSyncRequestTimeout = 8 * time.Second
 	nodeReconcileTimeout          = 30 * time.Second
-	nodeClientIpSyncInterval      = 10 * time.Second
-	nodeClientIpSyncTimeout       = 6 * time.Second
-	nodeGlobalPushInterval        = 30 * time.Second
+	nodeClientIpSyncInterval      = 30 * time.Second
+	nodeClientIpSyncTimeout       = 8 * time.Second
+	nodeGlobalPushInterval        = 60 * time.Second
 	// nodeInboundSpeedWindowMs is the poll window node-inbound speed deltas are
 	// normalized to; it MUST match the dashboard's TRAFFIC_POLL_INTERVAL_S (5s),
 	// the fixed divisor the frontend applies to turn a delta into a rate.

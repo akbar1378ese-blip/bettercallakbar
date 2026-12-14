@@ -2,7 +2,11 @@
 
 Notable bettercallakbar changes are documented here.
 
-## 3.1.4
+## 3.2.0
+
+### Changed
+
+- Node sync/heartbeat tuned for unstable links: lower cadence, higher timeouts, one retry before marking offline, reduced client-IP/global push frequency to reduce flapping and load.
 
 ### Fixed
 

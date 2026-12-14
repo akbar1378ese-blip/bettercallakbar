@@ -16,8 +16,8 @@ import (
 )
 
 const (
-	nodeHeartbeatConcurrency    = 32
-	nodeHeartbeatRequestTimeout = 4 * time.Second
+	nodeHeartbeatConcurrency    = 16
+	nodeHeartbeatRequestTimeout = 8 * time.Second
 )
 
 type NodeHeartbeatJob struct {
@@ -74,10 +74,17 @@ func (j *NodeHeartbeatJob) Run() {
 }
 
 func (j *NodeHeartbeatJob) probeOne(n *model.Node) {
-	ctx, cancel := context.WithTimeout(context.Background(), nodeHeartbeatRequestTimeout)
-	defer cancel()
 	prevStatus := n.Status
-	patch, err := j.nodeService.Probe(ctx, n)
+	probe := func() (service.HeartbeatPatch, error) {
+		ctx, cancel := context.WithTimeout(context.Background(), nodeHeartbeatRequestTimeout)
+		defer cancel()
+		return j.nodeService.Probe(ctx, n)
+	}
+	patch, err := probe()
+	if err != nil {
+		time.Sleep(500 * time.Millisecond)
+		patch, err = probe()
+	}
 	if err != nil {
 		patch.Status = "offline"
 	} else {
