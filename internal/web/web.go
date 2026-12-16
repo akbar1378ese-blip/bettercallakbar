@@ -658,10 +658,10 @@ func (s *Server) start(restartXray bool, startTgBot bool) (err error) {
 
 	s.httpServer = &http.Server{
 		Handler:           engine,
-		ReadHeaderTimeout: 5 * time.Second,
+		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      30 * time.Second,
-		IdleTimeout:       120 * time.Second,
+		IdleTimeout:       30 * time.Second,
 		MaxHeaderBytes:    32 << 10,
 		ErrorLog:          newTLSErrorLogger(),
 	}

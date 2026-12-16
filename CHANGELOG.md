@@ -2,6 +2,12 @@
 
 Notable bettercallakbar changes are documented here.
 
+## 3.3.2
+
+### Fixed
+
+- Panel web server: tuned HTTP timeouts (ReadHeaderTimeout/IdleTimeout) to shed stuck connections faster under high API load.
+
 ## 3.3.1
 
 ### Changed
