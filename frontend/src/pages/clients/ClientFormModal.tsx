@@ -105,6 +105,7 @@ type Values = ClientFormValues & {
   wgAllowedIPs: string;
   secret: string;
   adTag: string;
+  botProxyLink?: string;
 };
 
 const EMPTY: Values = {
@@ -136,6 +137,7 @@ const EMPTY: Values = {
   wgAllowedIPs: '',
   secret: '',
   adTag: '',
+  botProxyLink: '',
 };
 
 function toExternalLinkRows(links: ExternalLink[] | undefined): ExternalLinkRow[] {
@@ -944,6 +946,27 @@ export default function ClientFormModal({
                       )}
                       {showMtproto && (
                         <>
+                          <Form.Item label={t('pages.clients.mtprotoBotLink', { defaultValue: 'Bot proxy link' })} extra={t('pages.clients.mtprotoBotLinkHint', { defaultValue: 'Paste full @MTProxybot link (tg://proxy or https://t.me/proxy...). Secret will be extracted automatically.' })}>
+                            <Form.Item name="botProxyLink" noStyle>
+                              <Input
+                                allowClear
+                                placeholder="https://t.me/proxy?server=HOST&port=PORT&secret=SECRET"
+                                onChange={(e) => {
+                                  const v = (e.target.value || '').trim();
+                                  if (!v) return;
+                                  try {
+                                    const normalized = v.startsWith('tg://') ? 'https://' + v.slice('tg://'.length) : v;
+                                    const u = new URL(normalized);
+                                    const secret = (u.searchParams.get('secret') || '').trim();
+                                    if (secret) {
+                                      form.setFieldsValue({ secret, botProxyLink: v });
+                                      setEditingSecret(true);
+                                    }
+                                  } catch {}
+                                }}
+                              />
+                            </Form.Item>
+                          </Form.Item>
                           <Form.Item label={t('pages.clients.mtprotoSecret')} extra={t('pages.clients.mtprotoSecretHint')}>
                             <Space.Compact style={{ display: 'flex' }}>
                               <Input value={secret} style={{ flex: 1 }} onChange={(e) => methods.setValue('secret', e.target.value)} />

@@ -2,6 +2,12 @@
 
 Notable bettercallakbar changes are documented here.
 
+## 3.3.1
+
+### Changed
+
+- MTProto client form: added a separate "Bot proxy link" field (paste @MTProxybot tg://proxy / t.me/proxy link) so the original secret field is not replaced.
+
 ## 3.3.0
 
 ### Changed
