@@ -298,15 +298,15 @@ func (s *Server) initRouter() (*gin.Engine, error) {
 // node/xray state is unchanged, and export per-job duration/skipped/error
 // counters.
 const (
-	cadenceXrayRunning    = "@every 5s"
+	cadenceXrayRunning    = "@every 10s"
 	cadenceXrayRestart    = "@every 30s"
-	cadenceXrayTraffic    = "@every 5s"
-	cadenceClientPresence = "@every 5s"
-	cadenceMtproto        = "@every 10s"
+	cadenceXrayTraffic    = "@every 10s"
+	cadenceClientPresence = "@every 10s"
+	cadenceMtproto        = "@every 15s"
 	cadenceOpenvpn        = "@every 5s"
-	cadenceClientIPScan   = "@every 10s"
-	cadenceNodeHeartbeat  = "@every 10s"
-	cadenceNodeTraffic    = "@every 10s"
+	cadenceClientIPScan   = "@every 15s"
+	cadenceNodeHeartbeat  = "@every 15s"
+	cadenceNodeTraffic    = "@every 15s"
 	cadenceOutboundSub    = "@every 5m"
 	cadenceXrayLogPrune   = "@every 10m"
 	cadenceCheckHash      = "@every 2m"
@@ -385,8 +385,8 @@ func (s *Server) startTask(restartXray bool) {
 	runJobAsync("openvpn", ovJob.Run)
 
 	// Xray watches these files and applies limit changes without a restart.
-	_, _ = s.cron.AddJob("@every 2s", clientIPLimitsJob)
-	_, _ = s.cron.AddJob("@every 2s", clientSpeedLimitsJob)
+	_, _ = s.cron.AddJob("@every 5s", clientIPLimitsJob)
+	_, _ = s.cron.AddJob("@every 5s", clientSpeedLimitsJob)
 	_, _ = s.cron.AddJob("@every 10s", strictIPLimitAgentJob)
 
 	// Upstream client IP scan job kept for compatibility.
@@ -411,7 +411,6 @@ func (s *Server) startTask(restartXray bool) {
 	_, _ = s.cron.AddJob("@daily", job.NewPeriodicTrafficResetJob("daily"))
 	// Run once a week, midnight between Sat/Sun
 	_, _ = s.cron.AddJob("@weekly", job.NewPeriodicTrafficResetJob("weekly"))
-	_, _ = s.cron.AddJob(cadenceClientPresence, clientPresenceJob)
 	_, _ = s.cron.AddJob("@monthly", job.NewPeriodicTrafficResetJob("monthly"))
 
 	// LDAP sync scheduling

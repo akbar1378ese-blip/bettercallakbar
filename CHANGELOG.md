@@ -2,6 +2,13 @@
 
 Notable bettercallakbar changes are documented here.
 
+## 3.3.3
+
+### Changed
+
+- Bumped bundled Xray core to v26.9.30 (latest stable resolved in this build environment) for newer fixes/performance.
+- Reduced background job pressure for high-user panels: lowered Xray/traffic/presence/node/MTProto/IP-scan cadences, removed duplicate scheduled jobs, and increased client IP/speed limit scan interval from 2s to 5s.
+
 ## 3.3.2
 
 ### Fixed
