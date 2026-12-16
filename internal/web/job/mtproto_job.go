@@ -44,15 +44,6 @@ func (j *MtprotoJob) Run() {
 
 	deltas, onlineEmails := mgr.CollectTraffic()
 
-	// Official sponsor proxies (telegrammessenger/proxy docker) - approximate traffic/online.
-	if targets, err := j.inboundService.DesiredMtprotoSponsorTargets(); err == nil && len(targets) > 0 {
-		sDeltas, sOnline := mtproto.CollectSponsorTraffic(targets)
-		deltas = append(deltas, sDeltas...)
-		onlineEmails = append(onlineEmails, sOnline...)
-	} else if err != nil {
-		logger.Warning("mtproto job: get sponsor targets failed:", err)
-	}
-
 	// A routed inbound's total is already metered through the Xray bridge by
 	// xray_traffic_job, so only non-routed inbounds are rolled up here; per-client
 	// deltas are always kept, since the bridge cannot tell mtproto users apart.

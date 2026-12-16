@@ -102,18 +102,6 @@ export default function MtprotoFields() {
         <Input allowClear placeholder="2001:db8::1" />
       </FormField>
 
-      <FormField name={['settings', 'officialSponsor', 'enabled']} label="Official sponsor proxy (docker)" tooltip="Runs telegrammessenger/proxy with your bot tag. Requires Docker on server." valueProp="checked">
-        <Switch />
-      </FormField>
-      <FormField name={['settings', 'officialSponsor', 'port']} label="Official sponsor port" tooltip="External port for official Telegram sponsor proxy (container listens on 443 internally).">
-        <InputNumber min={1} max={65535} placeholder="2089" style={{ width: '100%' }} />
-      </FormField>
-      <FormField name={['settings', 'officialSponsor', 'secret']} label="Official sponsor secret (32-hex)" tooltip="Plain 32-hex secret (same one you give to @MTProxybot).">
-        <Input allowClear placeholder="588a6114d0809632b21e71c1374051d2" />
-      </FormField>
-      <FormField name={['settings', 'officialSponsor', 'tag']} label="Official sponsor tag" tooltip="Tag returned by @MTProxybot for this host:port/secret.">
-        <Input allowClear placeholder="98fca2708c2d7ffe4c06d8fad791339e" />
-      </FormField>
     </>
   );
 }

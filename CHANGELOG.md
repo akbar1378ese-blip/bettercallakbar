@@ -2,6 +2,17 @@
 
 Notable bettercallakbar changes are documented here.
 
+## 3.3.0
+
+### Changed
+
+- MTProto: accept pasted @MTProxybot proxy links (tg://proxy / t.me/proxy) in client secret field and auto-extract secret on save.
+- MTProto: keep plain 32-hex secrets as-is (bot-compatible / same link as bot), while still normalizing FakeTLS ee/dd secrets when domain is present.
+
+### Removed
+
+- Removed experimental Docker official-sponsor auto-manage feature from panel (UI/backend/job). Use normal MTProto/mtg flow.
+
 ## 3.2.9
 
 ### Fixed

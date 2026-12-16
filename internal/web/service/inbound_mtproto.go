@@ -2,9 +2,6 @@ package service
 
 import (
 	"context"
-	"encoding/json"
-	"strings"
-	"time"
 
 	"github.com/mhsanaei/3x-ui/v3/internal/database"
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
@@ -87,48 +84,6 @@ func (s *InboundService) DesiredMtprotoInstances() ([]mtproto.Instance, error) {
 // filters depleted clients exactly like the reconcile job, and is a no-op for
 // node-owned or non-mtproto inbounds. Failures are logged and swallowed: the
 // reconcile job is the backstop, and an xray restart cannot help the sidecar.
-// DesiredMtprotoSponsorTargets returns official-sponsor docker containers that should be
-// tracked for traffic/online (per-client sponsor mode).
-func (s *InboundService) DesiredMtprotoSponsorTargets() ([]mtproto.SponsorTrafficTarget, error) {
-	db := database.GetDB()
-	var inbounds []*model.Inbound
-	err := db.Model(model.Inbound{}).
-		Where("protocol = ? AND enable = ? AND node_id IS NULL", model.MTProto, true).
-		Find(&inbounds).Error
-	if err != nil {
-		return nil, err
-	}
-	var targets []mtproto.SponsorTrafficTarget
-	for _, ib := range inbounds {
-		var st struct {
-			Clients []struct {
-				Email          string `json:"email"`
-				Secret         string `json:"secret"`
-				AdTag          string `json:"adTag"`
-				SponsorEnabled bool   `json:"sponsorEnabled"`
-				SponsorPort    int    `json:"sponsorPort"`
-				Enable         bool   `json:"enable"`
-			} `json:"clients"`
-		}
-		if err := json.Unmarshal([]byte(ib.Settings), &st); err != nil {
-			continue
-		}
-		for _, c := range st.Clients {
-			secret := strings.TrimSpace(c.Secret)
-			tag := strings.TrimSpace(c.AdTag)
-			if !c.SponsorEnabled || !c.Enable || c.SponsorPort <= 0 || c.SponsorPort > 65535 || len(tag) != 32 || len(secret) < 32 {
-				continue
-			}
-			targets = append(targets, mtproto.SponsorTrafficTarget{
-				Email:     c.Email,
-				Tag:       ib.Tag,
-				Container: mtproto.ClientSponsorContainerName(ib.Id, c.Email),
-			})
-		}
-	}
-	return targets, nil
-}
-
 func (s *InboundService) applyLocalMtproto(inboundId int) {
 	inbound, err := s.GetInbound(inboundId)
 	if err != nil || inbound == nil || inbound.Protocol != model.MTProto || inbound.NodeID != nil {
@@ -148,48 +103,6 @@ func (s *InboundService) applyLocalMtproto(inboundId int) {
 		logger.Debug("mtproto: immediate client apply failed for inbound", inboundId, ":", err)
 	}
 
-	cfg := mtproto.OfficialSponsorFromSettings(inbound.Settings)
-	if !inbound.Enable {
-		cfg.Enabled = false
-	}
-	ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
-	defer cancel()
-	if err := mtproto.ApplyOfficialSponsor(ctx, inboundId, cfg); err != nil {
-		logger.Warning("mtproto official sponsor apply failed for inbound", inboundId, ":", err)
-	}
-
-	// Per-client official sponsor proxies (telegrammessenger/proxy via docker).
-	// Uses the stored inbound settings (includes sponsorEnabled/sponsorPort/adTag/secret).
-	var parsed struct {
-		Clients []struct {
-			Email          string `json:"email"`
-			Secret         string `json:"secret"`
-			AdTag          string `json:"adTag"`
-			SponsorEnabled bool   `json:"sponsorEnabled"`
-			SponsorPort    int    `json:"sponsorPort"`
-			Enable         bool   `json:"enable"`
-		} `json:"clients"`
-	}
-	clients := []mtproto.ClientSponsor{}
-	if err := json.Unmarshal([]byte(inbound.Settings), &parsed); err == nil {
-		for _, c := range parsed.Clients {
-			clients = append(clients, mtproto.ClientSponsor{
-				Email:          c.Email,
-				Secret:         c.Secret,
-				AdTag:          c.AdTag,
-				SponsorEnabled: c.SponsorEnabled,
-				SponsorPort:    c.SponsorPort,
-				Enabled:        c.Enable,
-			})
-		}
-	}
-	// If inbound disabled, mark all as disabled so containers are removed.
-	if !inbound.Enable {
-		for i := range clients {
-			clients[i].Enabled = false
-		}
-	}
-	mtproto.ApplyClientSponsors(ctx, inboundId, clients)
 }
 
 func (s *InboundService) resetMtprotoClientQuota(email string) {

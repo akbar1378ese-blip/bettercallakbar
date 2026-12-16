@@ -2,6 +2,7 @@
 package model
 
 import (
+	"net/url"
 	"bytes"
 	"crypto/rand"
 	"encoding/hex"
@@ -674,11 +675,45 @@ func mtprotoSecretDomain(secret string) string {
 	return string(decoded)
 }
 
-// HealMtprotoClientSecrets normalises every client's FakeTLS secret in an
-// mtproto inbound's settings JSON: each secret is rebuilt so it stays a valid
-// FakeTLS value, keeping the client's own embedded domain when present and
-// falling back to the inbound-level fakeTlsDomain otherwise. Returns the
-// rewritten settings and true when anything changed.
+func extractMtprotoSecretFromLink(v string) string {
+	v = strings.TrimSpace(v)
+	if v == "" {
+		return ""
+	}
+	lower := strings.ToLower(v)
+	if strings.HasPrefix(lower, "tg://proxy") || strings.Contains(lower, "://") && strings.Contains(lower, "secret=") {
+		// normalize tg:// to https:// for URL parsing
+		u := v
+		if strings.HasPrefix(lower, "tg://") {
+			u = "https://" + v[len("tg://"):]
+		}
+		parsed, err := url.Parse(u)
+		if err == nil {
+			sec := strings.TrimSpace(parsed.Query().Get("secret"))
+			if sec != "" {
+				return sec
+			}
+		}
+		// fallback simple parse
+		idx := strings.Index(lower, "secret=")
+		if idx >= 0 {
+			rest := v[idx+7:]
+			for i, ch := range rest {
+				if ch == '&' || ch == '#' || ch == ' ' {
+					rest = rest[:i]
+					break
+				}
+			}
+			return strings.TrimSpace(rest)
+		}
+	}
+	return ""
+}
+
+// HealMtprotoClientSecrets normalises every client's MTProto secret in an
+// mtproto inbound's settings JSON. It accepts pasted bot links (tg://proxy / t.me/proxy),
+// keeps plain 32-hex secrets as-is (bot-compatible), and normalises FakeTLS secrets
+// (ee/dd) when a domain is present. Returns the rewritten settings and true when changed.
 func HealMtprotoClientSecrets(settings string) (string, bool) {
 	if settings == "" {
 		return settings, false
@@ -700,11 +735,25 @@ func HealMtprotoClientSecrets(settings string) (string, bool) {
 			continue
 		}
 		secret, _ := client["secret"].(string)
+		secret = strings.TrimSpace(secret)
+		if extracted := extractMtprotoSecretFromLink(secret); extracted != "" {
+			secret = extracted
+			client["secret"] = secret
+			changed = true
+		}
+		// plain 32-hex: keep as-is (bot compatible)
+		if len(secret) == 32 {
+			// valid hex check
+			if _, err := hex.DecodeString(secret); err == nil {
+				continue
+			}
+		}
 		domain := mtprotoSecretDomain(secret)
 		if domain == "" {
 			domain = defaultDomain
 		}
 		if domain == "" {
+			// if it's already a valid fake-tls-like secret or plain-ish, leave it
 			continue
 		}
 		expected := "ee" + mtprotoSecretMiddle(secret) + hex.EncodeToString([]byte(domain))

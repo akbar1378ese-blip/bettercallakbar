@@ -52,8 +52,6 @@ export const ClientRecordSchema = z
     keepAlive: z.number().optional(),
     secret: z.string().optional(),
     adTag: z.string().optional(),
-    sponsorEnabled: z.boolean().optional(),
-    sponsorPort: z.number().optional(),
     createdAt: z.number().optional(),
     updatedAt: z.number().optional(),
   })
