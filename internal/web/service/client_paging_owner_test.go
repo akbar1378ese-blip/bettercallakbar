@@ -150,7 +150,7 @@ func TestApplyAdminTrafficQuotaOverridesClientQuota(t *testing.T) {
 		TrafficRemaining: 850,
 	}
 
-	applyAdminTrafficQuota(&summary, 1000, 350, 0)
+	applyAdminTrafficQuota(&summary, 1000, 350, 0, 0)
 
 	if summary.TrafficTotal != 1000 {
 		t.Fatalf("TrafficTotal = %d, want 1000", summary.TrafficTotal)
@@ -160,7 +160,7 @@ func TestApplyAdminTrafficQuotaOverridesClientQuota(t *testing.T) {
 	}
 
 	overused := ClientsSummary{TrafficUsed: 1200, TrafficTotal: 9999, TrafficRemaining: 9999}
-	applyAdminTrafficQuota(&overused, 1000, 1200, 0)
+	applyAdminTrafficQuota(&overused, 1000, 1200, 0, 0)
 	if overused.TrafficTotal != 1000 {
 		t.Fatalf("overused TrafficTotal = %d, want 1000", overused.TrafficTotal)
 	}
@@ -172,7 +172,7 @@ func TestApplyAdminTrafficQuotaOverridesClientQuota(t *testing.T) {
 func TestApplyAdminTrafficQuotaSubtractsAllocatedClients(t *testing.T) {
 	summary := ClientsSummary{TrafficUsed: 0, TrafficTotal: 0, TrafficRemaining: 0}
 
-	applyAdminTrafficQuota(&summary, 1000, 0, 100)
+	applyAdminTrafficQuota(&summary, 1000, 0, 100, 0)
 
 	if summary.TrafficTotal != 1000 {
 		t.Fatalf("TrafficTotal = %d, want 1000", summary.TrafficTotal)
@@ -181,15 +181,27 @@ func TestApplyAdminTrafficQuotaSubtractsAllocatedClients(t *testing.T) {
 		t.Fatalf("TrafficRemaining = %d, want 900", summary.TrafficRemaining)
 	}
 
+	// Active client traffic must NOT shrink the free allocation pool.
 	withTraffic := ClientsSummary{TrafficUsed: 50}
-	applyAdminTrafficQuota(&withTraffic, 1000, 50, 100)
-	if withTraffic.TrafficRemaining != 850 {
-		t.Fatalf("TrafficRemaining with traffic = %d, want 850", withTraffic.TrafficRemaining)
+	applyAdminTrafficQuota(&withTraffic, 1000, 50, 100, 50)
+	if withTraffic.TrafficRemaining != 900 {
+		t.Fatalf("TrafficRemaining with traffic = %d, want 900", withTraffic.TrafficRemaining)
 	}
 
+	// Traffic consumed by deleted clients (ledger) must still reduce free pool.
 	burned := ClientsSummary{TrafficUsed: 100}
-	applyAdminTrafficQuota(&burned, 1000, 100, 0)
+	applyAdminTrafficQuota(&burned, 1000, 100, 0, 0)
 	if burned.TrafficRemaining != 900 {
 		t.Fatalf("TrafficRemaining after burn = %d, want 900", burned.TrafficRemaining)
+	}
+
+	// Real reported case: 100GB admin quota, 60GB allocated, 1.75GB consumed by
+	// the active client => free allocatable pool must remain 40GB.
+	const gb = int64(1024 * 1024 * 1024)
+	reported := ClientsSummary{}
+	consumed := int64(1.75 * float64(gb))
+	applyAdminTrafficQuota(&reported, 100*gb, consumed, 60*gb, consumed)
+	if reported.TrafficRemaining != 40*gb {
+		t.Fatalf("TrafficRemaining reported case = %d, want %d", reported.TrafficRemaining, 40*gb)
 	}
 }

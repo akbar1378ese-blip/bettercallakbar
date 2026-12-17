@@ -1099,9 +1099,17 @@ func (s *ClientService) ValidateClientLimitsForAdmin(user *model.User, client mo
 		if usedBytes < 0 {
 			usedBytes = 0
 		}
+		activeLiveUsedBytes, err := adminLiveUsedBytesForOwner(database.GetDB(), user.Id)
+		if err != nil {
+			return err
+		}
+		deletedOrphanUsed := usedBytes - activeLiveUsedBytes
+		if deletedOrphanUsed < 0 {
+			deletedOrphanUsed = 0
+		}
 		nextAllocated := allocated - existingTotal + client.TotalGB
-		if usedBytes+nextAllocated > user.DataLimit {
-			remaining := user.DataLimit - usedBytes - (allocated - existingTotal)
+		if deletedOrphanUsed+nextAllocated > user.DataLimit {
+			remaining := user.DataLimit - deletedOrphanUsed - (allocated - existingTotal)
 			if remaining < 0 {
 				remaining = 0
 			}

@@ -170,8 +170,8 @@ func (s *ClientService) ListPaged(inboundSvc *InboundService, settingSvc *Settin
 	nowMs := time.Now().UnixMilli()
 	summaryBase := ownerSummaryBase(all, params.Owner, pageScope.AdminID)
 	summary := buildClientsSummary(summaryBase, onlineSet, nowMs, expireDiffMs, trafficDiffBytes)
-	if dataLimit, usedBytes, allocatedBytes, ok := s.summaryAdminDataQuota(pageScope, params.Owner); ok {
-		applyAdminTrafficQuota(&summary, dataLimit, usedBytes, allocatedBytes)
+	if dataLimit, usedBytes, allocatedBytes, activeLiveUsedBytes, ok := s.summaryAdminDataQuota(pageScope, params.Owner); ok {
+		applyAdminTrafficQuota(&summary, dataLimit, usedBytes, allocatedBytes, activeLiveUsedBytes)
 	}
 
 	needle := strings.ToLower(strings.TrimSpace(params.Search))
@@ -309,23 +309,23 @@ func summaryQuotaAdminID(scope ClientAccessScope, owner string) (int, bool) {
 	return id, true
 }
 
-func (s *ClientService) summaryAdminDataQuota(scope ClientAccessScope, owner string) (int64, int64, int64, bool) {
+func (s *ClientService) summaryAdminDataQuota(scope ClientAccessScope, owner string) (int64, int64, int64, int64, bool) {
 	adminID, ok := summaryQuotaAdminID(scope, owner)
 	if !ok {
-		return 0, 0, 0, false
+		return 0, 0, 0, 0, false
 	}
 
 	db := database.GetDB()
 	if db == nil {
-		return 0, 0, 0, false
+		return 0, 0, 0, 0, false
 	}
 
 	var user model.User
 	if err := db.Model(&model.User{}).Select("data_limit", "used_bytes").Where("id = ?", adminID).First(&user).Error; err != nil {
-		return 0, 0, 0, false
+		return 0, 0, 0, 0, false
 	}
 	if user.DataLimit <= 0 {
-		return 0, 0, 0, false
+		return 0, 0, 0, 0, false
 	}
 	usedBytes := user.UsedBytes
 	if usedBytes < 0 {
@@ -337,15 +337,21 @@ func (s *ClientService) summaryAdminDataQuota(scope ClientAccessScope, owner str
 		Where("owner_admin_id = ?", adminID).
 		Select("COALESCE(SUM(total_gb), 0)").
 		Scan(&allocatedBytes).Error; err != nil {
-		return 0, 0, 0, false
+		return 0, 0, 0, 0, false
 	}
 	if allocatedBytes < 0 {
 		allocatedBytes = 0
 	}
-	return user.DataLimit, usedBytes, allocatedBytes, true
+
+	activeLiveUsedBytes, err := adminLiveUsedBytesForOwner(db, adminID)
+	if err != nil {
+		return 0, 0, 0, 0, false
+	}
+
+	return user.DataLimit, usedBytes, allocatedBytes, activeLiveUsedBytes, true
 }
 
-func applyAdminTrafficQuota(summary *ClientsSummary, dataLimit, usedBytes, allocatedBytes int64) {
+func applyAdminTrafficQuota(summary *ClientsSummary, dataLimit, usedBytes, allocatedBytes, activeLiveUsedBytes int64) {
 	if summary == nil || dataLimit <= 0 {
 		return
 	}
@@ -356,11 +362,23 @@ func applyAdminTrafficQuota(summary *ClientsSummary, dataLimit, usedBytes, alloc
 	if allocatedBytes < 0 {
 		allocatedBytes = 0
 	}
+	if activeLiveUsedBytes < 0 {
+		activeLiveUsedBytes = 0
+	}
 	if usedBytes > summary.TrafficUsed {
 		summary.TrafficUsed = usedBytes
 	}
 	summary.TrafficTotal = dataLimit
-	remaining := dataLimit - summary.TrafficUsed - allocatedBytes
+
+	// Remaining allocation pool must not shrink when active clients consume
+	// traffic inside their own allocated total_gb. Only permanently-consumed
+	// traffic (e.g. from deleted clients, kept in usedBytes ledger) and the
+	// currently reserved allocations reduce the free pool.
+	deletedOrphanUsed := usedBytes - activeLiveUsedBytes
+	if deletedOrphanUsed < 0 {
+		deletedOrphanUsed = 0
+	}
+	remaining := dataLimit - deletedOrphanUsed - allocatedBytes
 	if remaining < 0 {
 		remaining = 0
 	}

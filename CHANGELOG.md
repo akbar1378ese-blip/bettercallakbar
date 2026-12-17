@@ -2,6 +2,12 @@
 
 Notable bettercallakbar changes are documented here.
 
+## 3.3.5
+
+### Fixed
+
+- Admin/reseller quota: active client traffic usage no longer reduces the free allocatable pool. Free quota now stays locked to `limit - allocated` (only deleted-client consumed traffic in the permanent ledger reduces it), fixing the case where consuming an allocated subscription also shrank remaining quota.
+
 ## 3.3.4
 
 ### Changed

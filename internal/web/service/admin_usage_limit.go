@@ -42,6 +42,28 @@ func adminUsageByOwnerID(db *gorm.DB) (map[int]int64, error) {
 	return out, nil
 }
 
+// adminLiveUsedBytesForOwner returns the current live traffic sum for all
+// existing client records owned by adminID. Unlike the permanent used_bytes
+// ledger, this excludes traffic that belonged to deleted clients.
+func adminLiveUsedBytesForOwner(db *gorm.DB, adminID int) (int64, error) {
+	if db == nil || adminID <= 0 {
+		return 0, nil
+	}
+	var used int64
+	err := db.Table("clients AS c").
+		Select("COALESCE(SUM(COALESCE(ct.up, 0) + COALESCE(ct.down, 0)), 0)").
+		Joins("LEFT JOIN client_traffics AS ct ON ct.email = c.email").
+		Where("c.owner_admin_id = ?", adminID).
+		Scan(&used).Error
+	if err != nil {
+		return 0, err
+	}
+	if used < 0 {
+		used = 0
+	}
+	return used, nil
+}
+
 func addAdminUsedBytesByClientEmail(tx *gorm.DB, email string, delta int64) error {
 	if tx == nil || delta <= 0 || strings.TrimSpace(email) == "" {
 		return nil
