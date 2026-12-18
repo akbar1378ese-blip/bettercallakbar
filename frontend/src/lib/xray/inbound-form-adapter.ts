@@ -47,6 +47,7 @@ export interface RawInboundRow {
   nodeId?: number | null;
   shareAddrStrategy?: string;
   shareAddr?: string;
+  egress?: string;
   subSortIndex?: number;
   clientStats?: unknown;
 }
@@ -75,6 +76,7 @@ export interface WireInboundPayload {
   nodeId?: number;
   shareAddrStrategy: ShareAddrStrategy;
   shareAddr: string;
+  egress: string;
   subSortIndex: number;
 }
 
@@ -109,6 +111,10 @@ function coerceShareAddrStrategy(v: unknown): ShareAddrStrategy {
   return typeof v === 'string' && (SHARE_ADDR_STRATEGIES as string[]).includes(v)
     ? (v as ShareAddrStrategy)
     : 'node';
+}
+
+function coerceEgress(v: unknown): 'default' | 'ipv4' | 'ipv6' {
+  return v === 'ipv4' || v === 'ipv6' ? v : 'default';
 }
 
 function coerceUsageMultiplier(v: unknown): number {
@@ -209,6 +215,7 @@ export function rawInboundToFormValues(row: RawInboundRow): InboundFormValues {
     nodeId: row.nodeId ?? null,
     shareAddrStrategy: coerceShareAddrStrategy(row.shareAddrStrategy),
     shareAddr: row.shareAddr ?? '',
+    egress: coerceEgress(row.egress),
     subSortIndex: Math.max(1, row.subSortIndex ?? 1),
     protocol,
     settings,
@@ -367,6 +374,7 @@ export function formValuesToWirePayload(values: InboundFormValues): WireInboundP
     tag: values.tag,
     shareAddrStrategy: values.shareAddrStrategy,
     shareAddr: values.shareAddr,
+    egress: coerceEgress(values.egress),
     subSortIndex: values.subSortIndex,
   };
   if (values.nodeId != null) payload.nodeId = values.nodeId;

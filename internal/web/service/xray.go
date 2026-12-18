@@ -414,6 +414,10 @@ func (s *XrayService) GetXrayConfig() (*xray.Config, error) {
 		injectMtprotoEgress(xrayConfig, inbound)
 	}
 
+	// Force per-inbound egress IP family (default/ipv4/ipv6) via dedicated
+	// freedom outbounds and routing rules.
+	injectInboundEgressIPFamilies(xrayConfig, inbounds)
+
 	// Wire the panel's own HTTP traffic through the configured outbound, after
 	// the subscription merge so subscription outbound tags are valid targets.
 	if egressTag, err := s.settingService.GetPanelOutbound(); err != nil {
@@ -438,6 +442,140 @@ func (s *XrayService) GetXrayConfig() (*xray.Config, error) {
 	xrayConfig.SharedPortPlan = xrayConfig.SharedPortPlan.Canonical()
 
 	return xrayConfig, nil
+}
+
+const (
+	InboundEgressIPv4Tag = "panel-egress-ipv4"
+	InboundEgressIPv6Tag = "panel-egress-ipv6"
+)
+
+func normalizeInboundEgressMode(v string) string {
+	switch strings.ToLower(strings.TrimSpace(v)) {
+	case "ipv4":
+		return "ipv4"
+	case "ipv6":
+		return "ipv6"
+	default:
+		return "default"
+	}
+}
+
+func inboundEgressOutboundTag(mode string) string {
+	switch normalizeInboundEgressMode(mode) {
+	case "ipv4":
+		return InboundEgressIPv4Tag
+	case "ipv6":
+		return InboundEgressIPv6Tag
+	default:
+		return ""
+	}
+}
+
+// injectInboundEgressIPFamilies forces outbound IP family for selected inbounds
+// by routing their inbound tags to dedicated freedom outbounds (UseIPv4/UseIPv6).
+// This keeps default behavior unchanged when mode is empty/default.
+func injectInboundEgressIPFamilies(cfg *xray.Config, inbounds []*model.Inbound) {
+	if cfg == nil || len(inbounds) == 0 {
+		return
+	}
+
+	byMode := map[string][]string{}
+	for _, ib := range inbounds {
+		if ib == nil || !ib.Enable || ib.NodeID != nil {
+			continue
+		}
+		mode := normalizeInboundEgressMode(ib.Egress)
+		tag := inboundEgressOutboundTag(mode)
+		if tag == "" || strings.TrimSpace(ib.Tag) == "" {
+			continue
+		}
+		byMode[mode] = append(byMode[mode], ib.Tag)
+	}
+	if len(byMode) == 0 {
+		return
+	}
+
+	routing := map[string]any{}
+	if len(cfg.RouterConfig) > 0 {
+		if err := json.Unmarshal(cfg.RouterConfig, &routing); err != nil {
+			logger.Warning("inbound egress: routing section is unparsable, skipping injection:", err)
+			return
+		}
+	}
+	rules, _ := routing["rules"].([]any)
+
+	var outbounds []any
+	if len(cfg.OutboundConfigs) > 0 {
+		if err := json.Unmarshal(cfg.OutboundConfigs, &outbounds); err != nil {
+			logger.Warning("inbound egress: outbounds section is unparsable, skipping injection:", err)
+			return
+		}
+	}
+	existingTags := map[string]struct{}{}
+	for _, o := range outbounds {
+		if tag := outboundTag(o); tag != "" {
+			existingTags[tag] = struct{}{}
+		}
+	}
+	ensureOutbound := func(tag, domainStrategy string) {
+		if _, ok := existingTags[tag]; ok {
+			return
+		}
+		outbounds = append(outbounds, map[string]any{
+			"tag":      tag,
+			"protocol": "freedom",
+			"settings": map[string]any{"domainStrategy": domainStrategy},
+		})
+		existingTags[tag] = struct{}{}
+	}
+
+	for _, mode := range []string{"ipv4", "ipv6"} {
+		tags := byMode[mode]
+		if len(tags) == 0 {
+			continue
+		}
+		outTag := inboundEgressOutboundTag(mode)
+		ds := "UseIPv4"
+		if mode == "ipv6" {
+			ds = "UseIPv6"
+		}
+		ensureOutbound(outTag, ds)
+		seen := map[string]struct{}{}
+		unique := make([]any, 0, len(tags))
+		for _, t := range tags {
+			t = strings.TrimSpace(t)
+			if t == "" {
+				continue
+			}
+			if _, ok := seen[t]; ok {
+				continue
+			}
+			seen[t] = struct{}{}
+			unique = append(unique, t)
+		}
+		if len(unique) == 0 {
+			continue
+		}
+		rules = append([]any{map[string]any{
+			"type":        "field",
+			"inboundTag":  unique,
+			"outboundTag": outTag,
+		}}, rules...)
+	}
+
+	routing["rules"] = rules
+	newRouting, err := json.Marshal(routing)
+	if err != nil {
+		logger.Warning("inbound egress: failed to marshal routing:", err)
+		return
+	}
+	newOutbounds, err := json.Marshal(outbounds)
+	if err != nil {
+		logger.Warning("inbound egress: failed to marshal outbounds:", err)
+		return
+	}
+	cfg.RouterConfig = json_util.RawMessage(newRouting)
+	cfg.OutboundConfigs = json_util.RawMessage(newOutbounds)
 }
 
 // PanelEgressInboundTag is the tag of the loopback SOCKS inbound injected into

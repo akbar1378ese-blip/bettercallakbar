@@ -657,6 +657,19 @@ export default function InboundFormModal({
       )}
 
       <FormField
+        name="egress"
+        label={labelWithHint(t('pages.inbounds.form.egress', 'Egress IP'), t('pages.inbounds.form.egressHelp', 'Force outbound IP family for connections to this inbound.'))}
+      >
+        <Select
+          options={[
+            { value: 'default', label: t('pages.inbounds.form.egressOptions.default', 'Default') },
+            { value: 'ipv4', label: t('pages.inbounds.form.egressOptions.ipv4', 'IPv4') },
+            { value: 'ipv6', label: t('pages.inbounds.form.egressOptions.ipv6', 'IPv6') },
+          ]}
+        />
+      </FormField>
+
+      <FormField
         name="subSortIndex"
         label={labelWithHint(t('pages.inbounds.form.subSortIndex'), t('pages.inbounds.form.subSortIndexHelp'))}
       >

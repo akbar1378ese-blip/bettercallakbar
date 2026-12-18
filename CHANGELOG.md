@@ -2,6 +2,12 @@
 
 Notable bettercallakbar changes are documented here.
 
+## 3.3.6
+
+### Added
+
+- Inbound form/API: added per-inbound egress IP family option (`Default` / `IPv4` / `IPv6`). When set to IPv4/IPv6, panel injects dedicated freedom outbounds and routing rules so traffic from that inbound exits using the selected IP family.
+
 ## 3.3.5
 
 ### Fixed

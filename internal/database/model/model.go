@@ -90,6 +90,10 @@ type Inbound struct {
 	NodeID            *int     `json:"nodeId,omitempty" form:"nodeId" gorm:"index"`
 	ShareAddrStrategy string   `json:"shareAddrStrategy" form:"shareAddrStrategy" gorm:"column:share_addr_strategy;default:node" validate:"omitempty,oneof=node listen custom"`
 	ShareAddr         string   `json:"shareAddr" form:"shareAddr" gorm:"column:share_addr"`
+	// Egress controls the outbound IP family for traffic entering this inbound.
+	// Empty/"default" keeps Xray routing/default outbound behavior.
+	// "ipv4"/"ipv6" force the corresponding IP family via dedicated freedom outbounds.
+	Egress string `json:"egress" form:"egress" gorm:"column:egress;default:''" validate:"omitempty,oneof=default ipv4 ipv6"`
 
 	// OriginNodeGuid is the panelGuid of the node that physically hosts this
 	// inbound, propagated up across hops (#4983). Empty for an inbound that

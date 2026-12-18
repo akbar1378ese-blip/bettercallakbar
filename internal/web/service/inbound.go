@@ -816,7 +816,19 @@ func (s *InboundService) normalizeMtprotoXrayPort(inbound *model.Inbound, oldSet
 // It validates port uniqueness, client email uniqueness, and required fields,
 // then saves the inbound to the database and optionally adds it to the running Xray instance.
 // Returns the created inbound, whether Xray needs restart, and any error.
+func normalizeInboundEgress(v string) string {
+	switch strings.ToLower(strings.TrimSpace(v)) {
+	case "ipv4":
+		return "ipv4"
+	case "ipv6":
+		return "ipv6"
+	default:
+		return ""
+	}
+}
+
 func (s *InboundService) AddInbound(inbound *model.Inbound) (*model.Inbound, bool, error) {
+	inbound.Egress = normalizeInboundEgress(inbound.Egress)
 	// Normalize streamSettings based on protocol
 	s.normalizeStreamSettings(inbound)
 	if _, err := normalizeAutomaticRuntimeProfilesForSave(inbound); err != nil {
@@ -1281,6 +1293,7 @@ func (s *InboundService) SetInboundEnable(id int, enable bool) (bool, error) {
 }
 
 func (s *InboundService) UpdateInbound(inbound *model.Inbound) (*model.Inbound, bool, error) {
+	inbound.Egress = normalizeInboundEgress(inbound.Egress)
 	// Normalize streamSettings based on protocol
 	s.normalizeStreamSettings(inbound)
 	if _, err := normalizeAutomaticRuntimeProfilesForSave(inbound); err != nil {

@@ -17,6 +17,9 @@ export type ShareAddrStrategy = z.infer<typeof ShareAddrStrategySchema>;
 
 // Db-side fields layered on top of the xray slice. These mirror the
 // DBInbound model — they live in the SQL row, not in xray's config.
+export const InboundEgressSchema = z.enum(['default', 'ipv4', 'ipv6']);
+export type InboundEgress = z.infer<typeof InboundEgressSchema>;
+
 export const InboundDbFieldsSchema = z.object({
   up: z.number().int().min(0).default(0),
   down: z.number().int().min(0).default(0),
@@ -27,6 +30,7 @@ export const InboundDbFieldsSchema = z.object({
   nodeId: z.number().int().nullable().optional(),
   shareAddrStrategy: ShareAddrStrategySchema.default('node'),
   shareAddr: z.string().default(''),
+  egress: InboundEgressSchema.default('default'),
   subSortIndex: z.number().int().min(1).default(1),
 });
 export type InboundDbFields = z.infer<typeof InboundDbFieldsSchema>;
