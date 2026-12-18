@@ -297,7 +297,14 @@ export default function AppSidebar() {
       >
         <div className={`sider-brand${collapsed ? ' sider-brand-collapsed' : ''}`}>
           <div className="brand-block">
-            <span className="brand-text">{collapsed ? 'B' : '@bettercallakbar'}</span>
+            <span className="brand-text">
+              {collapsed ? 'B' : (
+                <span className="brand-title" aria-label="Better Call Akbar">
+                  <span className="brand-title-top">Better Call</span>
+                  <span className="brand-title-bottom">Akbar</span>
+                </span>
+              )}
+            </span>
           </div>
           {!collapsed && (
             <div className="brand-actions">
@@ -351,7 +358,12 @@ export default function AppSidebar() {
       >
         <div className="drawer-header">
           <div className="brand-block">
-            <span className="drawer-brand">@bettercallakbar</span>
+            <span className="drawer-brand">
+              <span className="brand-title" aria-label="Better Call Akbar">
+                <span className="brand-title-top">Better Call</span>
+                <span className="brand-title-bottom">Akbar</span>
+              </span>
+            </span>
           </div>
           <div className="drawer-header-actions">
             <DocsButton ariaLabel={t('menu.docs') || 'Documentation'} />

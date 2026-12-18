@@ -2,6 +2,12 @@
 
 Notable bettercallakbar changes are documented here.
 
+## 3.3.9
+
+### Fixed
+
+- Sidebar brand/header: cleaned up "Better Call Akbar" title (clearer, smaller, two-line layout).
+
 ## 3.3.8
 
 ### Fixed
