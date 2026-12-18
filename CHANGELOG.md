@@ -2,6 +2,12 @@
 
 Notable bettercallakbar changes are documented here.
 
+## 3.3.10
+
+### Fixed
+
+- Inbound form: Egress IP selector now uses explicit controlled state (watch/setValue) so IPv4/IPv6 selection is reliably saved instead of reverting to Default.
+
 ## 3.3.9
 
 ### Fixed

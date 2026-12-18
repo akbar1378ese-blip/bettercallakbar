@@ -274,6 +274,7 @@ export default function InboundFormModal({
   const wTunnelNetwork = useWatch({ control, name: 'settings.allowedNetwork' });
   const wTotal = (useWatch({ control, name: 'total' }) as number | undefined) ?? 0;
   const wExpiry = (useWatch({ control, name: 'expiryTime' }) as number | undefined) ?? 0;
+  const wEgress = (useWatch({ control, name: 'egress' }) as string | undefined) ?? 'default';
   const autoTagRef = useRef(true);
   const lastWrittenTagRef = useRef('');
   const currentTagInput = (): InboundTagInput => ({
@@ -656,18 +657,19 @@ export default function InboundFormModal({
         </FormField>
       )}
 
-      <FormField
-        name="egress"
+      <Form.Item
         label={labelWithHint(t('pages.inbounds.form.egress', 'Egress IP'), t('pages.inbounds.form.egressHelp', 'Force outbound IP family for connections to this inbound.'))}
       >
         <Select
+          value={wEgress === 'ipv4' || wEgress === 'ipv6' ? wEgress : 'default'}
+          onChange={(v) => setV('egress', v)}
           options={[
             { value: 'default', label: t('pages.inbounds.form.egressOptions.default', 'Default') },
             { value: 'ipv4', label: t('pages.inbounds.form.egressOptions.ipv4', 'IPv4') },
             { value: 'ipv6', label: t('pages.inbounds.form.egressOptions.ipv6', 'IPv6') },
           ]}
         />
-      </FormField>
+      </Form.Item>
 
       <FormField
         name="subSortIndex"
