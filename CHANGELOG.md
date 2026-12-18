@@ -2,6 +2,12 @@
 
 Notable bettercallakbar changes are documented here.
 
+## 3.3.11
+
+### Fixed
+
+- Inbound Egress IP was saved by API but lost in frontend DBInbound model (field missing), so edit form always showed Default. Added `egress` to DBInbound model/type/constructor so saved value is preserved and displayed.
+
 ## 3.3.10
 
 ### Fixed
