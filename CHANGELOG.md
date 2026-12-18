@@ -2,6 +2,12 @@
 
 Notable bettercallakbar changes are documented here.
 
+## 3.3.7
+
+### Fixed
+
+- Inbound egress IP family option was not persisted on inbound update (missing field copy in UpdateInbound), so IPv4/IPv6 selection could appear not to apply. Fixed persistence and kept config injection for selected inbounds.
+
 ## 3.3.6
 
 ### Added
