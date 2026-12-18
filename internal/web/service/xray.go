@@ -511,22 +511,27 @@ func injectInboundEgressIPFamilies(cfg *xray.Config, inbounds []*model.Inbound) 
 			return
 		}
 	}
-	existingTags := map[string]struct{}{}
-	for _, o := range outbounds {
+	existingIdx := map[string]int{}
+	for idx, o := range outbounds {
 		if tag := outboundTag(o); tag != "" {
-			existingTags[tag] = struct{}{}
+			existingIdx[tag] = idx
 		}
 	}
-	ensureOutbound := func(tag, domainStrategy string) {
-		if _, ok := existingTags[tag]; ok {
-			return
-		}
-		outbounds = append(outbounds, map[string]any{
+	ensureOutbound := func(tag, domainStrategy, sockoptStrategy string) {
+		obj := map[string]any{
 			"tag":      tag,
 			"protocol": "freedom",
 			"settings": map[string]any{"domainStrategy": domainStrategy},
-		})
-		existingTags[tag] = struct{}{}
+			"streamSettings": map[string]any{
+				"sockopt": map[string]any{"domainStrategy": sockoptStrategy},
+			},
+		}
+		if idx, ok := existingIdx[tag]; ok {
+			outbounds[idx] = obj
+			return
+		}
+		existingIdx[tag] = len(outbounds)
+		outbounds = append(outbounds, obj)
 	}
 
 	for _, mode := range []string{"ipv4", "ipv6"} {
@@ -536,10 +541,12 @@ func injectInboundEgressIPFamilies(cfg *xray.Config, inbounds []*model.Inbound) 
 		}
 		outTag := inboundEgressOutboundTag(mode)
 		ds := "UseIPv4"
+		sockopt := "ForceIPv4"
 		if mode == "ipv6" {
 			ds = "UseIPv6"
+			sockopt = "ForceIPv6"
 		}
-		ensureOutbound(outTag, ds)
+		ensureOutbound(outTag, ds, sockopt)
 		seen := map[string]struct{}{}
 		unique := make([]any, 0, len(tags))
 		for _, t := range tags {

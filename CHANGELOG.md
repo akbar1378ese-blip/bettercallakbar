@@ -2,6 +2,13 @@
 
 Notable bettercallakbar changes are documented here.
 
+## 3.3.8
+
+### Fixed
+
+- Inbound egress IPv4/IPv6 enforcement made stronger: injected freedom outbounds now use both `settings.domainStrategy` (UseIPv4/UseIPv6) and `streamSettings.sockopt.domainStrategy` (ForceIPv4/ForceIPv6).
+- Managed egress outbounds are upserted (replaced) so older weak injected outbounds are not reused.
+
 ## 3.3.7
 
 ### Fixed
