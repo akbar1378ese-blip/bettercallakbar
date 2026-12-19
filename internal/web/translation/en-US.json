@@ -218,6 +218,8 @@
       "connectionCount": "Connection Stats",
       "ipAddresses": "IP Addresses",
       "toggleIpVisibility": "Toggle visibility of the IP",
+      "regionLookupTitle": "User Region Lookup",
+      "regionLookupHint": "Auto lookup client IP region (approx)",
       "overallSpeed": "Overall Speed",
       "upload": "Upload",
       "download": "Download",

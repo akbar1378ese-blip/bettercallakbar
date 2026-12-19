@@ -25,7 +25,6 @@ import {
   CloudUploadOutlined,
   ArrowUpOutlined,
   ArrowDownOutlined,
-  AreaChartOutlined,
   GlobalOutlined,
   SwapOutlined,
   EyeOutlined,
@@ -437,10 +436,10 @@ export default function IndexPage() {
                   </Col>
 
                   <Col xs={24} lg={12}>
-                    <Card title="User Region Lookup" hoverable>
+                    <Card title={t('pages.index.regionLookupTitle')} hoverable>
                       <Space>
                         <Switch checked={autoGeoLookup} onChange={(v) => { setAutoGeoLookup(v); localStorage.setItem('autoGeoLookup', v ? '1' : '0'); }} />
-                        <span>Auto lookup client IP region (approx)</span>
+                        <span>{t('pages.index.regionLookupHint')}</span>
                       </Space>
                     </Card>
                   </Col>

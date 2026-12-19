@@ -218,6 +218,8 @@
       "connectionCount": "連線數",
       "ipAddresses": "IP地址",
       "toggleIpVisibility": "切換IP可見性",
+      "regionLookupTitle": "使用者地區查詢",
+      "regionLookupHint": "自動查詢用戶端 IP 地區（近似）",
       "overallSpeed": "整體速度",
       "upload": "上傳",
       "download": "下載",

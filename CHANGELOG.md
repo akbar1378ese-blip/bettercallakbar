@@ -2,6 +2,18 @@
 
 Notable bettercallakbar changes are documented here.
 
+## 3.3.15
+
+### Changed
+
+- UI theme: Windows 7 Aero Glass style (translucent gradient cards with real backdrop blur, glossy top-edge highlights, subtle blue inner glow, glass sidebar with light edge, neutral glass icon chips instead of colored ones).
+- Dashboard layout: equal-height cards in each row, vertically centered card content, and card action buttons wrap cleanly into rows instead of overlapping/overflowing.
+- Dashboard: "User Region Lookup" card is now translated (new i18n keys added to all 13 locales).
+
+### Fixed
+
+- Glass effect actually applies: unprefixed `backdrop-filter` now survives CSS minification (previously only the `-webkit-` prefix remained, so Chrome computed `backdrop-filter: none`).
+
 ## 3.3.14
 
 ### Changed

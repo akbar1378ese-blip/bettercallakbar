@@ -218,6 +218,8 @@
       "connectionCount": "إحصائيات الاتصال",
       "ipAddresses": "عناوين IP",
       "toggleIpVisibility": "بدل إظهار IP",
+      "regionLookupTitle": "بحث عن منطقة المستخدم",
+      "regionLookupHint": "بحث تلقائي عن منطقة IP للعميل (تقريبًا)",
       "overallSpeed": "السرعة الكلية",
       "upload": "رفع",
       "download": "تنزيل",

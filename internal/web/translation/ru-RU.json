@@ -218,6 +218,8 @@
       "connectionCount": "Количество соединений",
       "ipAddresses": "IP-адреса сервера",
       "toggleIpVisibility": "Скрыть или показать IP-адреса сервера",
+      "regionLookupTitle": "Определение региона пользователя",
+      "regionLookupHint": "Автоопределение региона IP клиента (приблизительно)",
       "overallSpeed": "Общая скорость передачи трафика",
       "upload": "Загрузка",
       "download": "Скачать",

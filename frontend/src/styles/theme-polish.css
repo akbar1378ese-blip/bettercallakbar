@@ -1,7 +1,6 @@
-/* Soft Glass theme */
+/* Windows 7 Aero Glass theme */
 :root {
-  --bca-accent: #7c8cff;
-  --bca-accent-2: #9b7bff;
+  --bca-accent: #5aa9ff;
   --bca-surface: rgba(255, 255, 255, 0.62);
   --bca-surface-border: rgba(255, 255, 255, 0.45);
   --bca-surface-shadow: 0 10px 30px rgba(31, 41, 55, 0.08);
@@ -9,47 +8,122 @@
 
 body {
   background:
-    radial-gradient(900px 420px at 8% -5%, rgba(124, 140, 255, 0.20), transparent 60%),
-    radial-gradient(700px 360px at 92% 0%, rgba(155, 123, 255, 0.16), transparent 58%),
-    linear-gradient(180deg, #eef2ff 0%, #f7f8fc 100%);
+    radial-gradient(900px 420px at 8% -5%, rgba(90, 169, 255, 0.16), transparent 60%),
+    radial-gradient(700px 360px at 92% 0%, rgba(120, 180, 255, 0.12), transparent 58%),
+    linear-gradient(180deg, #dfe9f5 0%, #eef2f7 100%);
 }
 
-[data-theme='dark'] body,
-.dark body {
+body.dark {
   background:
-    radial-gradient(900px 420px at 8% -5%, rgba(124, 140, 255, 0.16), transparent 60%),
-    radial-gradient(700px 360px at 92% 0%, rgba(155, 123, 255, 0.12), transparent 58%),
-    linear-gradient(180deg, #14161c 0%, #181a21 100%);
+    radial-gradient(900px 420px at 8% -5%, rgba(90, 169, 255, 0.14), transparent 60%),
+    radial-gradient(700px 360px at 92% 0%, rgba(120, 180, 255, 0.10), transparent 58%),
+    linear-gradient(180deg, #171a20 0%, #1b1f27 100%);
 }
 
-/* Glass cards */
+.index-page,
+.clients-page,
+.inbounds-page,
+.xray-page,
+.settings-page,
+.nodes-page,
+.groups-page,
+.api-docs-page {
+  background:
+    radial-gradient(900px 420px at 10% -6%, rgba(90, 169, 255, 0.13), transparent 62%),
+    radial-gradient(720px 380px at 94% 4%, rgba(120, 180, 255, 0.10), transparent 58%),
+    radial-gradient(1000px 700px at 50% 130%, rgba(90, 169, 255, 0.08), transparent 65%),
+    var(--bg-page);
+}
+
+/* Glass cards — unprefixed declaration kept last so the minifier retains it */
 .ant-card {
-  background: rgba(255, 255, 255, 0.58) !important;
-  backdrop-filter: blur(14px) saturate(120%);
   -webkit-backdrop-filter: blur(14px) saturate(120%);
-  border: 1px solid rgba(255, 255, 255, 0.55) !important;
-  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.5) !important;
-  border-radius: 20px !important;
+  backdrop-filter: blur(14px) saturate(120%);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.52)) !important;
+  border: 1px solid rgba(255, 255, 255, 0.75) !important;
+  box-shadow:
+    0 8px 24px rgba(31, 62, 98, 0.10),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -18px 32px rgba(120, 170, 230, 0.08) !important;
+  border-radius: 14px !important;
 }
 
-[data-theme='dark'] .ant-card,
-.dark .ant-card,
-.is-dark .ant-card {
-  background: rgba(35, 37, 43, 0.62) !important;
-  border: 1px solid rgba(255, 255, 255, 0.08) !important;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+body.dark .ant-card {
+  background: linear-gradient(180deg, rgba(70, 78, 92, 0.55), rgba(38, 42, 50, 0.62)) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  box-shadow:
+    0 10px 28px rgba(0, 0, 0, 0.30),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -22px 36px rgba(90, 169, 255, 0.05) !important;
+}
+
+/* Glossy top edge on card headers (Aero highlight) */
+.ant-card .ant-card-head {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0)) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.55) !important;
+}
+
+body.dark .ant-card .ant-card-head {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0)) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.10) !important;
+}
+
+/* Glass sidebar */
+.ant-layout-sider {
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  backdrop-filter: blur(16px) saturate(140%);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.80), rgba(238, 244, 252, 0.72)) !important;
+  border-right: 1px solid rgba(255, 255, 255, 0.85) !important;
+  box-shadow: inset -1px 0 0 rgba(150, 180, 220, 0.25), 2px 0 12px rgba(31, 62, 98, 0.08) !important;
+}
+
+body.dark .ant-layout-sider {
+  background: linear-gradient(180deg, rgba(48, 53, 63, 0.85), rgba(30, 33, 40, 0.88)) !important;
+  border-right: 1px solid rgba(255, 255, 255, 0.10) !important;
+  box-shadow: inset -1px 0 0 rgba(0, 0, 0, 0.4), 2px 0 14px rgba(0, 0, 0, 0.28) !important;
+}
+
+/* Equal-height cards in dashboard rows: cards fill their column, action
+   rows distribute evenly so no dead space sits under short cards */
+.index-page .ant-row > .ant-col {
+  display: flex;
+}
+
+.index-page .ant-row > .ant-col > .ant-card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.index-page .ant-card .ant-card-body {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.index-page .ant-card .ant-card-actions {
+  margin-block: auto;
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+
+.index-page .ant-card .ant-card-actions > li {
+  flex: 1 1 auto;
+  min-width: 132px;
+}
+
+.index-page .ant-card .ant-card-actions .action {
+  white-space: normal;
+  line-height: 1.35;
+  padding-block: 8px;
 }
 
 /* Sidebar */
-.ant-layout-sider {
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-}
-
 .ant-layout-sider .ant-menu-inline .ant-menu-item,
 .ant-layout-sider .ant-menu-inline .ant-menu-submenu-title {
   margin-block: 4px;
-  border-radius: 12px;
+  border-radius: 10px;
   height: 42px;
   line-height: 42px;
 }
@@ -66,7 +140,8 @@ body {
 
 .ant-layout-sider .ant-menu-item-selected {
   font-weight: 600;
-  box-shadow: inset 0 0 0 1px rgba(124, 140, 255, 0.18);
+  background: linear-gradient(180deg, rgba(90, 169, 255, 0.28), rgba(90, 169, 255, 0.16)) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 0 0 1px rgba(90, 169, 255, 0.45) !important;
 }
 
 /* Brand */
@@ -86,10 +161,6 @@ body {
 }
 
 /* Spacing rhythm */
-.ant-row {
-  row-gap: 16px;
-}
-
 .content-area {
   padding: 20px !important;
 }
@@ -102,7 +173,7 @@ body {
 
 /* Controls */
 .ant-btn {
-  border-radius: 10px;
+  border-radius: 8px;
 }
 
 .ant-input,
@@ -110,7 +181,52 @@ body {
 .ant-select-selector,
 .ant-picker,
 .ant-input-number {
-  border-radius: 10px !important;
+  border-radius: 8px !important;
+}
+
+/* Statistic icon chips — neutral glass, no rainbow */
+.ant-statistic .ant-statistic-content-prefix {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  margin-inline-end: 8px;
+  border-radius: 8px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.85), rgba(230, 238, 248, 0.65));
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 1px 3px rgba(31, 62, 98, 0.12);
+  color: var(--ant-color-text) !important;
+  font-size: 16px;
+  transition: transform 0.2s ease;
+}
+
+body.dark .ant-statistic .ant-statistic-content-prefix {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.05));
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 1px 3px rgba(0, 0, 0, 0.3);
+  color: #cfe4ff !important;
+}
+
+.ant-statistic .ant-statistic-content-prefix .anticon {
+  font-size: 16px;
+}
+
+.ant-statistic:hover .ant-statistic-content-prefix {
+  transform: translateY(-1px);
+}
+
+/* Card title accent bar — single cool blue, Aero style */
+.ant-card .ant-card-head-title::before {
+  content: '';
+  display: inline-block;
+  width: 4px;
+  height: 15px;
+  margin-inline-end: 10px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #7cc0ff, #3f8ee0);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  vertical-align: -2px;
 }
 
 /* Tables inside glass cards */
@@ -120,5 +236,5 @@ body {
 }
 
 .ant-table-wrapper .ant-table-thead > tr > th {
-  background: rgba(124, 140, 255, 0.06) !important;
+  background: rgba(90, 169, 255, 0.08) !important;
 }

@@ -218,6 +218,8 @@
       "connectionCount": "Статистика з'єднання",
       "ipAddresses": "IP-адреси",
       "toggleIpVisibility": "Перемкнути видимість IP",
+      "regionLookupTitle": "Визначення регіону користувача",
+      "regionLookupHint": "Автовизначення регіону IP клієнта (приблизно)",
       "overallSpeed": "Загальна швидкість",
       "upload": "Завантаження",
       "download": "Завантажити",

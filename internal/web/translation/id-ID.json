@@ -218,6 +218,8 @@
       "connectionCount": "Statistik Koneksi",
       "ipAddresses": "Alamat IP",
       "toggleIpVisibility": "Alihkan visibilitas IP",
+      "regionLookupTitle": "Pencarian wilayah pengguna",
+      "regionLookupHint": "Pencarian otomatis wilayah IP klien (perkiraan)",
       "overallSpeed": "Kecepatan keseluruhan",
       "upload": "Unggah",
       "download": "Unduh",

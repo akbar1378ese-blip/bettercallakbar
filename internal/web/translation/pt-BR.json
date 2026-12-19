@@ -218,6 +218,8 @@
       "connectionCount": "Estatísticas de Conexão",
       "ipAddresses": "Endereços IP",
       "toggleIpVisibility": "Alternar visibilidade do IP",
+      "regionLookupTitle": "Consulta de região do usuário",
+      "regionLookupHint": "Consulta automática da região do IP do cliente (aprox.)",
       "overallSpeed": "Velocidade geral",
       "upload": "Upload",
       "download": "Download",

@@ -218,6 +218,8 @@
       "connectionCount": "تعداد کانکشن ها",
       "ipAddresses": "آدرس‌های IP",
       "toggleIpVisibility": "تغییر وضعیت نمایش IP",
+      "regionLookupTitle": "جستجوی منطقه کاربر",
+      "regionLookupHint": "جستجوی خودکار منطقه IP کاربر (تقریبی)",
       "overallSpeed": "سرعت کلی",
       "upload": "آپلود",
       "download": "دانلود",

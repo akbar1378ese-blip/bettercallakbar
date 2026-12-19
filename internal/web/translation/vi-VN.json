@@ -218,6 +218,8 @@
       "connectionCount": "Số lượng kết nối",
       "ipAddresses": "Địa chỉ IP",
       "toggleIpVisibility": "Chuyển đổi hiển thị IP",
+      "regionLookupTitle": "Tra cứu khu vực người dùng",
+      "regionLookupHint": "Tự động tra cứu khu vực IP của client (xấp xỉ)",
       "overallSpeed": "Tốc độ tổng thể",
       "upload": "Tải lên",
       "download": "Tải xuống",

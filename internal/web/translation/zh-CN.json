@@ -218,6 +218,8 @@
       "connectionCount": "连接数",
       "ipAddresses": "IP地址",
       "toggleIpVisibility": "切换IP可见性",
+      "regionLookupTitle": "用户地区查询",
+      "regionLookupHint": "自动查询客户端 IP 地区（近似）",
       "overallSpeed": "整体速度",
       "upload": "上传",
       "download": "下载",

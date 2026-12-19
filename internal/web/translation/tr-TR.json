@@ -218,6 +218,8 @@
       "connectionCount": "Bağlantı İstatistikleri",
       "ipAddresses": "IP Adresleri",
       "toggleIpVisibility": "IP görünürlüğünü değiştir",
+      "regionLookupTitle": "Kullanıcı Bölge Sorgulama",
+      "regionLookupHint": "İstemci IP bölgesini otomatik sorgula (yaklaşık)",
       "overallSpeed": "Genel Hız",
       "upload": "Yükleme",
       "download": "İndirme",

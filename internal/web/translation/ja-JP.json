@@ -218,6 +218,8 @@
       "connectionCount": "接続数",
       "ipAddresses": "IPアドレス",
       "toggleIpVisibility": "IPの表示を切り替える",
+      "regionLookupTitle": "ユーザー地域検索",
+      "regionLookupHint": "クライアント IP の地域を自動検索（概算）",
       "overallSpeed": "全体の速度",
       "upload": "アップロード",
       "download": "ダウンロード",
