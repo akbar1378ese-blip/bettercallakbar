@@ -2,6 +2,12 @@
 
 Notable bettercallakbar changes are documented here.
 
+## 3.3.13
+
+### Changed
+
+- UI theme cleanup: replaced heavy/gaudy polish with a cleaner modern style, fixed sidebar menu spacing/gaps, and simplified brand styling.
+
 ## 3.3.12
 
 ### Fixed
