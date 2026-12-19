@@ -1,19 +1,62 @@
-/* Clean modern polish */
+/* Soft Glass theme */
 :root {
-  --bca-radius: 14px;
+  --bca-accent: #7c8cff;
+  --bca-accent-2: #9b7bff;
+  --bca-surface: rgba(255, 255, 255, 0.62);
+  --bca-surface-border: rgba(255, 255, 255, 0.45);
+  --bca-surface-shadow: 0 10px 30px rgba(31, 41, 55, 0.08);
+}
+
+body {
+  background:
+    radial-gradient(900px 420px at 8% -5%, rgba(124, 140, 255, 0.20), transparent 60%),
+    radial-gradient(700px 360px at 92% 0%, rgba(155, 123, 255, 0.16), transparent 58%),
+    linear-gradient(180deg, #eef2ff 0%, #f7f8fc 100%);
+}
+
+[data-theme='dark'] body,
+.dark body {
+  background:
+    radial-gradient(900px 420px at 8% -5%, rgba(124, 140, 255, 0.16), transparent 60%),
+    radial-gradient(700px 360px at 92% 0%, rgba(155, 123, 255, 0.12), transparent 58%),
+    linear-gradient(180deg, #14161c 0%, #181a21 100%);
+}
+
+/* Glass cards */
+.ant-card {
+  background: rgba(255, 255, 255, 0.58) !important;
+  backdrop-filter: blur(14px) saturate(120%);
+  -webkit-backdrop-filter: blur(14px) saturate(120%);
+  border: 1px solid rgba(255, 255, 255, 0.55) !important;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.5) !important;
+  border-radius: 20px !important;
+}
+
+[data-theme='dark'] .ant-card,
+.dark .ant-card,
+.is-dark .ant-card {
+  background: rgba(35, 37, 43, 0.62) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
 }
 
 /* Sidebar */
+.ant-layout-sider {
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
 .ant-layout-sider .ant-menu-inline .ant-menu-item,
 .ant-layout-sider .ant-menu-inline .ant-menu-submenu-title {
-  margin-block: 2px;
-  border-radius: 10px;
+  margin-block: 4px;
+  border-radius: 12px;
   height: 42px;
   line-height: 42px;
 }
 
 .ant-layout-sider .ant-menu {
   padding-inline: 8px;
+  background: transparent !important;
 }
 
 .ant-layout-sider .ant-menu-item .anticon,
@@ -23,13 +66,10 @@
 
 .ant-layout-sider .ant-menu-item-selected {
   font-weight: 600;
+  box-shadow: inset 0 0 0 1px rgba(124, 140, 255, 0.18);
 }
 
-/* Brand - clean, modern */
-.brand-title {
-  gap: 1px;
-}
-
+/* Brand */
 .brand-title-top {
   font-size: 10px;
   font-weight: 700;
@@ -43,32 +83,42 @@
   font-weight: 800;
   letter-spacing: -0.2px;
   color: var(--ant-color-text);
-  background: none;
-  -webkit-background-clip: unset;
-  background-clip: unset;
-  animation: none;
 }
 
-/* Smoother controls */
-.ant-btn,
+/* Spacing rhythm */
+.ant-row {
+  row-gap: 16px;
+}
+
+.content-area {
+  padding: 20px !important;
+}
+
+@media (min-width: 992px) {
+  .content-area {
+    padding: 24px !important;
+  }
+}
+
+/* Controls */
+.ant-btn {
+  border-radius: 10px;
+}
+
 .ant-input,
+.ant-input-affix-wrapper,
 .ant-select-selector,
-.ant-input-number,
-.ant-picker {
-  transition: all 0.18s ease;
+.ant-picker,
+.ant-input-number {
+  border-radius: 10px !important;
 }
 
-/* Tables */
-.ant-table-wrapper .ant-table {
-  border-radius: 12px;
+/* Tables inside glass cards */
+.ant-table-wrapper .ant-table,
+.ant-table-wrapper .ant-table-container {
+  background: transparent !important;
 }
 
-/* Reduce excessive visual noise */
-.ant-card-head {
-  min-height: 52px;
-}
-
-/* Page content rhythm */
-.content-area > * + * {
-  margin-top: 16px;
+.ant-table-wrapper .ant-table-thead > tr > th {
+  background: rgba(124, 140, 255, 0.06) !important;
 }

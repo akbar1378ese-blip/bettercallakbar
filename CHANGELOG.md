@@ -2,6 +2,12 @@
 
 Notable bettercallakbar changes are documented here.
 
+## 3.3.14
+
+### Changed
+
+- UI theme: Soft Glass style (frosted glass cards, softer gradient background, rounder surfaces, cleaner spacing).
+
 ## 3.3.13
 
 ### Changed
