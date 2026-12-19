@@ -70,10 +70,22 @@ func rejectPrivateHost(ctx context.Context, hostname string) error {
 	}
 	ips, err := net.DefaultResolver.LookupIPAddr(ctx, hostname)
 	if err != nil {
+		// DNS resolution can fail transiently (timeout/network issues) on some panels.
+		// Do not block save/preview in that case; actual fetch will still fail naturally.
+		// Keep hard blocking for names that resolve to private/internal IPs.
+		if dnsErr, ok := err.(*net.DNSError); ok {
+			if dnsErr.Timeout() || dnsErr.Temporary() {
+				return nil
+			}
+		}
+		low := strings.ToLower(err.Error())
+		if strings.Contains(low, "i/o timeout") || strings.Contains(low, "temporary failure") || strings.Contains(low, "server misbehaving") {
+			return nil
+		}
 		return fmt.Errorf("cannot resolve host %s: %w", hostname, err)
 	}
 	if len(ips) == 0 {
-		return fmt.Errorf("host %s has no IP addresses", hostname)
+		return nil
 	}
 	for _, ipAddr := range ips {
 		if isBlockedIP(ipAddr.IP) {

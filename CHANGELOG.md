@@ -2,6 +2,16 @@
 
 Notable bettercallakbar changes are documented here.
 
+## 3.3.12
+
+### Fixed
+
+- Outbound subscription URL validation: transient DNS lookup timeout/failure no longer blocks save/preview for public hostnames (private/internal resolved IPs are still blocked).
+
+### Changed
+
+- UI visual polish: subtle animated gradient background, livelier sidebar/menu hover, smoother card/button transitions, and refreshed brand styling.
+
 ## 3.3.11
 
 ### Fixed

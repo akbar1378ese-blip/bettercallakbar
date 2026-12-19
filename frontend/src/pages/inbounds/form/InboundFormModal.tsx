@@ -662,7 +662,9 @@ export default function InboundFormModal({
       >
         <Select
           value={wEgress === 'ipv4' || wEgress === 'ipv6' ? wEgress : 'default'}
-          onChange={(v) => setV('egress', v)}
+          onChange={(v) => {
+            methods.setValue('egress' as never, v as never, { shouldDirty: true, shouldTouch: true });
+          }}
           options={[
             { value: 'default', label: t('pages.inbounds.form.egressOptions.default', 'Default') },
             { value: 'ipv4', label: t('pages.inbounds.form.egressOptions.ipv4', 'IPv4') },
