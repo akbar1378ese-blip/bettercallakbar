@@ -261,7 +261,7 @@ export default function IndexPage() {
                     <StatusCard status={status} isMobile={isMobile} onEditSwap={() => setSwapOpen(true)} />
                   </Col>
 
-                  <Col xs={24} lg={12}>
+                  <Col xs={24} lg={24}>
                     <XrayStatusCard
                       status={status}
                       isMobile={isMobile}
@@ -276,7 +276,7 @@ export default function IndexPage() {
                     />
                   </Col>
 
-                  <Col xs={24} lg={12}>
+                  <Col xs={24} lg={24}>
                     <Card
                       title={t('menu.link')}
                       hoverable
@@ -297,7 +297,7 @@ export default function IndexPage() {
                     />
                   </Col>
 
-                  <Col xs={24} lg={12}>
+                  <Col xs={24} lg={24}>
                     <Card
                       title={
                         <Space>
@@ -349,7 +349,7 @@ export default function IndexPage() {
 
 
 
-                  <Col xs={24} lg={12}>
+                  <Col xs={24} lg={24}>
                     <Card title={t('pages.index.operationHours')} hoverable>
                       <Row gutter={isMobile ? [8, 8] : 0}>
                         <Col span={12}>
@@ -370,7 +370,7 @@ export default function IndexPage() {
                     </Card>
                   </Col>
 
-                  <Col xs={24} lg={12}>
+                  <Col xs={24} lg={24}>
                     <Card title={t('usage')} hoverable>
                       <Row gutter={isMobile ? [8, 8] : 0}>
                         <Col span={12}>
@@ -391,7 +391,7 @@ export default function IndexPage() {
                     </Card>
                   </Col>
 
-                  <Col xs={24} lg={12}>
+                  <Col xs={24} lg={24}>
                     <Card title={t('pages.index.overallSpeed')} hoverable>
                       <Row gutter={isMobile ? [8, 8] : 0}>
                         <Col span={12}>
@@ -414,7 +414,7 @@ export default function IndexPage() {
                     </Card>
                   </Col>
 
-                  <Col xs={24} lg={12}>
+                  <Col xs={24} lg={24}>
                     <Card title={t('pages.index.totalData')} hoverable>
                       <Row gutter={isMobile ? [8, 8] : 0}>
                         <Col span={12}>
@@ -435,7 +435,7 @@ export default function IndexPage() {
                     </Card>
                   </Col>
 
-                  <Col xs={24} lg={12}>
+                  <Col xs={24} lg={24}>
                     <Card title={t('pages.index.regionLookupTitle')} hoverable>
                       <Space>
                         <Switch checked={autoGeoLookup} onChange={(v) => { setAutoGeoLookup(v); localStorage.setItem('autoGeoLookup', v ? '1' : '0'); }} />
@@ -444,7 +444,7 @@ export default function IndexPage() {
                     </Card>
                   </Col>
 
-                  <Col xs={24} lg={12}>
+                  <Col xs={24} lg={24}>
                     <Card
                       title={t('pages.index.ipAddresses')}
                       hoverable
@@ -494,7 +494,7 @@ export default function IndexPage() {
                     </Card>
                   </Col>
 
-                  <Col xs={24} lg={12}>
+                  <Col xs={24} lg={24}>
                     <Card
                       title={(
                         <Space>
@@ -569,7 +569,7 @@ export default function IndexPage() {
                     </Card>
                   </Col>
 
-                  <Col xs={24} lg={12}>
+                  <Col xs={24} lg={24}>
                     <Card title={t('pages.index.connectionCount')} hoverable>
                       <Row gutter={isMobile ? [8, 8] : 0}>
                         <Col span={12}>

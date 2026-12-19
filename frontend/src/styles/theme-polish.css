@@ -1,25 +1,29 @@
-/* Windows 7 Aero Glass theme */
+/* Windows 7 Aero Blue theme — deep blue palette with white text */
 :root {
-  --bca-accent: #5aa9ff;
-  --bca-surface: rgba(255, 255, 255, 0.62);
-  --bca-surface-border: rgba(255, 255, 255, 0.45);
-  --bca-surface-shadow: 0 10px 30px rgba(31, 41, 55, 0.08);
+  --bca-aero-bg-1: #082a4a;
+  --bca-aero-bg-2: #0c355c;
+  --bca-aero-bg-3: #103f6d;
+  --bca-aero-bg-4: #154b7d;
+  --bca-aero-card-1: #123a60;
+  --bca-aero-card-2: #103555;
+  --bca-aero-card-3: #0d2d4a;
+  --bca-aero-border: rgba(255, 255, 255, 0.28);
+  --bca-aero-text: #ffffff;
+  --bca-aero-text-soft: #cfe6fa;
 }
 
-body {
-  background:
-    radial-gradient(900px 420px at 8% -5%, rgba(90, 169, 255, 0.16), transparent 60%),
-    radial-gradient(700px 360px at 92% 0%, rgba(120, 180, 255, 0.12), transparent 58%),
-    linear-gradient(180deg, #dfe9f5 0%, #eef2f7 100%);
-}
-
+/* Deep blue wallpaper + soft light rays (no harsh white glare) */
+body,
 body.dark {
   background:
-    radial-gradient(900px 420px at 8% -5%, rgba(90, 169, 255, 0.14), transparent 60%),
-    radial-gradient(700px 360px at 92% 0%, rgba(120, 180, 255, 0.10), transparent 58%),
-    linear-gradient(180deg, #171a20 0%, #1b1f27 100%);
+    radial-gradient(1000px 600px at 15% 0%, rgba(90, 160, 230, 0.16), transparent 60%),
+    radial-gradient(900px 600px at 90% 10%, rgba(80, 150, 220, 0.12), transparent 58%),
+    linear-gradient(180deg, var(--bca-aero-bg-1) 0%, var(--bca-aero-bg-2) 40%, var(--bca-aero-bg-3) 75%, var(--bca-aero-bg-4) 100%) !important;
+  background-attachment: fixed !important;
+  background-color: var(--bca-aero-bg-2) !important;
 }
 
+/* Pages and layout are transparent so the wallpaper shows through */
 .index-page,
 .clients-page,
 .inbounds-page,
@@ -28,63 +32,136 @@ body.dark {
 .nodes-page,
 .groups-page,
 .api-docs-page {
-  background:
-    radial-gradient(900px 420px at 10% -6%, rgba(90, 169, 255, 0.13), transparent 62%),
-    radial-gradient(720px 380px at 94% 4%, rgba(120, 180, 255, 0.10), transparent 58%),
-    radial-gradient(1000px 700px at 50% 130%, rgba(90, 169, 255, 0.08), transparent 65%),
-    var(--bg-page);
+  background: transparent !important;
 }
 
-/* Glass cards — unprefixed declaration kept last so the minifier retains it */
-.ant-card {
-  -webkit-backdrop-filter: blur(14px) saturate(120%);
-  backdrop-filter: blur(14px) saturate(120%);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.52)) !important;
-  border: 1px solid rgba(255, 255, 255, 0.75) !important;
-  box-shadow:
-    0 8px 24px rgba(31, 62, 98, 0.10),
-    inset 0 1px 0 rgba(255, 255, 255, 0.95),
-    inset 0 -18px 32px rgba(120, 170, 230, 0.08) !important;
-  border-radius: 14px !important;
+.ant-layout,
+.ant-layout-content,
+.ant-layout-has-sider {
+  background: transparent !important;
 }
 
+/* Aero glass cards — deep blue gradient with strong contrast */
+.ant-card,
 body.dark .ant-card {
-  background: linear-gradient(180deg, rgba(70, 78, 92, 0.55), rgba(38, 42, 50, 0.62)) !important;
-  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  -webkit-backdrop-filter: blur(10px) saturate(110%);
+  backdrop-filter: blur(10px) saturate(110%);
+  background: linear-gradient(
+    180deg,
+    var(--bca-aero-card-1) 0%,
+    var(--bca-aero-card-2) 45%,
+    var(--bca-aero-card-3) 100%
+  ) !important;
+  border: 1px solid var(--bca-aero-border) !important;
+  border-radius: 8px !important;
+  color: var(--bca-aero-text) !important;
   box-shadow:
-    0 10px 28px rgba(0, 0, 0, 0.30),
-    inset 0 1px 0 rgba(255, 255, 255, 0.22),
-    inset 0 -22px 36px rgba(90, 169, 255, 0.05) !important;
+    inset 0 1px 0 rgba(255, 255, 255, 0.20),
+    0 6px 18px rgba(2, 14, 30, 0.42) !important;
 }
 
-/* Glossy top edge on card headers (Aero highlight) */
-.ant-card .ant-card-head {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0)) !important;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.55) !important;
-}
-
+/* Slightly darker glossy title bar for contrast */
+.ant-card .ant-card-head,
 body.dark .ant-card .ant-card-head {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0)) !important;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.10) !important;
+  background: linear-gradient(180deg, #103555 0%, #0d2d4a 100%) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.20) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24) !important;
+  color: #ffffff !important;
 }
 
-/* Glass sidebar */
-.ant-layout-sider {
-  -webkit-backdrop-filter: blur(16px) saturate(140%);
-  backdrop-filter: blur(16px) saturate(140%);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.80), rgba(238, 244, 252, 0.72)) !important;
-  border-right: 1px solid rgba(255, 255, 255, 0.85) !important;
-  box-shadow: inset -1px 0 0 rgba(150, 180, 220, 0.25), 2px 0 12px rgba(31, 62, 98, 0.08) !important;
+.ant-card .ant-card-head-title {
+  color: #ffffff !important;
+  font-weight: 700;
+  text-shadow: 0 1px 2px rgba(0, 10, 25, 0.55);
 }
 
-body.dark .ant-layout-sider {
-  background: linear-gradient(180deg, rgba(48, 53, 63, 0.85), rgba(30, 33, 40, 0.88)) !important;
-  border-right: 1px solid rgba(255, 255, 255, 0.10) !important;
-  box-shadow: inset -1px 0 0 rgba(0, 0, 0, 0.4), 2px 0 14px rgba(0, 0, 0, 0.28) !important;
+.ant-card .ant-card-head-title::before {
+  content: '';
+  display: inline-block;
+  width: 4px;
+  height: 15px;
+  margin-inline-end: 10px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #d9f1ff, #8ec8f5);
+  box-shadow: 0 0 5px rgba(130, 200, 255, 0.6);
+  vertical-align: -2px;
 }
 
-/* Equal-height cards in dashboard rows: cards fill their column, action
-   rows distribute evenly so no dead space sits under short cards */
+/* Card text */
+.ant-card .ant-card-body {
+  color: #ffffff;
+}
+
+.ant-statistic .ant-statistic-title {
+  color: var(--bca-aero-text-soft) !important;
+  font-weight: 500;
+}
+
+.ant-statistic .ant-statistic-content {
+  color: #ffffff !important;
+  font-weight: 700;
+  text-shadow: 0 1px 2px rgba(0, 10, 25, 0.45);
+}
+
+.ant-statistic .ant-statistic-content-suffix {
+  color: var(--bca-aero-text-soft) !important;
+}
+
+/* Glass icon chips — subtle, not glaring */
+.ant-statistic .ant-statistic-content-prefix {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  margin-inline-end: 8px;
+  border-radius: 8px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.04)) !important;
+  border: 1px solid rgba(255, 255, 255, 0.28) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), 0 1px 3px rgba(0, 10, 25, 0.35) !important;
+  color: #ffffff !important;
+  font-size: 16px;
+  transition: transform 0.2s ease;
+}
+
+.ant-statistic .ant-statistic-content-prefix .anticon {
+  font-size: 16px;
+}
+
+.ant-statistic:hover .ant-statistic-content-prefix {
+  transform: translateY(-1px);
+}
+
+/* Card actions */
+.ant-card .ant-card-actions,
+body.dark .ant-card .ant-card-actions {
+  background: linear-gradient(180deg, #103555 0%, #0c2944 100%) !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.18) !important;
+}
+
+.ant-card .ant-card-actions > li,
+.ant-card .ant-card-actions .action {
+  color: #ffffff !important;
+}
+
+.ant-card .ant-card-actions > li:not(:last-child) {
+  border-inline-end: 1px solid rgba(255, 255, 255, 0.16) !important;
+}
+
+.ant-card .ant-card-actions .anticon {
+  color: #ffffff !important;
+}
+
+/* Circular gauges: light-blue glow */
+.ant-progress-circle .ant-progress-circle-path {
+  filter: drop-shadow(0 0 5px rgba(110, 200, 255, 0.75));
+}
+
+.ant-progress-circle .ant-progress-circle-trail {
+  stroke: rgba(255, 255, 255, 0.16) !important;
+}
+
+/* Equal-height cards + clean action wrapping */
 .index-page .ant-row > .ant-col {
   display: flex;
 }
@@ -119,11 +196,54 @@ body.dark .ant-layout-sider {
   padding-block: 8px;
 }
 
-/* Sidebar */
+/* Aero sidebar — deep blue gradient */
+.ant-layout-sider,
+body.dark .ant-layout-sider {
+  -webkit-backdrop-filter: blur(10px) saturate(110%);
+  backdrop-filter: blur(10px) saturate(110%);
+  background: linear-gradient(180deg, #123a60 0%, #103555 45%, #0b2842 100%) !important;
+  border-right: 1px solid rgba(255, 255, 255, 0.20) !important;
+  box-shadow:
+    inset -1px 0 0 rgba(255, 255, 255, 0.10),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    2px 0 14px rgba(2, 14, 30, 0.42) !important;
+}
+
+.ant-layout-sider .ant-menu,
+.ant-layout-sider .ant-menu-item,
+.ant-layout-sider .ant-menu-submenu-title {
+  color: #f0f8ff !important;
+}
+
+.ant-layout-sider .ant-menu-item .anticon,
+.ant-layout-sider .ant-menu-submenu-title .anticon {
+  color: #ffffff !important;
+}
+
+.ant-layout-sider .ant-menu-item:hover,
+.ant-layout-sider .ant-menu-submenu-title:hover {
+  background: rgba(255, 255, 255, 0.10) !important;
+  color: #ffffff !important;
+}
+
+.ant-layout-sider .ant-menu-item-selected {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0.14)) !important;
+  border: 1px solid rgba(255, 255, 255, 0.60) !important;
+  color: #082a4a !important;
+  font-weight: 600;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.70),
+    0 1px 4px rgba(0, 10, 25, 0.30) !important;
+}
+
+.ant-layout-sider .ant-menu-item-selected .anticon {
+  color: #082a4a !important;
+}
+
 .ant-layout-sider .ant-menu-inline .ant-menu-item,
 .ant-layout-sider .ant-menu-inline .ant-menu-submenu-title {
   margin-block: 4px;
-  border-radius: 10px;
+  border-radius: 8px;
   height: 42px;
   line-height: 42px;
 }
@@ -138,10 +258,17 @@ body.dark .ant-layout-sider {
   font-size: 17px;
 }
 
-.ant-layout-sider .ant-menu-item-selected {
-  font-weight: 600;
-  background: linear-gradient(180deg, rgba(90, 169, 255, 0.28), rgba(90, 169, 255, 0.16)) !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 0 0 1px rgba(90, 169, 255, 0.45) !important;
+/* Collapse trigger at sidebar bottom */
+.ant-layout-sider .ant-layout-sider-trigger,
+.ant-layout-sider-trigger {
+  background: linear-gradient(180deg, #103555 0%, #0c2944 100%) !important;
+  color: #ffffff !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.20) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
+}
+
+.ant-layout-sider-trigger .anticon {
+  color: #ffffff !important;
 }
 
 /* Brand */
@@ -150,14 +277,14 @@ body.dark .ant-layout-sider {
   font-weight: 700;
   letter-spacing: 1.4px;
   text-transform: uppercase;
-  color: var(--ant-color-text-tertiary);
+  color: rgba(210, 232, 248, 0.85) !important;
 }
 
 .brand-title-bottom {
   font-size: 17px;
   font-weight: 800;
   letter-spacing: -0.2px;
-  color: var(--ant-color-text);
+  color: #ffffff !important;
 }
 
 /* Spacing rhythm */
@@ -173,7 +300,7 @@ body.dark .ant-layout-sider {
 
 /* Controls */
 .ant-btn {
-  border-radius: 8px;
+  border-radius: 6px;
 }
 
 .ant-input,
@@ -181,52 +308,7 @@ body.dark .ant-layout-sider {
 .ant-select-selector,
 .ant-picker,
 .ant-input-number {
-  border-radius: 8px !important;
-}
-
-/* Statistic icon chips — neutral glass, no rainbow */
-.ant-statistic .ant-statistic-content-prefix {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  margin-inline-end: 8px;
-  border-radius: 8px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.85), rgba(230, 238, 248, 0.65));
-  border: 1px solid rgba(255, 255, 255, 0.9);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 1px 3px rgba(31, 62, 98, 0.12);
-  color: var(--ant-color-text) !important;
-  font-size: 16px;
-  transition: transform 0.2s ease;
-}
-
-body.dark .ant-statistic .ant-statistic-content-prefix {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.05));
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 1px 3px rgba(0, 0, 0, 0.3);
-  color: #cfe4ff !important;
-}
-
-.ant-statistic .ant-statistic-content-prefix .anticon {
-  font-size: 16px;
-}
-
-.ant-statistic:hover .ant-statistic-content-prefix {
-  transform: translateY(-1px);
-}
-
-/* Card title accent bar — single cool blue, Aero style */
-.ant-card .ant-card-head-title::before {
-  content: '';
-  display: inline-block;
-  width: 4px;
-  height: 15px;
-  margin-inline-end: 10px;
-  border-radius: 3px;
-  background: linear-gradient(180deg, #7cc0ff, #3f8ee0);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
-  vertical-align: -2px;
+  border-radius: 6px !important;
 }
 
 /* Tables inside glass cards */
@@ -236,5 +318,12 @@ body.dark .ant-statistic .ant-statistic-content-prefix {
 }
 
 .ant-table-wrapper .ant-table-thead > tr > th {
-  background: rgba(90, 169, 255, 0.08) !important;
+  background: rgba(255, 255, 255, 0.10) !important;
+  color: #ffffff !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.20) !important;
+}
+
+.ant-table-wrapper .ant-table-tbody > tr > td {
+  color: #ffffff !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.10) !important;
 }

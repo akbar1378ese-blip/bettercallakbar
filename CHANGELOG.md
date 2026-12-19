@@ -2,6 +2,13 @@
 
 Notable bettercallakbar changes are documented here.
 
+## 3.3.16
+
+### Changed
+
+- UI theme: deep Windows 7 Aero blue palette (dark blue wallpaper, blue glass cards/sidebar, white readable text, glossy highlights).
+- Dashboard layout: single-column full-width cards on the overview page for a cleaner stacked view.
+
 ## 3.3.15
 
 ### Changed
