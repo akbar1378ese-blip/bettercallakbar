@@ -17,9 +17,11 @@ export class AllSetting {
   datepicker: 'gregorian' | 'jalalian' = 'gregorian';
   tgBotEnable = false;
   tgBotToken = '';
+  tgBotProxy = '';
   tgBotAPIServer = '';
   tgBotChatId = '';
   tgRunTime = '@daily';
+  tgBackupRunTime = '';
   tgBotBackup = false;
   tgCpu = 80;
   tgMemory = 80;

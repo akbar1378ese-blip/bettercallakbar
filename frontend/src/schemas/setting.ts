@@ -25,6 +25,7 @@ export const AllSettingSchema = z.object({
   tgBotAPIServer: z.string().optional(),
   tgBotChatId: z.string().optional(),
   tgRunTime: z.string().optional(),
+  tgBackupRunTime: z.string().optional(),
   tgBotBackup: z.boolean().optional(),
   tgCpu: z.number().int().min(0).max(100).optional(),
   tgLang: z.string().optional(),

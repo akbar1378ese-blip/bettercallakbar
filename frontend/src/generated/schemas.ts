@@ -269,6 +269,9 @@ export const SCHEMAS: Record<string, unknown> = {
         "minimum": 0,
         "type": "integer"
       },
+      "tgBackupRunTime": {
+        "type": "string"
+      },
       "tgBotAPIServer": {
         "type": "string"
       },
@@ -421,6 +424,7 @@ export const SCHEMAS: Record<string, unknown> = {
       "subTitle",
       "subURI",
       "subUpdates",
+      "tgBackupRunTime",
       "tgBotAPIServer",
       "tgBotBackup",
       "tgBotChatId",
@@ -737,6 +741,9 @@ export const SCHEMAS: Record<string, unknown> = {
         "minimum": 0,
         "type": "integer"
       },
+      "tgBackupRunTime": {
+        "type": "string"
+      },
       "tgBotAPIServer": {
         "type": "string"
       },
@@ -896,6 +903,7 @@ export const SCHEMAS: Record<string, unknown> = {
       "subTitle",
       "subURI",
       "subUpdates",
+      "tgBackupRunTime",
       "tgBotAPIServer",
       "tgBotBackup",
       "tgBotChatId",
@@ -1145,6 +1153,12 @@ export const SCHEMAS: Record<string, unknown> = {
         "description": "Security method",
         "type": "string"
       },
+      "sponsorEnabled": {
+        "type": "boolean"
+      },
+      "sponsorPort": {
+        "type": "integer"
+      },
       "subId": {
         "description": "Subscription identifier",
         "type": "string"
@@ -1289,6 +1303,12 @@ export const SCHEMAS: Record<string, unknown> = {
       "security": {
         "type": "string"
       },
+      "sponsorEnabled": {
+        "type": "boolean"
+      },
+      "sponsorPort": {
+        "type": "integer"
+      },
       "subId": {
         "type": "string"
       },
@@ -1338,6 +1358,8 @@ export const SCHEMAS: Record<string, unknown> = {
       "reverse",
       "secret",
       "security",
+      "sponsorEnabled",
+      "sponsorPort",
       "subId",
       "tgId",
       "totalGB",
@@ -1827,6 +1849,15 @@ export const SCHEMAS: Record<string, unknown> = {
         "format": "int64",
         "type": "integer"
       },
+      "egress": {
+        "description": "Egress controls the outbound IP family for traffic entering this inbound.\nEmpty/\"default\" keeps Xray routing/default outbound behavior.\n\"ipv4\"/\"ipv6\" force the corresponding IP family via dedicated freedom outbounds.",
+        "enum": [
+          "default",
+          "ipv4",
+          "ipv6"
+        ],
+        "type": "string"
+      },
       "enable": {
         "description": "Whether the inbound is enabled",
         "example": true,
@@ -1950,6 +1981,7 @@ export const SCHEMAS: Record<string, unknown> = {
     "required": [
       "clientStats",
       "down",
+      "egress",
       "enable",
       "expiryTime",
       "id",

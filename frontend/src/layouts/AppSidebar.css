@@ -24,9 +24,11 @@
 }
 
 .sider-brand-collapsed {
+  flex-direction: column;
   justify-content: center;
+  gap: 6px;
   font-size: 18px;
-  padding: 16px 0;
+  padding: 12px 0;
   letter-spacing: 0;
 }
 
@@ -83,7 +85,7 @@
   font-weight: 800;
   font-size: 18px;
   color: #fff;
-  background: linear-gradient(135deg, #1677ff 0%, #6366f1 100%);
+  background: var(--bca-brand-collapsed-gradient, linear-gradient(135deg, #1677ff 0%, #6366f1 100%));
   box-shadow: 0 8px 18px rgba(22, 119, 255, 0.28);
   overflow: visible;
 }
@@ -323,12 +325,12 @@
 
 body.dark .ant-drawer-content,
 body.dark .ant-drawer-body {
-  background-color: #15161a;
+  background-color: var(--bca-drawer-bg, #15161a);
 }
 
 html[data-theme="ultra-dark"] body.dark .ant-drawer-content,
 html[data-theme="ultra-dark"] body.dark .ant-drawer-body {
-  background-color: #050507;
+  background-color: var(--bca-drawer-bg-ultra, #050507);
 }
 
 body.dark .ant-drawer-body .drawer-menu,
@@ -398,4 +400,134 @@ html[data-theme="ultra-dark"] body.dark .sidebar-theme-cycle:hover,
 html[data-theme="ultra-dark"] body.dark .sider-version:hover,
 html[data-theme="ultra-dark"] body.dark .drawer-close:hover {
   color: #ffffff !important;
+}
+
+/* Theme picker popover */
+.theme-picker-popover .ant-popover-inner {
+  padding: 12px;
+  border-radius: 14px;
+}
+
+.theme-picker-panel {
+  width: 272px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.theme-picker-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.theme-picker-label {
+  font-size: 12px;
+  font-weight: 700;
+  opacity: 0.72;
+  padding-inline: 2px;
+}
+
+.theme-picker-mode {
+  width: 100%;
+}
+
+.theme-picker-mode .ant-segmented-item-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 24px;
+  padding-inline: 4px;
+  font-size: 12px;
+}
+
+.theme-mode-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.theme-swatches {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.theme-swatch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font-size: 12px;
+  text-align: start;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+
+.theme-swatch:hover {
+  background: color-mix(in srgb, var(--ant-color-primary) 12%, transparent);
+}
+
+.theme-swatch:focus-visible {
+  outline: 2px solid var(--ant-color-primary);
+  outline-offset: 1px;
+}
+
+.theme-swatch.is-active {
+  border-color: var(--ant-color-primary);
+  background: color-mix(in srgb, var(--ant-color-primary) 16%, transparent);
+  font-weight: 600;
+}
+
+.theme-swatch-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 2px 6px rgba(0, 10, 25, 0.25);
+  color: #ffffff;
+  font-size: 12px;
+}
+
+.theme-swatch-chip[data-theme-id="aero"] {
+  background: linear-gradient(135deg, #082a4a 0%, #154b7d 55%, #60a5fa 100%);
+}
+
+.theme-swatch-chip[data-theme-id="midnight"] {
+  background: linear-gradient(135deg, #070b1e 0%, #16244f 55%, #818cf8 100%);
+}
+
+.theme-swatch-chip[data-theme-id="emerald"] {
+  background: linear-gradient(135deg, #04231f 0%, #0e4c41 55%, #34d399 100%);
+}
+
+.theme-swatch-chip[data-theme-id="amethyst"] {
+  background: linear-gradient(135deg, #1a0b2e 0%, #3a1d5c 55%, #c084fc 100%);
+}
+
+.theme-swatch-chip[data-theme-id="crimson"] {
+  background: linear-gradient(135deg, #2a0b16 0%, #592035 55%, #fb7185 100%);
+}
+
+.theme-swatch-chip[data-theme-id="amber"] {
+  background: linear-gradient(135deg, #2a1608 0%, #5a3318 55%, #fbbf24 100%);
+}
+
+.theme-swatch-chip[data-theme-id="graphite"] {
+  background: linear-gradient(135deg, #0b0f14 0%, #1f2937 55%, #94a3b8 100%);
+}
+
+.theme-swatch-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

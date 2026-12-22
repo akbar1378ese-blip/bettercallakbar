@@ -1241,6 +1241,7 @@
       "telegramTokenDesc": "'{'@'}BotFather'dan alınan Telegram bot token.",
       "telegramProxy": "SOCKS Proxy",
       "telegramProxyDesc": "Telegram'a bağlanmak için SOCKS5 proxy'sini etkinleştirir. (ayarları kılavuzda belirtilen şekilde ayarlayın)",
+      "telegramIranHint": "Telegram erişiminin kısıtlı olduğu sunucularda (ör. İran), sistem DNS'i engellenmiş bir adres döndürdüğünde doğrudan bağlantı otomatik olarak DNS-over-HTTPS'e geçer. Telegram testi hâlâ başarısız olursa aşağıdaki Proxy alanına çalışan bir SOCKS5/HTTP proxy girin veya botun Xray tünelinizden geçmesi için Panel Outbound ayarını yapılandırın.",
       "telegramAPIServer": "Telegram API Sunucusu",
       "telegramAPIServerDesc": "Kullanılacak Telegram API sunucusu. Varsayılan sunucuyu kullanmak için boş bırakın.",
       "telegramChatId": "Yönetici Sohbet Kimliği",
@@ -1248,6 +1249,7 @@
       "telegramNotifyTime": "Bildirim Zamanı",
       "telegramNotifyTimeDesc": "Telegram botunun periyodik raporları gönderme sıklığı. Hazır bir aralık seçin veya bir crontab ifadesi girmek için Özel'i seçin.",
       "notifyTime": {
+        "inherit": "Raporla aynı",
         "every": "@every — bir aralıkla tekrarla",
         "hourly": "@hourly — her saat",
         "daily": "@daily — her gün 00:00'da",
@@ -1262,6 +1264,8 @@
       },
       "tgNotifyBackup": "Veritabanı Yedeği",
       "tgNotifyBackupDesc": "Bir rapor ile birlikte veritabanı yedek dosyasını gönderir.",
+      "backupNotifyTime": "Yedekleme Zamanı",
+      "backupNotifyTimeDesc": "Veritabanı yedeğinin Telegram yöneticilerine ne sıklıkla gönderileceği. Raporla birlikte göndermek için «Raporla aynı» seçeneğini seçin.",
       "tgNotifyLogin": "Giriş Bildirimi",
       "tgNotifyLoginDesc": "Birisi web panelinize giriş yapmaya çalıştığında kullanıcı adı, IP adresi ve zaman hakkında bildirim almanızı sağlar.",
       "sessionMaxAge": "Oturum Süresi",
@@ -2364,5 +2368,19 @@
   },
   "bulk": {
     "targets": "Targets"
+  },
+  "themePicker": {
+    "mode": "Mod",
+    "light": "Açık",
+    "dark": "Koyu",
+    "ultra": "Ultra Koyu",
+    "palette": "Tema rengi",
+    "aero": "Aero Mavi",
+    "midnight": "Gece Yarısı",
+    "emerald": "Zümrüt",
+    "amethyst": "Ametist",
+    "crimson": "Kızıl",
+    "amber": "Kehribar",
+    "graphite": "Grafit"
   }
 }

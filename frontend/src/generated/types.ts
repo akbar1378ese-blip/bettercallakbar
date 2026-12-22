@@ -82,6 +82,7 @@ export interface AllSetting {
   subTitle: string;
   subURI: string;
   subUpdates: number;
+  tgBackupRunTime: string;
   tgBotAPIServer: string;
   tgBotBackup: boolean;
   tgBotChatId: string;
@@ -187,6 +188,7 @@ export interface AllSettingView {
   subTitle: string;
   subURI: string;
   subUpdates: number;
+  tgBackupRunTime: string;
   tgBotAPIServer: string;
   tgBotBackup: boolean;
   tgBotChatId: string;
@@ -263,6 +265,8 @@ export interface Client {
   reverse?: ClientReverse | null;
   secret?: string;
   security: string;
+  sponsorEnabled?: boolean;
+  sponsorPort?: number;
   subId: string;
   tgId: number;
   totalGB: number;
@@ -304,6 +308,8 @@ export interface ClientRecord {
   reverse: unknown;
   secret: string;
   security: string;
+  sponsorEnabled: boolean;
+  sponsorPort: number;
   subId: string;
   tgId: number;
   totalGB: number;
@@ -415,6 +421,7 @@ export interface HostGroup {
 export interface Inbound {
   clientStats: ClientTraffic[];
   down: number;
+  egress: string;
   enable: boolean;
   expiryTime: number;
   fallbackParent?: FallbackParentInfo | null;

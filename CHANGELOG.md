@@ -2,6 +2,20 @@
 
 Notable bettercallakbar changes are documented here.
 
+## 3.3.17
+
+### Added
+
+- Theme picker at the top of the panel (desktop sidebar, collapsed sidebar and mobile drawer): choose Light, Dark or Ultra Dark plus 7 palettes — Aero Blue (default), Midnight, Emerald, Amethyst, Crimson, Amber and Graphite. The approved default dark Aero Blue look is unchanged.
+- Independent Telegram backup schedule (`tgBackupRunTime`): send database backups on their own cron schedule (for example every 1 hour) instead of only together with the periodic report. Leaving it on "Same as report schedule" keeps the previous behavior.
+
+### Fixed
+
+- Telegram bot API connectivity on servers with restricted or poisoned DNS (such as Iranian servers): direct connections now skip blocked/private system DNS answers and fall back to DNS-over-HTTPS, so `api.telegram.org` resolving to `10.x.x.x` no longer breaks the bot or the API test.
+- Telegram settings now expose the bot proxy field (supports `socks5://`, `socks5h://`, `http://` and `https://`), show a restricted-network hint, reload the bot immediately when the proxy changes, and accept custom API server URLs pointing at local tunnels without rejecting private DNS.
+- Light mode is now a real sky-glass light theme instead of a dark-on-dark wash.
+- Telegram report and backup schedules update immediately after saving settings without restarting the panel.
+
 ## 3.3.16
 
 ### Changed

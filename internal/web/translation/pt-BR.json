@@ -1241,6 +1241,7 @@
       "telegramTokenDesc": "O token do bot do Telegram obtido de '{'@'}BotFather'.",
       "telegramProxy": "Proxy SOCKS",
       "telegramProxyDesc": "Ativa o proxy SOCKS5 para conectar ao Telegram. (ajuste as configurações conforme o guia)",
+      "telegramIranHint": "Em servidores com acesso restrito ao Telegram (ex.: Irã), a conexão direta usa automaticamente DNS-over-HTTPS quando o DNS do sistema retorna um endereço bloqueado. Se o teste do Telegram ainda falhar, configure um proxy SOCKS5/HTTP funcional no campo Proxy abaixo ou configure o Panel Outbound para o bot passar pelo seu túnel Xray.",
       "telegramAPIServer": "Servidor API do Telegram",
       "telegramAPIServerDesc": "O servidor API do Telegram a ser usado. Deixe em branco para usar o servidor padrão.",
       "telegramChatId": "ID de Chat do Administrador",
@@ -1248,6 +1249,7 @@
       "telegramNotifyTime": "Hora da Notificação",
       "telegramNotifyTimeDesc": "Com que frequência o bot do Telegram envia relatórios periódicos. Escolha um intervalo predefinido ou selecione Personalizado para inserir uma expressão crontab.",
       "notifyTime": {
+        "inherit": "Igual ao relatório",
         "every": "@every — repetir em um intervalo",
         "hourly": "@hourly — a cada hora",
         "daily": "@daily — todos os dias às 00:00",
@@ -1262,6 +1264,8 @@
       },
       "tgNotifyBackup": "Backup do Banco de Dados",
       "tgNotifyBackupDesc": "Enviar arquivo de backup do banco de dados junto com o relatório.",
+      "backupNotifyTime": "Horário do Backup",
+      "backupNotifyTimeDesc": "Com que frequência o backup do banco de dados é enviado aos administradores do Telegram. Escolha «Igual ao relatório» para enviá-lo junto com o relatório periódico.",
       "tgNotifyLogin": "Notificação de Login",
       "tgNotifyLoginDesc": "Receba notificações sobre o nome de usuário, endereço IP e horário sempre que alguém tentar fazer login no seu painel web.",
       "sessionMaxAge": "Duração da Sessão",
@@ -2318,5 +2322,19 @@
   },
   "bulk": {
     "targets": "Targets"
+  },
+  "themePicker": {
+    "mode": "Modo",
+    "light": "Claro",
+    "dark": "Escuro",
+    "ultra": "Ultra Escuro",
+    "palette": "Cor do tema",
+    "aero": "Azul Aero",
+    "midnight": "Meia-noite",
+    "emerald": "Esmeralda",
+    "amethyst": "Ametista",
+    "crimson": "Carmesim",
+    "amber": "Âmbar",
+    "graphite": "Grafite"
   }
 }

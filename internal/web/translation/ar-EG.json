@@ -1241,6 +1241,7 @@
       "telegramTokenDesc": "توكن البوت اللي جبت من '{'@'}BotFather'.",
       "telegramProxy": "وكيل SOCKS",
       "telegramProxyDesc": "يفعل بروكسي SOCKS5 للاتصال بـ Telegram. (اضبط الإعدادات حسب الدليل)",
+      "telegramIranHint": "على الخوادم التي يكون فيها الوصول إلى تليجرام مقيدًا (مثل إيران)، يستخدم الاتصال المباشر تلقائيًا DNS-over-HTTPS عندما يعيد DNS الخاص بالنظام عنوانًا محجوبًا. إذا استمر فشل اختبار تليجرام، فاضبط بروكسي SOCKS5/HTTP يعمل في حقل البروكسي أدناه، أو اضبط «خروج اللوحة» (Panel Outbound) في الإعدادات العامة لتوجيه البوت عبر نفق Xray.",
       "telegramAPIServer": "خادم API لتيليجرام",
       "telegramAPIServerDesc": "سيرفر Telegram API المستخدم. سيبه فاضي لاستخدام الافتراضي.",
       "telegramChatId": "ID شات الأدمن",
@@ -1248,6 +1249,7 @@
       "telegramNotifyTime": "وقت الإشعار",
       "telegramNotifyTimeDesc": "عدد مرات إرسال البوت للتقارير الدورية. اختر فترة جاهزة، أو اختر «مخصص» لإدخال تعبير crontab.",
       "notifyTime": {
+        "inherit": "مثل جدول التقرير",
         "every": "@every — التكرار ضمن فترة",
         "hourly": "@hourly — كل ساعة",
         "daily": "@daily — كل يوم الساعة 00:00",
@@ -1262,6 +1264,8 @@
       },
       "tgNotifyBackup": "نسخة احتياطية لقاعدة البيانات",
       "tgNotifyBackupDesc": "ابعت ملف النسخة الاحتياطية لقاعدة البيانات مع التقرير.",
+      "backupNotifyTime": "وقت النسخ الاحتياطي",
+      "backupNotifyTimeDesc": "عدد مرات إرسال نسخة قاعدة البيانات إلى مشرفي تليجرام. اختر «مثل جدول التقرير» لإرسالها مع التقرير الدوري.",
       "tgNotifyLogin": "إشعار بتسجيل الدخول",
       "tgNotifyLoginDesc": "استقبل إشعار بكل محاولة تسجيل دخول للبانل مع اسم المستخدم، الـ IP، والوقت.",
       "sessionMaxAge": "مدة الجلسة",
@@ -2318,5 +2322,19 @@
   },
   "bulk": {
     "targets": "Targets"
+  },
+  "themePicker": {
+    "mode": "وضع العرض",
+    "light": "فاتح",
+    "dark": "داكن",
+    "ultra": "داكن فائق",
+    "palette": "لون السمة",
+    "aero": "أزرق إيرو",
+    "midnight": "منتصف الليل",
+    "emerald": "زمردي",
+    "amethyst": "جمشت",
+    "crimson": "قرمزي",
+    "amber": "كهرماني",
+    "graphite": "جرافيت"
   }
 }

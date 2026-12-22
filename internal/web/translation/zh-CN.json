@@ -1241,6 +1241,7 @@
       "telegramTokenDesc": "从 '{'@'}BotFather' 获取的 Telegram 机器人令牌",
       "telegramProxy": "SOCKS 代理",
       "telegramProxyDesc": "启用 SOCKS5 代理连接到 Telegram（根据指南调整设置）",
+      "telegramIranHint": "在 Telegram 访问受限的服务器上（例如伊朗），当系统 DNS 返回被封锁的地址时，直连会自动回退到 DNS-over-HTTPS。如果 Telegram 测试仍然失败，请在下方代理栏填写可用的 SOCKS5/HTTP 代理，或配置 Panel Outbound 让机器人通过 Xray 隧道连接。",
       "telegramAPIServer": "Telegram API 服务器",
       "telegramAPIServerDesc": "要使用的 Telegram API 服务器。留空以使用默认服务器。",
       "telegramChatId": "管理员聊天 ID",
@@ -1248,6 +1249,7 @@
       "telegramNotifyTime": "通知时间",
       "telegramNotifyTimeDesc": "Telegram 机器人发送周期性报告的频率。选择预设间隔，或选择“自定义”以输入 crontab 表达式。",
       "notifyTime": {
+        "inherit": "与报告计划相同",
         "every": "@every — 按间隔重复",
         "hourly": "@hourly — 每小时",
         "daily": "@daily — 每天 00:00",
@@ -1262,6 +1264,8 @@
       },
       "tgNotifyBackup": "数据库备份",
       "tgNotifyBackupDesc": "发送带有报告的数据库备份文件",
+      "backupNotifyTime": "备份时间",
+      "backupNotifyTimeDesc": "数据库备份发送到 Telegram 管理员的频率。选择“与报告计划相同”则随定期报告一起发送。",
       "tgNotifyLogin": "登录通知",
       "tgNotifyLoginDesc": "当有人试图登录你的面板时显示用户名、IP 地址和时间",
       "sessionMaxAge": "会话时长",
@@ -2318,5 +2322,19 @@
   },
   "bulk": {
     "targets": "Targets"
+  },
+  "themePicker": {
+    "mode": "显示模式",
+    "light": "浅色",
+    "dark": "深色",
+    "ultra": "极暗",
+    "palette": "主题色",
+    "aero": "Aero 蓝",
+    "midnight": "午夜",
+    "emerald": "翡翠",
+    "amethyst": "紫水晶",
+    "crimson": "绯红",
+    "amber": "琥珀",
+    "graphite": "石墨"
   }
 }

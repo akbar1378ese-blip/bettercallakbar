@@ -125,6 +125,10 @@ func (a *SettingController) updateSetting(c *gin.Context) {
 	oldTgToken, _ := a.settingService.GetTgBotToken()
 	oldTgChatId, _ := a.settingService.GetTgBotChatId()
 	oldTgAPIServer, _ := a.settingService.GetTgBotAPIServer()
+	oldTgProxy, _ := a.settingService.GetTgBotProxy()
+	oldTgRunTime, _ := a.settingService.GetTgbotRuntime()
+	oldTgBackupRunTime, _ := a.settingService.GetTgBotBackupRuntime()
+	oldTgBackup, _ := a.settingService.GetTgBotBackup()
 	if twoFactorErr == nil && oldTwoFactor && !allSetting.TwoFactorEnable {
 		if err := a.settingService.VerifyTwoFactorCode(form.TwoFactorCode); err != nil {
 			jsonMsg(c, I18nWeb(c, "pages.settings.toasts.modifySettings"), err)
@@ -154,9 +158,19 @@ func (a *SettingController) updateSetting(c *gin.Context) {
 		tgChanged := oldTgEnable != allSetting.TgBotEnable ||
 			(allSetting.TgBotEnable && (oldTgToken != allSetting.TgBotToken ||
 				oldTgChatId != allSetting.TgBotChatId ||
-				oldTgAPIServer != allSetting.TgBotAPIServer))
+				oldTgAPIServer != allSetting.TgBotAPIServer ||
+				oldTgProxy != allSetting.TgBotProxy))
 		if tgChanged {
 			reloadTgbotFunc()
+		}
+	}
+	if err == nil && reloadTgbotScheduleFunc != nil {
+		scheduleChanged := oldTgEnable != allSetting.TgBotEnable ||
+			oldTgRunTime != allSetting.TgRunTime ||
+			oldTgBackupRunTime != allSetting.TgBackupRunTime ||
+			oldTgBackup != allSetting.TgBotBackup
+		if scheduleChanged {
+			reloadTgbotScheduleFunc()
 		}
 	}
 	jsonMsg(c, I18nWeb(c, "pages.settings.toasts.modifySettings"), err)
@@ -349,6 +363,10 @@ func SetTestTgFunc(fn func() error) { testTgFunc = fn }
 var reloadTgbotFunc func()
 
 func SetReloadTgbotFunc(fn func()) { reloadTgbotFunc = fn }
+
+var reloadTgbotScheduleFunc func()
+
+func SetReloadTgbotScheduleFunc(fn func()) { reloadTgbotScheduleFunc = fn }
 
 // emailService is set from web layer.
 var emailService *email.EmailService

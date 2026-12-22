@@ -69,6 +69,7 @@ var defaultValueMap = map[string]string{
 	"tgBotAPIServer":              "",
 	"tgBotChatId":                 "",
 	"tgRunTime":                   "@daily",
+	"tgBackupRunTime":             "",
 	"tgBotBackup":                 "false",
 	"tgCpu":                       "80",
 	"tgMemory":                    "80",
@@ -536,6 +537,14 @@ func (s *SettingService) GetTgbotRuntime() (string, error) {
 
 func (s *SettingService) SetTgbotRuntime(time string) error {
 	return s.setString("tgRunTime", time)
+}
+
+func (s *SettingService) GetTgBotBackupRuntime() (string, error) {
+	return s.getString("tgBackupRunTime")
+}
+
+func (s *SettingService) SetTgBotBackupRuntime(time string) error {
+	return s.setString("tgBackupRunTime", time)
 }
 
 func (s *SettingService) GetTgBotBackup() (bool, error) {

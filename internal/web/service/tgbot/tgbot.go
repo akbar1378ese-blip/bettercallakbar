@@ -358,6 +358,7 @@ func (t *Tgbot) trySetBotCommands(bot *telego.Bot) {
 
 func isSupportedBotProxyScheme(proxyUrl string) bool {
 	return strings.HasPrefix(proxyUrl, "socks5://") ||
+		strings.HasPrefix(proxyUrl, "socks5h://") ||
 		strings.HasPrefix(proxyUrl, "http://") ||
 		strings.HasPrefix(proxyUrl, "https://")
 }
@@ -385,11 +386,13 @@ func (t *Tgbot) createRobustFastHTTPClient(proxyUrl string) *fasthttp.Client {
 	}
 
 	if proxyUrl != "" {
-		if strings.HasPrefix(proxyUrl, "socks5://") {
+		if strings.HasPrefix(proxyUrl, "socks5://") || strings.HasPrefix(proxyUrl, "socks5h://") {
 			client.Dial = fasthttpproxy.FasthttpSocksDialer(proxyUrl)
 		} else {
-			client.Dial = fasthttpproxy.FasthttpHTTPDialer(proxyUrl)
+			client.Dial = fasthttpproxy.FasthttpHTTPDialerTimeout(proxyUrl, 15*time.Second)
 		}
+	} else {
+		client.Dial = newTelegramAPIDialer().Dial
 	}
 
 	return client
@@ -400,7 +403,7 @@ func (t *Tgbot) NewBot(token string, proxyUrl string, apiServerUrl string) (*tel
 	// Validate proxy URL if provided
 	if proxyUrl != "" {
 		if !isSupportedBotProxyScheme(proxyUrl) {
-			logger.Warning("Unsupported proxy scheme (want socks5:// or http(s)://), ignoring proxy")
+			logger.Warning("Unsupported proxy scheme (want socks5://, socks5h://, http:// or https://), ignoring proxy")
 			proxyUrl = "" // Clear invalid proxy
 		} else if _, err := url.Parse(proxyUrl); err != nil {
 			logger.Warningf("Can't parse proxy URL, ignoring proxy: %v", err)
@@ -408,11 +411,10 @@ func (t *Tgbot) NewBot(token string, proxyUrl string, apiServerUrl string) (*tel
 		}
 	}
 
-	// Validate API server URL if provided
 	if apiServerUrl != "" {
-		safeURL, err := service.SanitizePublicHTTPURL(apiServerUrl, false)
+		safeURL, err := service.SanitizeHTTPURL(apiServerUrl)
 		if err != nil {
-			logger.Warningf("Invalid or blocked API server URL, using default: %v", err)
+			logger.Warningf("Invalid API server URL, using default: %v", err)
 			apiServerUrl = ""
 		} else {
 			apiServerUrl = safeURL

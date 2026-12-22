@@ -551,7 +551,7 @@ export default function Sparkline(props: SparklineProps) {
     const moBody = new MutationObserver(redraw);
     moBody.observe(document.body, { attributes: true, attributeFilter: ['class'] });
     const moRoot = new MutationObserver(redraw);
-    moRoot.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    moRoot.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-color-theme'] });
     return () => {
       moBody.disconnect();
       moRoot.disconnect();

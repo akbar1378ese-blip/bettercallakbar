@@ -1241,6 +1241,7 @@
       "telegramTokenDesc": "Token bot Telegram yang diperoleh dari '{'@'}BotFather'.",
       "telegramProxy": "Proxy SOCKS",
       "telegramProxyDesc": "Mengaktifkan proxy SOCKS5 untuk terhubung ke Telegram. (sesuaikan pengaturan sesuai panduan)",
+      "telegramIranHint": "Di server dengan akses Telegram terbatas (mis. Iran), koneksi langsung otomatis menggunakan DNS-over-HTTPS saat DNS sistem mengembalikan alamat yang diblokir. Jika tes Telegram masih gagal, atur proxy SOCKS5/HTTP yang berfungsi di kolom Proxy di bawah, atau atur Panel Outbound agar bot melewati tunnel Xray Anda.",
       "telegramAPIServer": "Server API Telegram",
       "telegramAPIServerDesc": "Server API Telegram yang akan digunakan. Biarkan kosong untuk menggunakan server default.",
       "telegramChatId": "ID Obrolan Admin",
@@ -1248,6 +1249,7 @@
       "telegramNotifyTime": "Waktu Notifikasi",
       "telegramNotifyTimeDesc": "Seberapa sering bot Telegram mengirim laporan berkala. Pilih interval siap pakai, atau pilih Kustom untuk memasukkan ekspresi crontab.",
       "notifyTime": {
+        "inherit": "Sama seperti jadwal laporan",
         "every": "@every — ulangi dalam interval",
         "hourly": "@hourly — setiap jam",
         "daily": "@daily — setiap hari pukul 00:00",
@@ -1262,6 +1264,8 @@
       },
       "tgNotifyBackup": "Cadangan Database",
       "tgNotifyBackupDesc": "Kirim berkas cadangan database dengan laporan.",
+      "backupNotifyTime": "Waktu Cadangan",
+      "backupNotifyTimeDesc": "Seberapa sering cadangan database dikirim ke admin Telegram. Pilih «Sama seperti jadwal laporan» untuk mengirimnya bersama laporan berkala.",
       "tgNotifyLogin": "Notifikasi Login",
       "tgNotifyLoginDesc": "Dapatkan notifikasi tentang username, alamat IP, dan waktu setiap kali seseorang mencoba masuk ke panel web Anda.",
       "sessionMaxAge": "Durasi Sesi",
@@ -2318,5 +2322,19 @@
   },
   "bulk": {
     "targets": "Targets"
+  },
+  "themePicker": {
+    "mode": "Mode",
+    "light": "Terang",
+    "dark": "Gelap",
+    "ultra": "Ultra Gelap",
+    "palette": "Warna tema",
+    "aero": "Biru Aero",
+    "midnight": "Tengah Malam",
+    "emerald": "Zamrud",
+    "amethyst": "Ametis",
+    "crimson": "Merah Tua",
+    "amber": "Kuning Kunyit",
+    "graphite": "Grafit"
   }
 }

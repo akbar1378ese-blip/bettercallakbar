@@ -2,10 +2,11 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ComponentType } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Drawer, Layout, Menu } from 'antd';
+import { Drawer, Layout, Menu, Popover, Segmented } from 'antd';
 import type { MenuProps } from 'antd';
 import {
   ApiOutlined,
+  CheckOutlined,
   CloseOutlined,
   CloudServerOutlined,
   ClusterOutlined,
@@ -36,7 +37,8 @@ import {
 
 import { HttpUtil } from '@/utils';
 import { formatPanelVersion } from '@/lib/panel-version';
-import { pauseAnimationsUntilLeave, useTheme } from '@/hooks/useTheme';
+import { COLOR_THEMES, useTheme } from '@/hooks/useTheme';
+import type { ThemeMode } from '@/hooks/useTheme';
 import { useAllSettings } from '@/api/queries/useAllSettings';
 import { useAdmin } from '@/pg-ui/hooks/use-admin';
 import { ensurePgAdminI18n } from '@/pg-ui/i18n/admin-pages-bridge';
@@ -126,31 +128,101 @@ function VersionBadge({ version, collapsed }: { version: string; collapsed?: boo
   );
 }
 
-function ThemeCycleButton({ id, isDark, isUltra, onCycle, ariaLabel }: {
-  id: string;
-  isDark: boolean;
-  isUltra: boolean;
-  onCycle: () => void;
-  ariaLabel: string;
-}) {
+function ThemePicker({ id, compact = false }: { id: string; compact?: boolean }) {
+  const { t } = useTranslation();
+  const { isDark, isUltra, mode, setMode, colorTheme, setColorTheme } = useTheme();
   const icon = !isDark ? <SunOutlined /> : !isUltra ? <MoonOutlined /> : <MoonFilled />;
+  const modeOptions = [
+    {
+      value: 'light',
+      label: (
+        <span className="theme-mode-option">
+          <SunOutlined />
+          <span>{t('themePicker.light')}</span>
+        </span>
+      ),
+    },
+    {
+      value: 'dark',
+      label: (
+        <span className="theme-mode-option">
+          <MoonOutlined />
+          <span>{t('themePicker.dark')}</span>
+        </span>
+      ),
+    },
+    {
+      value: 'ultra',
+      label: (
+        <span className="theme-mode-option">
+          <MoonFilled />
+          <span>{t('themePicker.ultra')}</span>
+        </span>
+      ),
+    },
+  ];
+  const content = (
+    <div className="theme-picker-panel">
+      <div className="theme-picker-section">
+        <div className="theme-picker-label">{t('themePicker.mode')}</div>
+        <Segmented
+          block
+          size="small"
+          className="theme-picker-mode"
+          value={mode}
+          onChange={(value) => setMode(value as ThemeMode)}
+          options={modeOptions}
+        />
+      </div>
+      <div className="theme-picker-section">
+        <div className="theme-picker-label">{t('themePicker.palette')}</div>
+        <div className="theme-swatches" role="radiogroup" aria-label={t('themePicker.palette')}>
+          {COLOR_THEMES.map((themeId) => {
+            const active = colorTheme === themeId;
+            return (
+              <button
+                key={themeId}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                className={`theme-swatch${active ? ' is-active' : ''}`}
+                onClick={() => setColorTheme(themeId)}
+              >
+                <span className="theme-swatch-chip" data-theme-id={themeId}>
+                  {active && <CheckOutlined />}
+                </span>
+                <span className="theme-swatch-name">{t(`themePicker.${themeId}`)}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
   return (
-    <button
-      id={id}
-      type="button"
-      className="sidebar-theme-cycle"
-      aria-label={ariaLabel}
-      title={ariaLabel}
-      onClick={onCycle}
+    <Popover
+      content={content}
+      trigger="click"
+      placement="bottom"
+      arrow={false}
+      classNames={{ root: 'theme-picker-popover' }}
     >
-      {icon}
-    </button>
+      <button
+        id={id}
+        type="button"
+        className={`sidebar-theme-cycle${compact ? ' is-compact' : ''}`}
+        aria-label={t('menu.theme')}
+        title={t('menu.theme')}
+      >
+        {icon}
+      </button>
+    </Popover>
   );
 }
 
 export default function AppSidebar() {
   const { t } = useTranslation();
-  const { isDark, isUltra, toggleTheme, toggleUltra } = useTheme();
+  const { isDark } = useTheme();
   const navigate = useNavigate();
   const { pathname, hash } = useLocation();
   const { allSetting } = useAllSettings();
@@ -272,19 +344,6 @@ export default function AppSidebar() {
     }
   }, []);
 
-  const cycleTheme = useCallback((id: string) => {
-    pauseAnimationsUntilLeave(id);
-    if (!isDark) {
-      toggleTheme();
-      if (isUltra) toggleUltra();
-    } else if (!isUltra) {
-      toggleUltra();
-    } else {
-      toggleUltra();
-      toggleTheme();
-    }
-  }, [isDark, isUltra, toggleTheme, toggleUltra]);
-
   return (
     <div className="ant-sidebar">
       <Layout.Sider
@@ -310,15 +369,10 @@ export default function AppSidebar() {
             <div className="brand-actions">
               <DocsButton ariaLabel={t('menu.docs') || 'Documentation'} />
               <DonateButton ariaLabel={t('menu.donate') || 'Donate'} />
-              <ThemeCycleButton
-                id="theme-cycle"
-                isDark={isDark}
-                isUltra={isUltra}
-                onCycle={() => cycleTheme('theme-cycle')}
-                ariaLabel={t('menu.theme')}
-              />
+              <ThemePicker id="theme-cycle" />
             </div>
           )}
+          {collapsed && <ThemePicker id="theme-cycle-collapsed" compact />}
         </div>
         <Menu
           theme={currentTheme}
@@ -368,13 +422,7 @@ export default function AppSidebar() {
           <div className="drawer-header-actions">
             <DocsButton ariaLabel={t('menu.docs') || 'Documentation'} />
             <DonateButton ariaLabel={t('menu.donate') || 'Donate'} />
-            <ThemeCycleButton
-              id="theme-cycle-drawer"
-              isDark={isDark}
-              isUltra={isUltra}
-              onCycle={() => cycleTheme('theme-cycle-drawer')}
-              ariaLabel={t('menu.theme')}
-            />
+            <ThemePicker id="theme-cycle-drawer" />
             <button
               className="drawer-close"
               type="button"

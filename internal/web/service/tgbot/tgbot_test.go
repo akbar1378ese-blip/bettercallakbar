@@ -18,6 +18,7 @@ func TestLoginAttemptDoesNotCarryPassword(t *testing.T) {
 func TestIsSupportedBotProxyScheme(t *testing.T) {
 	supported := []string{
 		"socks5://127.0.0.1:1080",
+		"socks5h://127.0.0.1:1080",
 		"http://127.0.0.1:8080",
 		"https://127.0.0.1:8080",
 	}
@@ -92,11 +93,11 @@ func TestTgbotProxyDialerSelectsSOCKSForSocks5Scheme(t *testing.T) {
 	}
 }
 
-func TestTgbotProxyDialerNoneWhenEmpty(t *testing.T) {
+func TestTgbotProxyDialerUsesDoHAwareDialerWhenEmpty(t *testing.T) {
 	tg := &Tgbot{}
 	client := tg.createRobustFastHTTPClient("")
-	if client.Dial != nil {
-		t.Fatal("Dial must be nil when no proxy is configured")
+	if client.Dial == nil {
+		t.Fatal("Dial must be set to the DoH-aware direct dialer when no proxy is configured")
 	}
 }
 

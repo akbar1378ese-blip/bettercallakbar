@@ -23,7 +23,7 @@ interface TelegramTabProps {
 // preserves the raw crontab escape hatch.
 type Unit = 's' | 'm' | 'h';
 type Macro = '@hourly' | '@daily' | '@weekly' | '@monthly';
-type Mode = 'every' | Macro | 'custom';
+type Mode = 'inherit' | 'every' | Macro | 'custom';
 const MACROS: Macro[] = ['@hourly', '@daily', '@weekly', '@monthly'];
 const EVERY_RE = /^@every\s+(\d+)\s*([smh])$/i;
 
@@ -34,8 +34,11 @@ interface RunTime {
   custom: string;
 }
 
-function parseRunTime(raw: string): RunTime {
+function parseRunTime(raw: string, allowInherit = false): RunTime {
   const v = (raw ?? '').trim();
+  if (allowInherit && v === '') {
+    return { mode: 'inherit', num: 1, unit: 'h', custom: '' };
+  }
   const m = v.match(EVERY_RE);
   if (m) {
     return { mode: 'every', num: Math.max(1, Number(m[1]) || 1), unit: m[2].toLowerCase() as Unit, custom: '' };
@@ -47,6 +50,7 @@ function parseRunTime(raw: string): RunTime {
 }
 
 function composeRunTime(s: RunTime): string {
+  if (s.mode === 'inherit') return '';
   if (s.mode === 'every') return `@every ${Math.max(1, s.num || 1)}${s.unit}`;
   if (s.mode === 'custom') return s.custom;
   return s.mode;
@@ -59,6 +63,7 @@ function composeRunTime(s: RunTime): string {
 // edit (and one that the 6-field parser accepts).
 function toCrontab(s: RunTime): string {
   switch (s.mode) {
+    case 'inherit': return '0 0 0 * * *';
     case '@hourly': return '0 0 * * * *';
     case '@daily': return '0 0 0 * * *';
     case '@weekly': return '0 0 0 * * 0';
@@ -73,11 +78,15 @@ function toCrontab(s: RunTime): string {
   }
 }
 
-function NotifyTimeField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+function NotifyTimeField({ value, onChange, allowInherit = false }: {
+  value: string;
+  onChange: (v: string) => void;
+  allowInherit?: boolean;
+}) {
   const { t } = useTranslation();
   // Init once: the Settings tabs only mount after settings are fetched, so the
   // incoming value is already the persisted one.
-  const [state, setState] = useState<RunTime>(() => parseRunTime(value));
+  const [state, setState] = useState<RunTime>(() => parseRunTime(value, allowInherit));
 
   function update(patch: Partial<RunTime>) {
     const next = { ...state, ...patch };
@@ -96,6 +105,7 @@ function NotifyTimeField({ value, onChange }: { value: string; onChange: (v: str
   }
 
   const modeOptions = [
+    ...(allowInherit ? [{ value: 'inherit', label: t('pages.settings.notifyTime.inherit') }] : []),
     { value: 'every', label: t('pages.settings.notifyTime.every') },
     { value: '@hourly', label: t('pages.settings.notifyTime.hourly') },
     { value: '@daily', label: t('pages.settings.notifyTime.daily') },
@@ -187,6 +197,12 @@ export default function TelegramTab({ allSetting, updateSetting }: TelegramTabPr
         label: catTabLabel(<SettingOutlined />, t('pages.settings.panelSettings'), isMobile),
         children: (
           <>
+            <Alert
+              type="info"
+              showIcon
+              style={{ marginBottom: 12 }}
+              title={t('pages.settings.telegramIranHint')}
+            />
             <SettingListItem paddings="small" title={t('pages.settings.telegramBotEnable')} description={t('pages.settings.telegramBotEnableDesc')}>
               <Switch checked={allSetting.tgBotEnable} onChange={(v) => updateSetting({ tgBotEnable: v })} />
             </SettingListItem>
@@ -216,6 +232,14 @@ export default function TelegramTab({ allSetting, updateSetting }: TelegramTabPr
                 onChange={(v) => updateSetting({ tgLang: v })}
                 style={{ width: '100%' }}
                 options={langOptions}
+              />
+            </SettingListItem>
+
+            <SettingListItem paddings="small" title={t('pages.settings.telegramProxy')} description={t('pages.settings.telegramProxyDesc')}>
+              <Input
+                value={allSetting.tgBotProxy}
+                placeholder="socks5://127.0.0.1:1080"
+                onChange={(e) => updateSetting({ tgBotProxy: e.target.value })}
               />
             </SettingListItem>
 
@@ -251,6 +275,13 @@ export default function TelegramTab({ allSetting, updateSetting }: TelegramTabPr
             </SettingListItem>
             <SettingListItem paddings="small" title={t('pages.settings.tgNotifyBackup')} description={t('pages.settings.tgNotifyBackupDesc')}>
               <Switch checked={allSetting.tgBotBackup} onChange={(v) => updateSetting({ tgBotBackup: v })} />
+            </SettingListItem>
+            <SettingListItem paddings="small" title={t('pages.settings.backupNotifyTime')} description={t('pages.settings.backupNotifyTimeDesc')}>
+              <NotifyTimeField
+                value={allSetting.tgBackupRunTime}
+                allowInherit
+                onChange={(v) => updateSetting({ tgBackupRunTime: v })}
+              />
             </SettingListItem>
 
             <SettingListItem paddings="small" title={t('pages.settings.tgEventBusNotify')} description={t('pages.settings.tgEventBusNotifyDesc')}>

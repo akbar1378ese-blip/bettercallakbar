@@ -14,6 +14,7 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/mhsanaei/3x-ui/v3/internal/config"
@@ -126,6 +127,11 @@ type Server struct {
 
 	bus  *eventbus.Bus
 	cron *cron.Cron
+
+	tgJobsMu    sync.Mutex
+	statsJobID  cron.EntryID
+	backupJobID cron.EntryID
+	hashJobID   cron.EntryID
 
 	ctx    context.Context
 	cancel context.CancelFunc
@@ -424,25 +430,7 @@ func (s *Server) startTask(restartXray bool) {
 		_, _ = s.cron.AddJob(runtime, j)
 	}
 
-	// Telegram-bot–dependent jobs: periodic stats report + callback-hash cleanup.
-	isTgbotenabled, err := s.settingService.GetTgbotEnabled()
-	if (err == nil) && isTgbotenabled {
-		runtime, err := s.settingService.GetTgbotRuntime()
-		if err != nil {
-			logger.Warningf("Add NewStatsNotifyJob: failed to load runtime: %v; using default @daily", err)
-			runtime = "@daily"
-		} else if strings.TrimSpace(runtime) == "" {
-			logger.Warning("Add NewStatsNotifyJob runtime is empty, using default @daily")
-			runtime = "@daily"
-		}
-		logger.Infof("Tg notify enabled,run at %s", runtime)
-		if _, err = s.cron.AddJob(runtime, job.NewStatsNotifyJob()); err != nil {
-			logger.Warningf("Add NewStatsNotifyJob: failed to schedule runtime %q: %v", runtime, err)
-		}
-
-		// check for Telegram bot callback query hash storage reset
-		_, _ = s.cron.AddJob(cadenceCheckHash, job.NewCheckHashStorageJob())
-	}
+	s.scheduleTelegramJobs()
 
 	// CPU monitor publishes cpu.high events; register it whenever any notifier
 	// (Telegram or Email) wants them, independent of the Telegram bot being on.
@@ -460,6 +448,75 @@ func (s *Server) startTask(restartXray bool) {
 			time.Sleep(time.Minute)
 			job.NewMemoryReleaseJob().Run()
 		}()
+	}
+}
+
+func (s *Server) scheduleTelegramJobs() {
+	s.tgJobsMu.Lock()
+	defer s.tgJobsMu.Unlock()
+
+	if s.cron == nil {
+		return
+	}
+	if s.statsJobID != 0 {
+		s.cron.Remove(s.statsJobID)
+		s.statsJobID = 0
+	}
+	if s.backupJobID != 0 {
+		s.cron.Remove(s.backupJobID)
+		s.backupJobID = 0
+	}
+	if s.hashJobID != 0 {
+		s.cron.Remove(s.hashJobID)
+		s.hashJobID = 0
+	}
+
+	enabled, err := s.settingService.GetTgbotEnabled()
+	if err != nil || !enabled {
+		return
+	}
+
+	runtime, err := s.settingService.GetTgbotRuntime()
+	if err != nil || strings.TrimSpace(runtime) == "" {
+		if err != nil {
+			logger.Warningf("Add NewStatsNotifyJob: failed to load runtime: %v; using default @daily", err)
+		} else {
+			logger.Warning("Add NewStatsNotifyJob runtime is empty, using default @daily")
+		}
+		runtime = "@daily"
+	}
+	runtime = strings.TrimSpace(runtime)
+	if id, addErr := s.cron.AddJob(runtime, job.NewStatsNotifyJob()); addErr != nil {
+		logger.Warningf("Add NewStatsNotifyJob: failed to schedule runtime %q: %v", runtime, addErr)
+	} else {
+		s.statsJobID = id
+		logger.Infof("Tg notify enabled, run at %s", runtime)
+	}
+
+	backupEnabled, backupErr := s.settingService.GetTgBotBackup()
+	if backupErr == nil && backupEnabled {
+		backupRuntime, rtErr := s.settingService.GetTgBotBackupRuntime()
+		if rtErr != nil || strings.TrimSpace(backupRuntime) == "" {
+			if rtErr != nil {
+				logger.Warningf("Tg backup schedule: failed to load runtime: %v; following report schedule %s", rtErr, runtime)
+			} else {
+				logger.Infof("Tg backup enabled, following report schedule %s", runtime)
+			}
+		} else {
+			backupRuntime = strings.TrimSpace(backupRuntime)
+			if id, addErr := s.cron.AddJob(backupRuntime, job.NewBackupNotifyJob()); addErr != nil {
+				logger.Warningf("Add BackupNotifyJob: failed to schedule runtime %q: %v", backupRuntime, addErr)
+			} else {
+				s.backupJobID = id
+				logger.Infof("Tg backup enabled, run at %s", backupRuntime)
+			}
+		}
+	}
+
+	if id, addErr := s.cron.AddJob(cadenceCheckHash, job.NewCheckHashStorageJob()); addErr != nil {
+		logger.Warningf("Add CheckHashStorageJob: failed to schedule: %v", addErr)
+	} else {
+		s.hashJobID = id
 	}
 }
 
@@ -704,6 +761,10 @@ func (s *Server) start(restartXray bool, startTgBot bool) (err error) {
 		}
 		s.tgbotService.SendMsgToTgbotAdmins("✅ Test message from bettercallakbar")
 		return nil
+	})
+
+	controller.SetReloadTgbotScheduleFunc(func() {
+		s.scheduleTelegramJobs()
 	})
 
 	controller.SetReloadTgbotFunc(func() {

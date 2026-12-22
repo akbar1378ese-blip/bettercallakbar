@@ -1241,6 +1241,7 @@
       "telegramTokenDesc": "Bạn phải nhận token từ quản lý bot Telegram {'@'}botfather",
       "telegramProxy": "SOCKS Proxy",
       "telegramProxyDesc": "Nếu bạn cần socks5 proxy để kết nối với Telegram. Điều chỉnh cài đặt của nó theo hướng dẫn.",
+      "telegramIranHint": "Trên các máy chủ bị hạn chế truy cập Telegram (ví dụ: Iran), kết nối trực tiếp sẽ tự động dùng DNS-over-HTTPS khi DNS hệ thống trả về địa chỉ bị chặn. Nếu kiểm tra Telegram vẫn thất bại, hãy nhập proxy SOCKS5/HTTP hoạt động vào trường Proxy bên dưới, hoặc cấu hình Panel Outbound để bot đi qua đường hầm Xray của bạn.",
       "telegramAPIServer": "Máy chủ API Telegram",
       "telegramAPIServerDesc": "Máy chủ API Telegram để sử dụng. Để trống để sử dụng máy chủ mặc định.",
       "telegramChatId": "Chat ID Telegram của quản trị viên",
@@ -1248,6 +1249,7 @@
       "telegramNotifyTime": "Thời gian thông báo của bot Telegram",
       "telegramNotifyTimeDesc": "Tần suất bot Telegram gửi báo cáo định kỳ. Chọn một khoảng thời gian có sẵn, hoặc chọn Tùy chỉnh để nhập biểu thức crontab.",
       "notifyTime": {
+        "inherit": "Giống như lịch báo cáo",
         "every": "@every — lặp lại theo khoảng thời gian",
         "hourly": "@hourly — mỗi giờ",
         "daily": "@daily — mỗi ngày lúc 00:00",
@@ -1262,6 +1264,8 @@
       },
       "tgNotifyBackup": "Sao lưu Cơ sở dữ liệu",
       "tgNotifyBackupDesc": "Bao gồm tệp sao lưu cơ sở dữ liệu với thông báo báo cáo.",
+      "backupNotifyTime": "Thời gian sao lưu",
+      "backupNotifyTimeDesc": "Tần suất gửi bản sao lưu cơ sở dữ liệu cho quản trị viên Telegram. Chọn «Giống như lịch báo cáo» để gửi kèm báo cáo định kỳ.",
       "tgNotifyLogin": "Thông báo Đăng nhập",
       "tgNotifyLoginDesc": "Hiển thị tên người dùng, địa chỉ IP và thời gian khi ai đó cố gắng đăng nhập vào bảng điều khiển của bạn.",
       "sessionMaxAge": "Thời gian tối đa của phiên",
@@ -2318,5 +2322,19 @@
   },
   "bulk": {
     "targets": "Targets"
+  },
+  "themePicker": {
+    "mode": "Chế độ",
+    "light": "Sáng",
+    "dark": "Tối",
+    "ultra": "Tối cực đại",
+    "palette": "Màu chủ đề",
+    "aero": "Xanh Aero",
+    "midnight": "Nửa đêm",
+    "emerald": "Lục bảo",
+    "amethyst": "Thạch anh tím",
+    "crimson": "Đỏ thẫm",
+    "amber": "Hổ phách",
+    "graphite": "Than chì"
   }
 }

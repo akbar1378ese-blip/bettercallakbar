@@ -39,7 +39,10 @@ func (t *Tgbot) SendReport() {
 
 	backupEnable, err := t.settingService.GetTgBotBackup()
 	if err == nil && backupEnable {
-		t.SendBackupToAdmins()
+		backupRuntime, rtErr := t.settingService.GetTgBotBackupRuntime()
+		if rtErr != nil || strings.TrimSpace(backupRuntime) == "" {
+			t.SendBackupToAdmins()
+		}
 	}
 }
 

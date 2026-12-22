@@ -39,6 +39,7 @@ type AllSetting struct {
 	TgBotAPIServer  string `json:"tgBotAPIServer" form:"tgBotAPIServer"`
 	TgBotChatId     string `json:"tgBotChatId" form:"tgBotChatId"`
 	TgRunTime       string `json:"tgRunTime" form:"tgRunTime"`
+	TgBackupRunTime string `json:"tgBackupRunTime" form:"tgBackupRunTime"`
 	TgBotBackup     bool   `json:"tgBotBackup" form:"tgBotBackup"`
 	TgCpu           int    `json:"tgCpu" form:"tgCpu" validate:"gte=0,lte=100"`
 	TgMemory        int    `json:"tgMemory" form:"tgMemory" validate:"gte=0,lte=100"`

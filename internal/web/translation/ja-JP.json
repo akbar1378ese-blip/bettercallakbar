@@ -1241,6 +1241,7 @@
       "telegramTokenDesc": "'{'@'}BotFather'から取得したTelegramボットトークン",
       "telegramProxy": "SOCKS プロキシ",
       "telegramProxyDesc": "SOCKS5プロキシを有効にしてTelegramに接続する（ガイドに従って設定を調整）",
+      "telegramIranHint": "Telegram へのアクセスが制限されたサーバー（イランなど）では、システム DNS がブロックされたアドレスを返した場合、直接接続は自動的に DNS-over-HTTPS にフォールバックします。Telegram テストが失敗する場合は、下のプロキシ欄に動作する SOCKS5/HTTP プロキシを設定するか、一般設定の Panel Outbound を設定してボットを Xray トンネル経由で接続してください。",
       "telegramAPIServer": "Telegram API サーバー",
       "telegramAPIServerDesc": "使用するTelegram APIサーバー。空白の場合はデフォルトサーバーを使用する",
       "telegramChatId": "管理者チャットID",
@@ -1248,6 +1249,7 @@
       "telegramNotifyTime": "通知時間",
       "telegramNotifyTimeDesc": "Telegram ボットが定期レポートを送信する頻度です。プリセットの間隔を選ぶか、「カスタム」を選んで crontab 式を入力します。",
       "notifyTime": {
+        "inherit": "レポートと同じ",
         "every": "@every — 一定間隔で繰り返す",
         "hourly": "@hourly — 1時間ごと",
         "daily": "@daily — 毎日 00:00",
@@ -1262,6 +1264,8 @@
       },
       "tgNotifyBackup": "データベースバックアップ",
       "tgNotifyBackupDesc": "レポート付きのデータベースバックアップファイルを送信",
+      "backupNotifyTime": "バックアップ時刻",
+      "backupNotifyTimeDesc": "データベースのバックアップを Telegram 管理者に送信する間隔。「レポートと同じ」を選ぶと定期レポートと一緒に送信されます。",
       "tgNotifyLogin": "ログイン通知",
       "tgNotifyLoginDesc": "誰かがパネルにログインしようとしたときに、ユーザー名、IPアドレス、時間を表示する",
       "sessionMaxAge": "セッション期間",
@@ -2318,5 +2322,19 @@
   },
   "bulk": {
     "targets": "Targets"
+  },
+  "themePicker": {
+    "mode": "モード",
+    "light": "ライト",
+    "dark": "ダーク",
+    "ultra": "ウルトラダーク",
+    "palette": "テーマカラー",
+    "aero": "エアロブルー",
+    "midnight": "ミッドナイト",
+    "emerald": "エメラルド",
+    "amethyst": "アメジスト",
+    "crimson": "クリムゾン",
+    "amber": "アンバー",
+    "graphite": "グラファイト"
   }
 }
