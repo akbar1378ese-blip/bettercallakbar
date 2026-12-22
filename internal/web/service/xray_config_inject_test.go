@@ -280,6 +280,102 @@ func TestInjectPanelEgress_BadRoutingSkips(t *testing.T) {
 	}
 }
 
+func TestInjectTgBotEgress(t *testing.T) {
+	cfg := egressTestConfig()
+	cfg.OutboundConfigs = json_util.RawMessage(`[{"tag":"warp","protocol":"freedom"},{"tag":"direct","protocol":"freedom"}]`)
+	injectTgBotEgress(cfg, "warp")
+
+	if len(cfg.InboundConfigs) != 2 {
+		t.Fatalf("expected the bot egress inbound to be appended, got %d inbounds", len(cfg.InboundConfigs))
+	}
+	ib := cfg.InboundConfigs[1]
+	if ib.Tag != TgBotEgressInboundTag || ib.Protocol != "socks" || ib.Port != tgBotEgressBasePort {
+		t.Fatalf("unexpected bot egress inbound: %+v", ib)
+	}
+	if string(ib.Listen) != `"127.0.0.1"` {
+		t.Fatalf("bot egress inbound must listen on loopback, got %s", ib.Listen)
+	}
+
+	var routing egressRouting
+	if err := json.Unmarshal(cfg.RouterConfig, &routing); err != nil {
+		t.Fatal(err)
+	}
+	if len(routing.Rules) != 2 {
+		t.Fatalf("expected bot egress rule + existing rule, got %+v", routing.Rules)
+	}
+	first := routing.Rules[0]
+	if first.Type != "field" || first.OutboundTag != "warp" ||
+		len(first.InboundTag) != 1 || first.InboundTag[0] != TgBotEgressInboundTag {
+		t.Fatalf("bot egress rule must be prepended, got %+v", first)
+	}
+}
+
+func TestInjectTgBotEgress_BalancerAndGeneratedOutbound(t *testing.T) {
+	cfg := egressTestConfig()
+	cfg.OutboundConfigs = json_util.RawMessage(`[{"tag":"sub-node","protocol":"vless"}]`)
+	cfg.RouterConfig = json_util.RawMessage(`{"rules":[],"balancers":[{"tag":"lb","selector":["sub-node"]}]}`)
+
+	injectTgBotEgress(cfg, "lb")
+	var routing struct {
+		Rules []struct {
+			InboundTag  []string `json:"inboundTag"`
+			OutboundTag string   `json:"outboundTag"`
+			BalancerTag string   `json:"balancerTag"`
+		} `json:"rules"`
+	}
+	if err := json.Unmarshal(cfg.RouterConfig, &routing); err != nil {
+		t.Fatal(err)
+	}
+	if len(routing.Rules) != 1 || routing.Rules[0].BalancerTag != "lb" || routing.Rules[0].OutboundTag != "" {
+		t.Fatalf("a balancer tag must target balancerTag, got %+v", routing.Rules)
+	}
+
+	cfg2 := egressTestConfig()
+	cfg2.OutboundConfigs = json_util.RawMessage(`[{"tag":"sub-node","protocol":"vless"}]`)
+	injectTgBotEgress(cfg2, "sub-node")
+	if got := cfg2.InboundConfigs[len(cfg2.InboundConfigs)-1]; got.Tag != TgBotEgressInboundTag {
+		t.Fatalf("a generated outbound tag must be accepted, got %+v", got)
+	}
+}
+
+func TestInjectTgBotEgress_SkipsMissingTarget(t *testing.T) {
+	cfg := egressTestConfig()
+	cfg.OutboundConfigs = json_util.RawMessage(`[{"tag":"warp","protocol":"freedom"}]`)
+	beforeCfg := string(cfg.RouterConfig)
+	injectTgBotEgress(cfg, "gone")
+	if len(cfg.InboundConfigs) != 1 || string(cfg.RouterConfig) != beforeCfg {
+		t.Fatal("a stale outbound selection must not inject a broken bridge")
+	}
+	injectTgBotEgress(cfg, "")
+	if len(cfg.InboundConfigs) != 1 || string(cfg.RouterConfig) != beforeCfg {
+		t.Fatal("an empty selection must be a no-op")
+	}
+}
+
+func TestInjectTgBotEgress_PortAndTagCollision(t *testing.T) {
+	cfg := egressTestConfig()
+	cfg.OutboundConfigs = json_util.RawMessage(`[{"tag":"warp","protocol":"freedom"}]`)
+	cfg.InboundConfigs = append(cfg.InboundConfigs,
+		xray.InboundConfig{Port: tgBotEgressBasePort, Protocol: "socks", Tag: PanelEgressInboundTag},
+	)
+	injectTgBotEgress(cfg, "warp")
+	got := cfg.InboundConfigs[len(cfg.InboundConfigs)-1]
+	if got.Tag != TgBotEgressInboundTag || got.Port != tgBotEgressBasePort+1 {
+		t.Fatalf("bot egress must skip taken ports, got %+v", got)
+	}
+
+	cfg2 := egressTestConfig()
+	cfg2.OutboundConfigs = json_util.RawMessage(`[{"tag":"warp","protocol":"freedom"}]`)
+	cfg2.InboundConfigs = append(cfg2.InboundConfigs,
+		xray.InboundConfig{Port: 1234, Protocol: "socks", Tag: TgBotEgressInboundTag},
+	)
+	before := string(cfg2.RouterConfig)
+	injectTgBotEgress(cfg2, "warp")
+	if len(cfg2.InboundConfigs) != 2 || string(cfg2.RouterConfig) != before {
+		t.Fatal("an inbound already owning the bot egress tag must make injection a no-op")
+	}
+}
+
 func mtprotoInbound(tag string, settings string) *model.Inbound {
 	return &model.Inbound{Tag: tag, Protocol: model.MTProto, Enable: true, Settings: settings}
 }

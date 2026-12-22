@@ -10,6 +10,7 @@ import { TelegramNotifications } from '@/components/ui/notifications/TelegramNot
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { catTabLabel } from './catTabLabel';
 import SecretInput from './SecretInput';
+import { useXrayOutboundOptions } from './useXrayOutboundOptions';
 
 interface TelegramTabProps {
   allSetting: AllSetting;
@@ -161,6 +162,7 @@ function NotifyTimeField({ value, onChange, allowInherit = false }: {
 export default function TelegramTab({ allSetting, updateSetting }: TelegramTabProps) {
   const { t } = useTranslation();
   const { isMobile } = useMediaQuery();
+  const outboundOptions = useXrayOutboundOptions();
   const [testLoading, setTestLoading] = useState(false);
   const [testResult, setTestResult] = useState<{ success: boolean; msg: string } | null>(null);
 
@@ -232,6 +234,18 @@ export default function TelegramTab({ allSetting, updateSetting }: TelegramTabPr
                 onChange={(v) => updateSetting({ tgLang: v })}
                 style={{ width: '100%' }}
                 options={langOptions}
+              />
+            </SettingListItem>
+
+            <SettingListItem paddings="small" title={t('pages.settings.telegramOutbound')} description={t('pages.settings.telegramOutboundDesc')}>
+              <Select
+                style={{ width: '100%' }}
+                allowClear
+                showSearch
+                value={allSetting.tgBotOutbound || undefined}
+                placeholder={t('pages.settings.telegramOutboundPh')}
+                options={outboundOptions}
+                onChange={(v) => updateSetting({ tgBotOutbound: (v as string | undefined) || '' })}
               />
             </SettingListItem>
 

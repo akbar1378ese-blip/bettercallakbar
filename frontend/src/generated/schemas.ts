@@ -284,6 +284,9 @@ export const SCHEMAS: Record<string, unknown> = {
       "tgBotEnable": {
         "type": "boolean"
       },
+      "tgBotOutbound": {
+        "type": "string"
+      },
       "tgBotProxy": {
         "type": "string"
       },
@@ -429,6 +432,7 @@ export const SCHEMAS: Record<string, unknown> = {
       "tgBotBackup",
       "tgBotChatId",
       "tgBotEnable",
+      "tgBotOutbound",
       "tgBotProxy",
       "tgBotToken",
       "tgCpu",
@@ -756,6 +760,9 @@ export const SCHEMAS: Record<string, unknown> = {
       "tgBotEnable": {
         "type": "boolean"
       },
+      "tgBotOutbound": {
+        "type": "string"
+      },
       "tgBotProxy": {
         "type": "string"
       },
@@ -908,6 +915,7 @@ export const SCHEMAS: Record<string, unknown> = {
       "tgBotBackup",
       "tgBotChatId",
       "tgBotEnable",
+      "tgBotOutbound",
       "tgBotProxy",
       "tgBotToken",
       "tgCpu",

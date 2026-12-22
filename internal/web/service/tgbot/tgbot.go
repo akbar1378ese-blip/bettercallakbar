@@ -296,9 +296,14 @@ func (t *Tgbot) Start(i18nFS embed.FS) error {
 		logger.Warning("Failed to get Telegram bot proxy URL:", err)
 	}
 
-	// Fall back to the panel-wide egress bridge when no dedicated bot proxy is
-	// set. Resolved once at bot start: if Xray comes up later, the bot keeps
-	// its direct connection until it is restarted.
+	/* A Telegram bot outbound selected in the Telegram settings takes precedence
+	   over the manual proxy field. When it is empty, keep the manual proxy and
+	   then fall back to the panel-wide egress bridge. Resolved once at bot start:
+	   if Xray comes up later, the bot keeps its direct connection until it is
+	   restarted. */
+	if egress := t.settingService.TgBotEgressProxyURL(); egress != "" && isSupportedBotProxyScheme(egress) {
+		tgBotProxy = egress
+	}
 	if tgBotProxy == "" {
 		if egress := t.settingService.PanelEgressProxyURL(); egress != "" && isSupportedBotProxyScheme(egress) {
 			tgBotProxy = egress

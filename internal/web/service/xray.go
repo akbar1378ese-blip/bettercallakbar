@@ -425,6 +425,11 @@ func (s *XrayService) GetXrayConfig() (*xray.Config, error) {
 	} else if egressTag != "" {
 		injectPanelEgress(xrayConfig, egressTag)
 	}
+	if egressTag, err := s.settingService.GetTgBotOutbound(); err != nil {
+		logger.Warning("read tgBotOutbound setting failed:", err)
+	} else if egressTag != "" {
+		injectTgBotEgress(xrayConfig, egressTag)
+	}
 
 	nodes, err := s.nodeService.GetAll()
 	if err != nil {
@@ -599,31 +604,97 @@ const panelEgressBasePort = 62790
 // generated config — the stored template is never modified — and both are
 // hot-appliable, so changing the panel outbound never restarts the core.
 func injectPanelEgress(cfg *xray.Config, outboundTag string) {
+	injectSocksEgressBridge(cfg, PanelEgressInboundTag, outboundTag, panelEgressBasePort, "panel egress")
+}
+
+/*
+TgBotEgressInboundTag is the tag of the loopback SOCKS inbound injected into
+the generated config when a Telegram bot outbound is selected. The bot dials
+through it to egress via the chosen outbound.
+*/
+const TgBotEgressInboundTag = "tgbot-egress"
+
+/*
+tgBotEgressBasePort is the first port tried for the Telegram bot egress
+bridge; ports already taken by other inbounds in the generated config are
+skipped.
+*/
+const tgBotEgressBasePort = 62850
+
+/*
+injectTgBotEgress wires the Telegram bot's dedicated egress bridge. It is
+skipped when the selected tag no longer names an outbound or balancer in the
+generated config, so a stale selection can never break Xray config loading.
+*/
+func injectTgBotEgress(cfg *xray.Config, outboundTag string) {
+	outboundTag = strings.TrimSpace(outboundTag)
+	if outboundTag == "" {
+		return
+	}
+	if !egressTargetExists(cfg, outboundTag) {
+		logger.Warning("telegram bot egress: outbound [", outboundTag, "] is not present in the generated config, skipping injection")
+		return
+	}
+	injectSocksEgressBridge(cfg, TgBotEgressInboundTag, outboundTag, tgBotEgressBasePort, "telegram bot egress")
+}
+
+/*
+egressTargetExists reports whether tag names a generated outbound or a
+routing balancer in cfg.
+*/
+func egressTargetExists(cfg *xray.Config, tag string) bool {
+	if len(cfg.OutboundConfigs) > 0 {
+		var outbounds []any
+		if err := json.Unmarshal(cfg.OutboundConfigs, &outbounds); err == nil {
+			for _, ob := range outbounds {
+				if outboundTag(ob) == tag {
+					return true
+				}
+			}
+		}
+	}
+	if len(cfg.RouterConfig) > 0 {
+		routing := map[string]any{}
+		if err := json.Unmarshal(cfg.RouterConfig, &routing); err == nil && routingTagIsBalancer(routing, tag) {
+			return true
+		}
+	}
+	return false
+}
+
+/*
+injectSocksEgressBridge appends a loopback SOCKS inbound tagged inboundTag to
+the generated config and prepends a routing rule sending that inbound to
+outboundTag (or to a balancer when outboundTag names one). Both live only in
+the generated config - the stored template is never modified - and both are
+hot-appliable, so changing an outbound never restarts the core.
+*/
+func injectSocksEgressBridge(cfg *xray.Config, inboundTag, outboundTag string, basePort int, label string) {
 	for i := range cfg.InboundConfigs {
-		if cfg.InboundConfigs[i].Tag == PanelEgressInboundTag {
-			logger.Warning("panel egress: inbound tag [", PanelEgressInboundTag, "] already exists, skipping injection")
+		if cfg.InboundConfigs[i].Tag == inboundTag {
+			logger.Warning(label, ": inbound tag [", inboundTag, "] already exists, skipping injection")
 			return
 		}
 	}
 
-	// The rule must exist before the inbound takes traffic, otherwise the
-	// bridge would silently egress through the default outbound instead.
+	/* The rule must exist before the inbound takes traffic, otherwise the
+	   bridge would silently egress through the default outbound instead. */
 	routing := map[string]any{}
 	if len(cfg.RouterConfig) > 0 {
 		if err := json.Unmarshal(cfg.RouterConfig, &routing); err != nil {
-			logger.Warning("panel egress: routing section is unparsable, skipping injection:", err)
+			logger.Warning(label, ": routing section is unparsable, skipping injection:", err)
 			return
 		}
 	}
 	rules, _ := routing["rules"].([]any)
 	rule := map[string]any{
 		"type":       "field",
-		"inboundTag": []any{PanelEgressInboundTag},
+		"inboundTag": []any{inboundTag},
 	}
-	// The configured tag may name a routing balancer instead of a concrete
-	// outbound. A field rule can target either, so emit the matching key —
-	// balancerTag load-balances the panel's own traffic across the balancer's
-	// outbounds, while a plain outbound tag keeps the original behavior.
+	/* The configured tag may name a routing balancer instead of a concrete
+	   outbound. A field rule can target either, so emit the matching key -
+	   balancerTag load-balances the traffic across the balancer's outbounds,
+	   while a plain outbound tag keeps the original behavior. */
 	if routingTagIsBalancer(routing, outboundTag) {
 		rule["balancerTag"] = outboundTag
 	} else {
@@ -632,7 +703,7 @@ func injectPanelEgress(cfg *xray.Config, outboundTag string) {
 	routing["rules"] = append([]any{rule}, rules...)
 	newRouting, err := json.Marshal(routing)
 	if err != nil {
-		logger.Warning("panel egress: failed to rebuild routing section, skipping injection:", err)
+		logger.Warning(label, ": failed to rebuild routing section, skipping injection:", err)
 		return
 	}
 	cfg.RouterConfig = json_util.RawMessage(newRouting)
@@ -641,7 +712,7 @@ func injectPanelEgress(cfg *xray.Config, outboundTag string) {
 	for i := range cfg.InboundConfigs {
 		used[cfg.InboundConfigs[i].Port] = struct{}{}
 	}
-	port := panelEgressBasePort
+	port := basePort
 	for {
 		if _, taken := used[port]; !taken {
 			break
@@ -654,7 +725,7 @@ func injectPanelEgress(cfg *xray.Config, outboundTag string) {
 		Port:     port,
 		Protocol: "socks",
 		Settings: json_util.RawMessage(`{"auth":"noauth","udp":false}`),
-		Tag:      PanelEgressInboundTag,
+		Tag:      inboundTag,
 	})
 }
 

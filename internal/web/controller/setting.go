@@ -121,6 +121,7 @@ func (a *SettingController) updateSetting(c *gin.Context) {
 	allSetting := &form.AllSetting
 	oldTwoFactor, twoFactorErr := a.settingService.GetTwoFactorEnable()
 	oldPanelOutbound, _ := a.settingService.GetPanelOutbound()
+	oldTgBotOutbound, _ := a.settingService.GetTgBotOutbound()
 	oldTgEnable, _ := a.settingService.GetTgbotEnabled()
 	oldTgToken, _ := a.settingService.GetTgBotToken()
 	oldTgChatId, _ := a.settingService.GetTgBotChatId()
@@ -145,12 +146,12 @@ func (a *SettingController) updateSetting(c *gin.Context) {
 			err = bumpErr
 		}
 	}
-	if err == nil && form.PanelOutbound != oldPanelOutbound {
-		// The egress bridge lives in the generated config; reconcile the
-		// running core. One SOCKS inbound plus one routing rule — both
-		// hot-appliable, so this normally does not restart Xray.
+	if err == nil && (form.PanelOutbound != oldPanelOutbound || form.TgBotOutbound != oldTgBotOutbound) {
+		/* The egress bridges live in the generated config; reconcile the
+		   running core. One SOCKS inbound plus one routing rule - both
+		   hot-appliable, so this normally does not restart Xray. */
 		if applyErr := a.xrayService.RestartXray(false); applyErr != nil {
-			logger.Warning("apply panel outbound change failed:", applyErr)
+			logger.Warning("apply panel or telegram bot outbound change failed:", applyErr)
 		}
 	}
 	// UpdateAllSetting already restored a redacted-blank token, so allSetting.TgBotToken is the effective value to compare.
@@ -159,7 +160,8 @@ func (a *SettingController) updateSetting(c *gin.Context) {
 			(allSetting.TgBotEnable && (oldTgToken != allSetting.TgBotToken ||
 				oldTgChatId != allSetting.TgBotChatId ||
 				oldTgAPIServer != allSetting.TgBotAPIServer ||
-				oldTgProxy != allSetting.TgBotProxy))
+				oldTgProxy != allSetting.TgBotProxy ||
+				oldTgBotOutbound != allSetting.TgBotOutbound))
 		if tgChanged {
 			reloadTgbotFunc()
 		}

@@ -2,6 +2,16 @@
 
 Notable bettercallakbar changes are documented here.
 
+## 3.3.18
+
+### Added
+
+- Telegram bot outbound picker in Settings → Telegram: choose the Xray outbound (or balancer) the bot routes through directly from the Telegram tab. A dedicated loopback SOCKS bridge (`tgbot-egress`) is added to the running config and applied live, so the bot connects through your Xray tunnel without entering a manual SOCKS/shadowsocks proxy.
+
+### Changed
+
+- Telegram routing order is now: Telegram Bot Outbound (when selected) → manual Proxy field → Panel Outbound → direct connection with automatic DoH fallback. Changing the Telegram outbound reconciles Xray and reloads the bot immediately after saving.
+
 ## 3.3.17
 
 ### Added

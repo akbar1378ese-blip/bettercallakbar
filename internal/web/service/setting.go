@@ -66,6 +66,7 @@ var defaultValueMap = map[string]string{
 	"tgBotEnable":                 "false",
 	"tgBotToken":                  "",
 	"tgBotProxy":                  "",
+	"tgBotOutbound":               "",
 	"tgBotAPIServer":              "",
 	"tgBotChatId":                 "",
 	"tgRunTime":                   "@daily",
@@ -436,6 +437,14 @@ func (s *SettingService) SetTgBotProxy(token string) error {
 	return s.setString("tgBotProxy", token)
 }
 
+func (s *SettingService) GetTgBotOutbound() (string, error) {
+	return s.getString("tgBotOutbound")
+}
+
+func (s *SettingService) SetTgBotOutbound(tag string) error {
+	return s.setString("tgBotOutbound", tag)
+}
+
 // GetPanelOutbound returns the Xray outbound tag the panel's own outbound
 // requests (version checks, Telegram, subscription fetches) are routed through.
 func (s *SettingService) GetPanelOutbound() (string, error) {
@@ -455,9 +464,27 @@ func (s *SettingService) PanelEgressProxyURL() string {
 	if err != nil || tag == "" {
 		return ""
 	}
+	return s.egressBridgeProxyURL(tag, PanelEgressInboundTag, "panel")
+}
+
+/*
+TgBotEgressProxyURL resolves the loopback SOCKS bridge that the generated
+config exposes when a dedicated Telegram bot outbound is selected (see
+injectTgBotEgress). It returns "" when no bot outbound is set or the bridge
+is not present in the running core yet.
+*/
+func (s *SettingService) TgBotEgressProxyURL() string {
+	tag, err := s.GetTgBotOutbound()
+	if err != nil || tag == "" {
+		return ""
+	}
+	return s.egressBridgeProxyURL(tag, TgBotEgressInboundTag, "telegram bot")
+}
+
+func (s *SettingService) egressBridgeProxyURL(tag, inboundTag, label string) string {
 	proc := XrayProcess()
 	if proc == nil || !proc.IsRunning() {
-		logger.Warning("panel outbound [", tag, "] is set but Xray is not running, using a direct connection")
+		logger.Warning(label, " outbound [", tag, "] is set but Xray is not running, using a direct connection")
 		return ""
 	}
 	cfg := proc.GetConfig()
@@ -465,11 +492,11 @@ func (s *SettingService) PanelEgressProxyURL() string {
 		return ""
 	}
 	for i := range cfg.InboundConfigs {
-		if cfg.InboundConfigs[i].Tag == PanelEgressInboundTag {
+		if cfg.InboundConfigs[i].Tag == inboundTag {
 			return fmt.Sprintf("socks5://127.0.0.1:%d", cfg.InboundConfigs[i].Port)
 		}
 	}
-	logger.Warning("panel outbound [", tag, "] is set but the egress bridge is not in the running config, using a direct connection")
+	logger.Warning(label, " outbound [", tag, "] is set but the egress bridge is not in the running config, using a direct connection")
 	return ""
 }
 

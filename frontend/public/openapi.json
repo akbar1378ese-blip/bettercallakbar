@@ -310,6 +310,9 @@
           "tgBotEnable": {
             "type": "boolean"
           },
+          "tgBotOutbound": {
+            "type": "string"
+          },
           "tgBotProxy": {
             "type": "string"
           },
@@ -455,6 +458,7 @@
           "tgBotBackup",
           "tgBotChatId",
           "tgBotEnable",
+          "tgBotOutbound",
           "tgBotProxy",
           "tgBotToken",
           "tgCpu",
@@ -782,6 +786,9 @@
           "tgBotEnable": {
             "type": "boolean"
           },
+          "tgBotOutbound": {
+            "type": "string"
+          },
           "tgBotProxy": {
             "type": "string"
           },
@@ -934,6 +941,7 @@
           "tgBotBackup",
           "tgBotChatId",
           "tgBotEnable",
+          "tgBotOutbound",
           "tgBotProxy",
           "tgBotToken",
           "tgCpu",
