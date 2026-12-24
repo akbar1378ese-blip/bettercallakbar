@@ -2,6 +2,12 @@
 
 Notable bettercallakbar changes are documented here.
 
+## 3.3.20
+
+### Fixed
+
+- Patched the bundled Xray core to avoid a Shadowsocks UDP panic (`panic: extending out of bound` in `proxy/shadowsocks.EncodePacket` / `EncodeUDPPacket`) when a UDP packet needs more room than the default buffer during AEAD sealing. This prevents intermittent Xray crashes/restarts seen in panel logs.
+
 ## 3.3.19
 
 ### Fixed
