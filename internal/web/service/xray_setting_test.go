@@ -246,3 +246,19 @@ func TestCheckXrayConfigRejectsDuplicateOutboundTags(t *testing.T) {
 		t.Fatalf("want duplicate-tag rejection, got %v", err)
 	}
 }
+
+func TestCheckXrayConfigAcceptsPublicPlaintextVLESSOutbound(t *testing.T) {
+	service := &XraySettingService{}
+	config := `{"outbounds":[{"tag":"مستقیم هلند","protocol":"vless","settings":{"address":"194.29.79.197","port":25263,"id":"523031fd-9d67-445f-940b-71d5839f1863","flow":"","encryption":"none"},"streamSettings":{"network":"ws","security":"none","wsSettings":{"path":"/","headers":{"Host":"holand.majidinet.ir"}}}}]}`
+	if err := service.CheckXrayConfig(config); err != nil {
+		t.Fatalf("public plaintext VLESS outbound must be accepted: %v", err)
+	}
+}
+
+func TestCheckXrayConfigStillRejectsPublicPlaintextTrojanOutbound(t *testing.T) {
+	service := &XraySettingService{}
+	config := `{"outbounds":[{"tag":"plain-trojan","protocol":"trojan","settings":{"servers":[{"address":"194.29.79.197","port":443,"password":"secret"}]},"streamSettings":{"network":"tcp","security":"none"}}]}`
+	if err := service.CheckXrayConfig(config); err == nil {
+		t.Fatal("public plaintext Trojan outbound must still be rejected")
+	}
+}

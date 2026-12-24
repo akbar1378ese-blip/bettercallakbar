@@ -2,6 +2,12 @@
 
 Notable bettercallakbar changes are documented here.
 
+## 3.3.19
+
+### Fixed
+
+- Panel Xray settings no longer reject legacy public plaintext VLESS outbounds (`security=none`, `encryption=none`) with the `xray core rejects outbound ... vless without TLS or other encryption is prohibited ...` error. The panel accepts this VLESS compatibility case again (Trojan/malformed configs are still rejected), and the bundled Xray core build is patched so the released runtime also accepts the same legacy outbound.
+
 ## 3.3.18
 
 ### Added

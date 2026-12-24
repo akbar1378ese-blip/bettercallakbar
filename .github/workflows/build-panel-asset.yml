@@ -66,9 +66,33 @@ jobs:
           GOARCH: amd64
           GOAMD64: v1
         run: |
-          go build -trimpath -buildvcs=false -ldflags='-s -w' -o build/xray-linux-amd64 github.com/xtls/xray-core/main
+          node packaging/scripts/patch-xray-plaintext-vless.mjs
+          cd build/xray-src
+          go build -trimpath -buildvcs=false -ldflags='-s -w' -o ../xray-linux-amd64 ./main
+          cd ../..
           test -s build/xray-linux-amd64
           file build/xray-linux-amd64
+
+      - name: Verify bundled core accepts plaintext VLESS
+        run: |
+          set -e
+          cat > /tmp/plaintext-vless.json <<'JSON'
+          {
+            "log": {"loglevel": "warning"},
+            "inbounds": [
+              {"listen": "127.0.0.1", "port": 10808, "protocol": "socks", "settings": {"auth": "noauth", "udp": false}, "tag": "in"}
+            ],
+            "outbounds": [
+              {
+                "tag": "plaintext-vless",
+                "protocol": "vless",
+                "settings": {"address": "194.29.79.197", "port": 25263, "id": "523031fd-9d67-445f-940b-71d5839f1863", "encryption": "none"},
+                "streamSettings": {"network": "ws", "security": "none", "wsSettings": {"path": "/", "host": "holand.majidinet.ir"}}
+              }
+            ]
+          }
+          JSON
+          ./build/xray-linux-amd64 run -test -c /tmp/plaintext-vless.json
 
       - name: Stage full payload
         env:
