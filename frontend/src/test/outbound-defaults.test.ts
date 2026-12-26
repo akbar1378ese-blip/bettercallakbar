@@ -89,9 +89,7 @@ describe('outbound default factories: shape snapshots', () => {
 
   it('shadowsocks defaults to 2022-blake3-aes-128-gcm', () => {
     expect(createDefaultShadowsocksOutboundSettings()).toEqual({
-      servers: [{
-        address: '', port: 443, password: '', method: '2022-blake3-aes-128-gcm',
-      }],
+      address: '', port: 443, password: '', method: '2022-blake3-aes-128-gcm',
     });
   });
 
@@ -181,8 +179,8 @@ describe('outbound default factories: schema acceptance after stub fill-in', () 
 
   it('shadowsocks parses once server fields are filled', () => {
     const def = createDefaultShadowsocksOutboundSettings();
-    def.servers[0].address = SAMPLE_ADDRESS;
-    def.servers[0].password = 'secret';
+    def.address = SAMPLE_ADDRESS;
+    def.password = 'secret';
     expect(ShadowsocksOutboundSettingsSchema.safeParse(def).success).toBe(true);
   });
 

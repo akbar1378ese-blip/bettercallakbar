@@ -389,6 +389,7 @@ func buildBatchTestConfig(items []*httpBatchItem, allOutbounds []any, ports []in
 		if !ok {
 			continue
 		}
+		xray.NormalizeLegacyOutboundObject(outbound)
 		// The temp instance must not touch kernel WireGuard devices.
 		if protocol, ok := outbound["protocol"].(string); ok && protocol == "wireguard" {
 			if settings, ok := outbound["settings"].(map[string]any); ok {

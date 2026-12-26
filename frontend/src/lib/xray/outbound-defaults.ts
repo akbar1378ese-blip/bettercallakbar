@@ -78,12 +78,10 @@ export function createDefaultTrojanOutboundSettings(): TrojanOutboundSettings {
 // initial state instead of an empty Select.
 export function createDefaultShadowsocksOutboundSettings(): ShadowsocksOutboundSettings {
   return {
-    servers: [{
-      address: '',
-      port: 443,
-      password: '',
-      method: '2022-blake3-aes-128-gcm',
-    }],
+    address: '',
+    port: 443,
+    password: '',
+    method: '2022-blake3-aes-128-gcm',
   };
 }
 

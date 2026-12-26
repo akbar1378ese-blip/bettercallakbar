@@ -143,6 +143,9 @@ func initModels() error {
 	if err := migrateShadowsocksRemovedCiphers(); err != nil {
 		return err
 	}
+	if err := migrateLegacyNestedOutbounds(); err != nil {
+		return err
+	}
 	if err := migrateVmessRemovedSecurities(); err != nil {
 		return err
 	}
@@ -885,6 +888,26 @@ func migrateShadowsocksRemovedCiphers() error {
 	if migrated > 0 {
 		log.Printf("Rewrote removed shadowsocks cipher on %d inbound(s)", migrated)
 	}
+	return nil
+}
+
+func migrateLegacyNestedOutbounds() error {
+	var setting model.Setting
+	if err := db.Model(&model.Setting{}).Where("key = ?", "xrayTemplateConfig").First(&setting).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil
+		}
+		return err
+	}
+	updated, changed := xray.NormalizeLegacyOutboundConfig(setting.Value)
+	if !changed {
+		return nil
+	}
+	if err := db.Model(&model.Setting{}).Where("key = ?", "xrayTemplateConfig").
+		Update("value", updated).Error; err != nil {
+		return err
+	}
+	log.Printf("Migrated legacy nested outbound settings to flat format in xrayTemplateConfig")
 	return nil
 }
 

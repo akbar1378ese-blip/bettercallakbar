@@ -162,7 +162,7 @@ function trojanFromWire(raw: Raw): TrojanOutboundFormSettings {
 }
 
 function shadowsocksFromWire(raw: Raw): ShadowsocksOutboundFormSettings {
-  const s = asObject(asArray(raw.servers)[0]);
+  const s = typeof raw.address === 'string' ? raw : asObject(asArray(raw.servers)[0]);
   return {
     address: asString(s.address),
     port: asPort(s.port, 443),
@@ -503,14 +503,12 @@ function trojanToWire(s: TrojanOutboundFormSettings) {
 
 function shadowsocksToWire(s: ShadowsocksOutboundFormSettings) {
   return {
-    servers: [{
-      address: s.address,
-      port: s.port,
-      password: s.password,
-      method: s.method,
-      uot: s.uot,
-      UoTVersion: s.UoTVersion,
-    }],
+    address: s.address,
+    port: s.port,
+    password: s.password,
+    method: s.method,
+    uot: s.uot,
+    UoTVersion: s.UoTVersion,
   };
 }
 

@@ -169,6 +169,7 @@ func (s *XrayService) GetXrayConfig() (*xray.Config, error) {
 	// Template outbounds authored before the xray-core #6258 XHTTP rename may
 	// still carry sessionPlacement/sessionKey; lift them too (same reason as
 	// the per-inbound lift below).
+	xrayConfig.OutboundConfigs = xray.NormalizeLegacyOutboundConfigs(xrayConfig.OutboundConfigs)
 	xrayConfig.OutboundConfigs = liftOutboundsXhttpSessionIDKeys(xrayConfig.OutboundConfigs)
 
 	_, _, _ = s.inboundService.AddTraffic(nil, nil)
@@ -449,6 +450,7 @@ func (s *XrayService) GetXrayConfig() (*xray.Config, error) {
 		return nil, err
 	}
 	xrayConfig.SharedPortPlan = xrayConfig.SharedPortPlan.Canonical()
+	xrayConfig.OutboundConfigs = xray.NormalizeLegacyOutboundConfigs(xrayConfig.OutboundConfigs)
 
 	return xrayConfig, nil
 }

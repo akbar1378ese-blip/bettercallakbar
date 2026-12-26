@@ -255,6 +255,14 @@ func TestCheckXrayConfigAcceptsPublicPlaintextVLESSOutbound(t *testing.T) {
 	}
 }
 
+func TestCheckXrayConfigAcceptsLegacyShadowsocksOutbound(t *testing.T) {
+	service := &XraySettingService{}
+	config := `{"outbounds":[{"tag":"turk tun","protocol":"shadowsocks","settings":{"servers":[{"address":"1.2.3.4","port":8388,"method":"2022-blake3-aes-128-gcm","password":"secret"}]}}]}`
+	if err := service.CheckXrayConfig(config); err != nil {
+		t.Fatalf("legacy shadowsocks outbound must be accepted and normalized: %v", err)
+	}
+}
+
 func TestCheckXrayConfigStillRejectsPublicPlaintextTrojanOutbound(t *testing.T) {
 	service := &XraySettingService{}
 	config := `{"outbounds":[{"tag":"plain-trojan","protocol":"trojan","settings":{"servers":[{"address":"194.29.79.197","port":443,"password":"secret"}]},"streamSettings":{"network":"tcp","security":"none"}}]}`

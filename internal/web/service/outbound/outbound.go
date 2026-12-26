@@ -276,6 +276,7 @@ func extractOutboundEndpoints(ob map[string]any) []string {
 	case "hysteria":
 		addServer(settings["address"], settings["port"])
 	case "trojan", "shadowsocks", "http", "socks":
+		addServer(settings["address"], settings["port"])
 		if servers, ok := settings["servers"].([]any); ok {
 			for _, sv := range servers {
 				if sm, ok := sv.(map[string]any); ok {

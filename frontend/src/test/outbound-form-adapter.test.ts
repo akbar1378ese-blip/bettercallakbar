@@ -143,7 +143,7 @@ describe('outbound-form-adapter: round-trip', () => {
     });
   });
 
-  it('shadowsocks preserves uot + UoTVersion', () => {
+  it('shadowsocks emits flat settings and preserves uot + UoTVersion', () => {
     const wire = {
       protocol: 'shadowsocks',
       settings: {
@@ -154,9 +154,13 @@ describe('outbound-form-adapter: round-trip', () => {
       },
     };
     const back = formValuesToWirePayload(rawOutboundToFormValues(wire));
-    expect(back.settings).toMatchObject({
-      servers: [{ uot: true, UoTVersion: 2 }],
+    expect(back.settings).toEqual({
+      address: 's', port: 443, password: 'pw',
+      method: '2022-blake3-aes-128-gcm', uot: true, UoTVersion: 2,
     });
+
+    const flat = { protocol: 'shadowsocks', settings: back.settings };
+    expect(formValuesToWirePayload(rawOutboundToFormValues(flat)).settings).toEqual(back.settings);
   });
 
   it('socks emits users:[] when user is empty, users:[{...}] when set', () => {

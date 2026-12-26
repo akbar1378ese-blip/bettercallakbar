@@ -2,6 +2,16 @@
 
 Notable bettercallakbar changes are documented here.
 
+## 3.3.24
+
+### Added
+
+- Automatic compatibility normalization for legacy nested outbound settings removed in xray-core v26.12.22 (`settings.servers` for Shadowsocks/Trojan/SOCKS/HTTP and `settings.vnext` for VMess/VLESS). Saved outbounds are lifted into the flat format at panel startup (database migration), on template save, and at runtime config generation, so old Shadowsocks outbounds (such as `turk tun`) keep working instead of stopping Xray with `The feature Shadowsocks outbound "settings.servers" has been removed`.
+
+### Fixed
+
+- Shadowsocks outbound editor now writes the flat settings format required by the bundled core while still reading legacy `settings.servers` outbounds.
+- Outbound probing and endpoint extraction understand flat Shadowsocks/Trojan/SOCKS/HTTP settings as well as legacy nested lists.
 ## 3.3.23
 
 ### Added

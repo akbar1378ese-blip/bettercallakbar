@@ -25,6 +25,9 @@ func (s *XraySettingService) SaveXraySetting(newXraySettings string) error {
 	// back here. Strip it before validation/storage, otherwise we save
 	// garbage the next read can't recover from without this same call.
 	newXraySettings = UnwrapXrayTemplateConfig(newXraySettings)
+	if normalized, changed := xray.NormalizeLegacyOutboundConfig(newXraySettings); changed {
+		newXraySettings = normalized
+	}
 	if err := s.CheckXrayConfig(newXraySettings); err != nil {
 		return err
 	}

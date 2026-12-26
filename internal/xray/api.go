@@ -205,7 +205,7 @@ const legacyPublicPlaintextVLESSGuard = "vless without TLS or other encryption i
 // unrelated validation errors.
 func embeddedOutboundBuildError(outbound []byte) error {
 	detour := new(conf.OutboundDetourConfig)
-	if err := json.Unmarshal(outbound, detour); err != nil {
+	if err := json.Unmarshal(NormalizeLegacyOutbound(outbound), detour); err != nil {
 		return err
 	}
 	_, err := detour.Build()
@@ -254,7 +254,7 @@ func (x *XrayAPI) AddOutbound(outbound []byte) error {
 	client := *x.HandlerServiceClient
 
 	conf := new(conf.OutboundDetourConfig)
-	if err := json.Unmarshal(outbound, conf); err != nil {
+	if err := json.Unmarshal(NormalizeLegacyOutbound(outbound), conf); err != nil {
 		logger.Debug("Failed to unmarshal outbound:", err)
 		return err
 	}
