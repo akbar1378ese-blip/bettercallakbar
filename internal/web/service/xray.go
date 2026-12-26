@@ -35,7 +35,11 @@ var (
 	})
 )
 
-const onlineUsersSnapshotMaxAge = 3 * time.Second
+// Presence polls and commits a snapshot every 10s (cadenceClientPresence).
+// Secondary consumers (IP scan every 15s, traffic idle-online check every 5s)
+// read this cached snapshot to avoid duplicate GetUsersStats RPCs, so the
+// freshness window must comfortably exceed the producer cadence.
+const onlineUsersSnapshotMaxAge = 30 * time.Second
 
 // OnlineUsersPoll binds one raw GetUsersStats result to the exact Xray process
 // that produced it. The process identity is intentionally private; callers may

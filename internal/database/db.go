@@ -1,4 +1,4 @@
-package database
+﻿package database
 
 import (
 	"bytes"
@@ -62,6 +62,7 @@ func allModels() []any {
 		&model.OutboundTraffics{},
 		&model.Setting{},
 		&model.InboundClientIps{},
+		&model.ClientHwid{},
 		&xray.ClientTraffic{},
 		&model.HistoryOfSeeders{},
 		&model.Node{},
@@ -815,7 +816,7 @@ func pruneOrphanedClientInbounds() error {
 // migrateLegacySocksInboundsToMixed renames legacy socks inbounds to mixed.
 // The protocol enum dropped socks in favor of mixed (identical settings shape,
 // same behavior plus HTTP on the shared port), so rows predating the rename
-// fail model validation — most visibly when pushed to a node, where one legacy
+// fail model validation â€” most visibly when pushed to a node, where one legacy
 // inbound stalled the entire node's config and traffic sync (#5685).
 func migrateLegacySocksInboundsToMixed() error {
 	res := db.Exec("UPDATE inbounds SET protocol = 'mixed' WHERE protocol = 'socks'")
@@ -1427,7 +1428,8 @@ func backfillLegacyClientsToOwner() error {
 		return nil
 	}
 
-	now := time.Now().UnixMilli()
+	// Do not touch updated_at: this legacy ownership backfill runs on InitDB
+	// (including after backup restore/import) and must not rewrite timestamps.
 	result := db.Model(&model.ClientRecord{}).
 		Where("owner_admin_id IS NULL OR owner_admin_id = ?", 0).
 		Updates(map[string]any{
@@ -1436,7 +1438,6 @@ func backfillLegacyClientsToOwner() error {
 				"CASE WHEN created_by_admin_id IS NULL OR created_by_admin_id = 0 THEN ? ELSE created_by_admin_id END",
 				owner.ID,
 			),
-			"updated_at": now,
 		})
 	if result.Error != nil {
 		return result.Error
@@ -2219,3 +2220,4 @@ func ValidateSQLiteDB(dbPath string) error {
 	}
 	return nil
 }
+

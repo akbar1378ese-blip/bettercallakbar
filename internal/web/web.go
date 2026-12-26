@@ -1,4 +1,4 @@
-// Package web provides the main web server implementation for the 3x-ui panel,
+﻿// Package web provides the main web server implementation for the 3x-ui panel,
 // including HTTP/HTTPS serving, routing, templates, and background job scheduling.
 package web
 
@@ -48,7 +48,7 @@ import (
 var i18nFS embed.FS
 
 // distFS embeds the Vite-built frontend (internal/web/dist/). Every user-facing
-// HTML route is served straight out of this FS — the legacy Go
+// HTML route is served straight out of this FS â€” the legacy Go
 // templates and `web/assets/` tree are gone post-Phase 8.
 
 //go:embed all:dist
@@ -238,7 +238,7 @@ func (s *Server) initRouter() (*gin.Engine, error) {
 		}
 	})
 
-	// init i18n — still used by backend strings (errors, log messages,
+	// init i18n â€” still used by backend strings (errors, log messages,
 	// SubPage menu entries) even though the Go template engine is gone.
 	err = locale.InitLocalizer(i18nFS, &s.settingService)
 	if err != nil {
@@ -274,7 +274,7 @@ func (s *Server) initRouter() (*gin.Engine, error) {
 	s.wsHub = websocket.NewHub()
 	go s.wsHub.Run()
 
-	// Initialize WebSocket controller — service owns per-connection pumps,
+	// Initialize WebSocket controller â€” service owns per-connection pumps,
 	// controller is HTTP-layer only (auth + upgrade).
 	s.ws = controller.NewWebSocketController(panel.NewWebSocketService(s.wsHub))
 	// Register WebSocket route with basePath (g already has basePath prefix)
@@ -409,6 +409,10 @@ func (s *Server) startTask(restartXray bool) {
 	_, _ = s.cron.AddJob("@daily", job.NewClearLogsJob())
 	_, _ = s.cron.AddJob(cadenceXrayLogPrune, job.NewPruneXrayLogsJob())
 	_, _ = s.cron.AddJob("@hourly", job.NewWarpIpJob())
+
+	// Inbound traffic reset jobs
+	// Auto-cleanup: delete clients that remained expired/depleted for 5 days (detection-based).
+	_, _ = s.cron.AddJob("@hourly", job.NewClientCleanupJob())
 
 	// Inbound traffic reset jobs
 	// Run every hour
@@ -619,7 +623,7 @@ func (s *Server) start(restartXray bool, startTgBot bool) (err error) {
 
 	// SkipIfStillRunning stops a slow job (e.g. the 5s traffic poll on a large
 	// install) from overlapping itself: two concurrent runs of the same job race
-	// the shared xrayAPI — leaking a grpc connection — and the StatsLastValues
+	// the shared xrayAPI â€” leaking a grpc connection â€” and the StatsLastValues
 	// map, whose concurrent write is a fatal runtime throw cron.Recover can't
 	// catch. cron.Recover then logs any panic and keeps the scheduler alive.
 	s.cron = cron.New(
@@ -743,7 +747,7 @@ func (s *Server) start(restartXray bool, startTgBot bool) (err error) {
 		}
 	}
 
-	// Register email subscriber (always — it checks smtpEnable at runtime)
+	// Register email subscriber (always â€” it checks smtpEnable at runtime)
 	emailService := email.NewEmailService(s.settingService)
 	emailSub := email.NewSubscriber(s.settingService, emailService)
 	s.bus.Subscribe("email-notifier", emailSub.HandleEvent)
@@ -759,7 +763,7 @@ func (s *Server) start(restartXray bool, startTgBot bool) (err error) {
 		if err := s.tgbotService.TestConnection(); err != nil {
 			return fmt.Errorf("telegram API test failed: %w", err)
 		}
-		s.tgbotService.SendMsgToTgbotAdmins("✅ Test message from bettercallakbar")
+		s.tgbotService.SendMsgToTgbotAdmins("âœ… Test message from bettercallakbar")
 		return nil
 	})
 
@@ -873,3 +877,4 @@ func (s *Server) GetWSHub() any {
 func (s *Server) RestartXray() error {
 	return s.xrayService.RestartXray(true)
 }
+

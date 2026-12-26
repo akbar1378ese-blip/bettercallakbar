@@ -77,7 +77,7 @@ export default function ClientInfoModal({
   const { datepicker } = useDatepicker();
   const { t } = useTranslation();
   const expiryLabel = (ts?: number) => {
-    if (!ts) return '∞';
+    if (!ts) return 'âˆž';
     if (ts < 0) {
       const days = Math.round(ts / -86400000);
       return `${t('pages.clients.delayedStart')}: ${days}d`;
@@ -95,6 +95,9 @@ export default function ClientInfoModal({
   const [ipsModalOpen, setIpsModalOpen] = useState(false);
   const [geoData, setGeoData] = useState<Record<string, unknown>>({});
   const [geoLoading, setGeoLoading] = useState(false);
+  type HwidInfo = { id: number; firstSeen: number; lastSeen: number; userAgent: string; deviceOs: string; osVersion: string; deviceModel: string; fingerprint: string };
+  const [hwids, setHwids] = useState<HwidInfo[]>([]);
+  const [hwidsLoading, setHwidsLoading] = useState(false);
 
   useEffect(() => {
     if (!open) {
@@ -154,6 +157,23 @@ export default function ClientInfoModal({
 
     return () => { cancelled = true; };
   }, [open, client?.subId, t]);
+
+  useEffect(() => {
+    if (!open || !client?.email) return;
+    let cancelled = false;
+    setHwidsLoading(true);
+    (async () => {
+      try {
+        const msg = await HttpUtil.post(`/panel/api/clients/hwids/${encodeURIComponent(client.email)}`, undefined, { silent: true }) as ApiMsg<HwidInfo[]>;
+        if (!cancelled) setHwids(Array.isArray(msg?.obj) ? msg.obj : []);
+      } catch {
+        if (!cancelled) setHwids([]);
+      } finally {
+        if (!cancelled) setHwidsLoading(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [open, client?.email]);
 
   const traffic = client?.traffic || null;
   const totalBytes = client?.totalGB || 0;
@@ -258,7 +278,7 @@ export default function ClientInfoModal({
       <Modal
         className="client-info-modal"
         open={open}
-        title={client ? `${t('pages.clients.clientInfo')} — ${client.email}` : t('pages.clients.clientInfo')}
+        title={client ? `${t('pages.clients.clientInfo')} â€” ${client.email}` : t('pages.clients.clientInfo')}
         footer={null}
         width={640}
         onCancel={() => onOpenChange(false)}
@@ -351,11 +371,11 @@ export default function ClientInfoModal({
                   <td>{t('pages.inbounds.traffic')}</td>
                   <td>
                     <Tag>
-                      ↑ {SizeFormatter.sizeFormat(traffic?.up || 0)}
-                      {' '}/ ↓ {SizeFormatter.sizeFormat(traffic?.down || 0)}
+                      â†‘ {SizeFormatter.sizeFormat(traffic?.up || 0)}
+                      {' '}/ â†“ {SizeFormatter.sizeFormat(traffic?.down || 0)}
                     </Tag>
                     <span className="hint">
-                      {SizeFormatter.sizeFormat(used)} / {totalBytes > 0 ? SizeFormatter.sizeFormat(totalBytes) : '∞'}
+                      {SizeFormatter.sizeFormat(used)} / {totalBytes > 0 ? SizeFormatter.sizeFormat(totalBytes) : 'âˆž'}
                     </span>
                   </td>
                 </tr>
@@ -363,7 +383,7 @@ export default function ClientInfoModal({
                   <td>{t('remained')}</td>
                   <td>
                     {remaining < 0
-                      ? <Tag color="purple">∞</Tag>
+                      ? <Tag color="purple">âˆž</Tag>
                       : <Tag color={remaining > 0 ? '' : 'red'}>{SizeFormatter.sizeFormat(remaining)}</Tag>}
                   </td>
                 </tr>
@@ -371,7 +391,7 @@ export default function ClientInfoModal({
                   <td>{t('pages.inbounds.expireDate')}</td>
                   <td>
                     {!client.expiryTime
-                      ? <Tag color="purple">∞</Tag>
+                      ? <Tag color="purple">âˆž</Tag>
                       : <Tag color={client.expiryTime < 0 ? 'blue' : undefined}>{expiryLabel(client.expiryTime)}</Tag>}
                     {(client.expiryTime ?? 0) > 0 && (
                       <span className="hint">{IntlUtil.formatRelativeTime(client.expiryTime)}</span>
@@ -380,7 +400,7 @@ export default function ClientInfoModal({
                 </tr>
                 <tr>
                   <td>{t('pages.clients.ipLimit')}</td>
-                  <td>{!client.limitIp ? <Tag>∞</Tag> : <Tag>{client.limitIp}</Tag>}</td>
+                  <td>{!client.limitIp ? <Tag>âˆž</Tag> : <Tag>{client.limitIp}</Tag>}</td>
                 </tr>
                 <tr>
                   <td>{t('pages.inbounds.IPLimitlog')}</td>
@@ -388,6 +408,30 @@ export default function ClientInfoModal({
                     <Button size="small" icon={<EyeOutlined />} aria-label={t('pages.clients.ipLog')} loading={ipsLoading} onClick={openIpsModal}>
                       {clientIps.length > 0 ? clientIps.length : ''}
                     </Button>
+                  </td>
+                </tr>
+                <tr>
+                  <td>{t('pages.clients.devices', { defaultValue: 'Devices / Apps' })}</td>
+                  <td>
+                    {hwidsLoading ? <Spin size="small" /> : hwids.length === 0 ? <span className="hint">-</span> : (
+                      <div style={{ fontSize: 12, lineHeight: 1.8 }}>
+                        {hwids.map((h) => {
+                          const name = [h.deviceModel, h.deviceOs, h.osVersion].filter(Boolean).join(' / ');
+                          const seen = h.lastSeen ? new Date(h.lastSeen).toLocaleString() : '';
+                          const first = h.firstSeen ? new Date(h.firstSeen).toLocaleString() : '';
+                          return (
+                            <div key={String(h.id || h.fingerprint)} style={{ padding: '4px 0', borderBottom: '1px solid rgba(128,128,128,0.15)' }}>
+                              <div><b>{name || h.fingerprint || 'Unknown device'}</b></div>
+                              {h.userAgent ? <div className="hint">UA: {h.userAgent}</div> : null}
+                              <div className="hint">ID: {h.fingerprint}{first ? ` | first: ${first}` : ''}{seen ? ` | last: ${seen}` : ''}</div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                    <div style={{ marginTop: 6, color: '#888', fontSize: 11 }}>
+                      {t('pages.clients.devicesHint', { defaultValue: 'Shows client/app metadata reported by subscription headers (HWID/OS/model) when available.' })}
+                    </div>
                   </td>
                 </tr>
                 <tr>
@@ -440,7 +484,7 @@ export default function ClientInfoModal({
                           const coords = (typeof d.lat === 'number' && typeof d.lon === 'number') ? `${d.lat}, ${d.lon}` : '';
                           return (
                             <div key={ip} style={{ padding: '6px 0', borderBottom: '1px solid rgba(128,128,128,0.2)' }}>
-                              <div><b>{ip}</b>{place ? ` — ${place}` : ''}</div>
+                              <div><b>{ip}</b>{place ? ` â€” ${place}` : ''}</div>
                               {coords && <div>Coords (approx): {coords}</div>}
                               {d.timezone && <div>Timezone: {d.timezone}</div>}
                               {d.isp && <div>ISP: {d.isp}</div>}
@@ -479,7 +523,7 @@ export default function ClientInfoModal({
                   <td>
                     {(() => {
                       const ids = client.inboundIds || [];
-                      if (ids.length === 0) return <span className="hint">—</span>;
+                      if (ids.length === 0) return <span className="hint">â€”</span>;
                       const visible = ids.slice(0, INBOUND_CHIP_LIMIT);
                       const overflow = ids.slice(INBOUND_CHIP_LIMIT);
                       const inboundChip = (id: number) => {
@@ -541,7 +585,7 @@ export default function ClientInfoModal({
                       trigger="click"
                       placement="left"
                       destroyOnHidden
-                      content={<QrPanel value={subLink} remark={`${client.email} — ${t('subscription.title')}`} size={220} />}
+                      content={<QrPanel value={subLink} remark={`${client.email} â€” ${t('subscription.title')}`} size={220} />}
                     >
                       <Tooltip title={t('pages.clients.qrCode')}>
                         <Button size="small" icon={<QrcodeOutlined />} aria-label={t('pages.clients.qrCode')} />
@@ -569,7 +613,7 @@ export default function ClientInfoModal({
                         trigger="click"
                         placement="left"
                         destroyOnHidden
-                        content={<QrPanel value={subJsonLink} remark={`${client.email} — JSON`} size={220} />}
+                        content={<QrPanel value={subJsonLink} remark={`${client.email} â€” JSON`} size={220} />}
                       >
                         <Tooltip title={t('pages.clients.qrCode')}>
                           <Button size="small" icon={<QrcodeOutlined />} aria-label={t('pages.clients.qrCode')} />
@@ -600,7 +644,7 @@ export default function ClientInfoModal({
                         trigger="click"
                         placement="left"
                         destroyOnHidden
-                        content={<QrPanel value={subClashLink} remark={`${client.email} — Clash / Mihomo`} size={220} />}
+                        content={<QrPanel value={subClashLink} remark={`${client.email} â€” Clash / Mihomo`} size={220} />}
                       >
                         <Tooltip title={t('pages.clients.qrCode')}>
                           <Button size="small" icon={<QrcodeOutlined />} aria-label={t('pages.clients.qrCode')} />
@@ -733,7 +777,7 @@ export default function ClientInfoModal({
 
       <Modal
         open={ipsModalOpen}
-        title={`${t('pages.inbounds.IPLimitlog')}${client?.email ? ` — ${client.email}` : ''}`}
+        title={`${t('pages.inbounds.IPLimitlog')}${client?.email ? ` â€” ${client.email}` : ''}`}
         width={440}
         onCancel={() => setIpsModalOpen(false)}
         footer={[
@@ -777,3 +821,5 @@ export default function ClientInfoModal({
     </>
   );
 }
+
+

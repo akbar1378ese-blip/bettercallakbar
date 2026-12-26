@@ -1,4 +1,4 @@
-package sub
+﻿package sub
 
 import (
 	"bytes"
@@ -27,7 +27,7 @@ import (
 // writeSubError translates a service-layer result into an HTTP response.
 // A nil error with no rows means the subId doesn't match anything (deleted
 // client, never-existed id) and becomes 404. A real error becomes 500. No
-// body — VPN clients only look at the status.
+// body â€” VPN clients only look at the status.
 func writeSubError(c *gin.Context, err error) {
 	if err == nil {
 		c.Status(http.StatusNotFound)
@@ -86,6 +86,16 @@ type cachedSubTemplate struct {
 }
 
 // SUBController handles HTTP requests for subscription links and JSON configurations.
+func (a *SUBController) recordHwid(c *gin.Context, subID string) {
+	(&service.ClientService{}).RecordClientHwid(subID, service.HwidRequest{
+		Hwid:        c.GetHeader("X-Hwid"),
+		UserAgent:   c.GetHeader("User-Agent"),
+		DeviceOS:    c.GetHeader("X-Device-Os"),
+		OsVersion:   c.GetHeader("X-Ver-Os"),
+		DeviceModel: c.GetHeader("X-Device-Model"),
+	})
+}
+
 type SUBController struct {
 	subTitle         string
 	subSupportUrl    string
@@ -197,7 +207,7 @@ func (a *SUBController) initRouter(g *gin.RouterGroup) {
 // maybeServeSubPage renders the HTML info page when the request comes from a
 // browser (Accept: text/html) or explicitly asks for it (?html=1 or ?view=html).
 // It reports whether the request was handled. The remark template's per-client
-// info is for the content a client app imports — the raw subscription body. A
+// info is for the content a client app imports â€” the raw subscription body. A
 // browser viewing the HTML info page gets clean, name-only remarks (usage is
 // shown in the page summary).
 func (a *SUBController) maybeServeSubPage(c *gin.Context) bool {
@@ -238,6 +248,7 @@ func (a *SUBController) subs(c *gin.Context) {
 		return
 	}
 	subId := c.Param("subid")
+	a.recordHwid(c, subId)
 	scheme, host, hostWithPort, _ := a.subService.ResolveRequest(c)
 	subReq := a.subService.ForRequest(host)
 	subReq.subscriptionBody = true
@@ -327,6 +338,7 @@ func (a *SUBController) subOpenvpnConfig(c *gin.Context) {
 // subInfo returns a JSON view-model for rich subscription page templates such as Ourenus.
 func (a *SUBController) subInfo(c *gin.Context) {
 	subId := c.Param("subid")
+	a.recordHwid(c, subId)
 	_, host, _, hostHeader := a.subService.ResolveRequest(c)
 	subReq := a.subService.ForRequest(host)
 	subs, emails, lastOnline, traffic, err := subReq.getSubs(subId)
@@ -418,7 +430,7 @@ func (a *SUBController) subInfo(c *gin.Context) {
 }
 
 // serveSubPage renders internal/web/dist/subpage.html for the current subscription
-// request. The Vite-built SPA reads window.__SUB_PAGE_DATA__ on mount —
+// request. The Vite-built SPA reads window.__SUB_PAGE_DATA__ on mount â€”
 // we inject that here, along with window.X_UI_BASE_PATH so the
 // page's static asset references resolve correctly when the panel runs
 // behind a URL prefix.
@@ -446,7 +458,7 @@ func (a *SUBController) serveSubPage(c *gin.Context, basePath string, page PageD
 
 	// JSON-marshal the view-model so the SPA can read it as a plain
 	// The panel's "Calendar Type" setting decides whether the SubPage
-	// renders dates in Gregorian or Jalali — surface it here so the SPA
+	// renders dates in Gregorian or Jalali â€” surface it here so the SPA
 	// can match the rest of the panel without a round-trip.
 	datepicker, _ := a.settingService.GetDatepicker()
 	if datepicker == "" {
@@ -526,7 +538,7 @@ func (a *SUBController) serveSubPage(c *gin.Context, basePath string, page PageD
 		subDataJSON = []byte("{}")
 	}
 
-	// Defense-in-depth string-escape for the basePath embed — admin-
+	// Defense-in-depth string-escape for the basePath embed â€” admin-
 	// controlled but cheap to harden.
 	jsEscape := strings.NewReplacer(
 		`\`, `\\`,
@@ -561,7 +573,7 @@ func setNoCacheHeaders(c *gin.Context) {
 // edits are picked up without paying a disk read + HTML parse on every request.
 //
 // It returns (nil, nil) when themeDir is not a usable directory or contains no
-// template file — the caller should fall back to the default page. A non-nil
+// template file â€” the caller should fall back to the default page. A non-nil
 // error means a template file exists but failed to parse.
 func (a *SUBController) loadSubTemplate(themeDir string) (*template.Template, error) {
 	info, err := os.Stat(themeDir)
@@ -604,6 +616,7 @@ func (a *SUBController) subJsons(c *gin.Context) {
 		return
 	}
 	subId := c.Param("subid")
+	a.recordHwid(c, subId)
 	scheme, host, hostWithPort, _ := a.subService.ResolveRequest(c)
 	jsonSub, header, err := a.subJsonService.GetJson(subId, host)
 	if err != nil || len(jsonSub) == 0 {
@@ -624,6 +637,7 @@ func (a *SUBController) subClashs(c *gin.Context) {
 		return
 	}
 	subId := c.Param("subid")
+	a.recordHwid(c, subId)
 	scheme, host, hostWithPort, _ := a.subService.ResolveRequest(c)
 	clashSub, header, err := a.subClashService.GetClash(subId, host)
 	if err != nil || len(clashSub) == 0 {
@@ -912,3 +926,7 @@ func (a *SUBController) getClientConnectionLimitForSubID(subID string) gin.H {
 
 	return result
 }
+
+
+
+

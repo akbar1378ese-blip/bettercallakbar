@@ -1,4 +1,4 @@
-// Package model defines the database models and data structures used by the bettercallakbar panel.
+﻿// Package model defines the database models and data structures used by the bettercallakbar panel.
 package model
 
 import (
@@ -18,7 +18,7 @@ import (
 type Protocol string
 
 // Protocol constants for different Xray inbound protocols.
-// Hysteria v2 is not a distinct protocol — it is plain "hysteria"
+// Hysteria v2 is not a distinct protocol â€” it is plain "hysteria"
 // with streamSettings.version = 2. The share-link URI scheme
 // "hysteria2://" is independent of this and is still emitted by the
 // link generator when the stream version is 2.
@@ -393,7 +393,7 @@ func StripVmessClientSecurity(settings string) (string, bool) {
 // WireGuard client. It is the single definition of the peer shape, shared by the
 // full-config path (XrayService.GetXrayConfig) and the live AddInbound path
 // (WireguardClientsToPeers), so both emit identical peers. The client's
-// privateKey is intentionally omitted — it is the client's secret, not part of
+// privateKey is intentionally omitted â€” it is the client's secret, not part of
 // the server-side peer.
 func WireguardPeerFromClient(c Client) map[string]any {
 	peer := map[string]any{"email": c.Email, "level": 0}
@@ -418,7 +418,7 @@ func WireguardPeerFromClient(c Client) map[string]any {
 // every other protocol uses); xray is configured with "peers". GetXrayConfig
 // already does this conversion when it builds the full config, but the live
 // gRPC AddInbound paths (inbound create/edit and node reconcile) go through
-// GenXrayInboundConfig directly — without the conversion they re-add the
+// GenXrayInboundConfig directly â€” without the conversion they re-add the
 // wireguard inbound with no peers, dropping every connected client until the
 // next full restart. Clients are the source of truth and are always rebuilt
 // into peers (matching GetXrayConfig), so the panel's empty "peers" placeholder
@@ -505,7 +505,7 @@ func ReplaceRemovedShadowsocksCipher(method string) (string, bool) {
 //     xray fails with "unsupported cipher method:".
 //   - Shadowsocks 2022 (2022-blake3-*): xray's multi-user code rejects the
 //     inbound with "users must have empty method" when a client carries
-//     one — strip stale entries left over from a switch off a legacy
+//     one â€” strip stale entries left over from a switch off a legacy
 //     cipher.
 //
 // Returns the rewritten settings string and true when anything changed.
@@ -618,7 +618,7 @@ func ValidMtprotoAdTag(tag string) bool {
 // StripMtprotoInboundSecret removes the vestigial inbound-level `secret` from an
 // mtproto inbound's settings JSON. MTProto is multi-client: every secret lives on
 // a client, and mtg's [secrets] config plus every share link read only the
-// per-client secrets. A lingering inbound-level secret is dead data — it once
+// per-client secrets. A lingering inbound-level secret is dead data â€” it once
 // leaked into stale links that mtg rejected as "incorrect client random". Returns
 // the rewritten settings and true when a `secret` key was removed.
 func StripMtprotoInboundSecret(settings string) (string, bool) {
@@ -640,7 +640,7 @@ func StripMtprotoInboundSecret(settings string) (string, bool) {
 	return string(out), true
 }
 
-// StripMtprotoInboundAdTag drops the dead inbound-level `adTag` — tags live on clients.
+// StripMtprotoInboundAdTag drops the dead inbound-level `adTag` â€” tags live on clients.
 func StripMtprotoInboundAdTag(settings string) (string, bool) {
 	if settings == "" {
 		return settings, false
@@ -808,7 +808,7 @@ type Node struct {
 	// learned from each heartbeat. It is the globally stable node identity used
 	// to attribute online clients/inbounds to the physical node across a chain
 	// of nodes (#4983); panel-local autoincrement ids don't survive a hop.
-	// Observed-state only — never user-edited.
+	// Observed-state only â€” never user-edited.
 	Guid string `json:"guid" gorm:"column:guid;index"`
 
 	// Heartbeat-updated fields. UpdatedAt advances on every probe even when
@@ -853,7 +853,7 @@ type Node struct {
 	// ParentGuid + Transitive are set only when a node is surfaced as part of a
 	// node tree (#4983): direct nodes carry the master panel's own GUID, a
 	// transitive sub-node carries its parent node's GUID. Transitive nodes are
-	// read-only projections (Id == 0, not persisted) — never edited or deployed.
+	// read-only projections (Id == 0, not persisted) â€” never edited or deployed.
 	ParentGuid string `json:"parentGuid,omitempty" gorm:"-"`
 	Transitive bool   `json:"transitive,omitempty" gorm:"-"`
 
@@ -954,8 +954,12 @@ type ClientRecord struct {
 	OwnerAdminId           int    `json:"ownerAdminId" gorm:"column:owner_admin_id;index;default:0"`
 	DisabledByOwnerAdminId int    `json:"disabledByOwnerAdminId" gorm:"column:disabled_by_owner_admin_id;index;default:0"`
 	CreatedByAdminId       int    `json:"createdByAdminId" gorm:"column:created_by_admin_id;index;default:0"`
-	CreatedAt              int64  `json:"createdAt" gorm:"autoCreateTime:milli"`
-	UpdatedAt              int64  `json:"updatedAt" gorm:"autoUpdateTime:milli"`
+	// BadStateSince is the first time the panel observed this client as
+	// expired-by-time or depleted-by-volume. Used for delayed auto-cleanup.
+	// Zero means the client is not currently in a bad state (or not observed).
+	BadStateSince int64 `json:"badStateSince" gorm:"column:bad_state_since;default:0;index"`
+	CreatedAt     int64 `json:"createdAt" gorm:"autoCreateTime:milli"`
+	UpdatedAt     int64 `json:"updatedAt" gorm:"autoUpdateTime:milli"`
 }
 
 func (ClientRecord) TableName() string { return "clients" }
@@ -1018,6 +1022,20 @@ func (ClientInbound) TableName() string { return "client_inbounds" }
 //     into an outbound/proxy for JSON and Clash.
 //   - "subscription": a remote subscription URL. The panel fetches it (cached),
 //     decodes its links, and merges them into the client's subscription.
+type ClientHwid struct {
+	Id          int    `json:"id" gorm:"primaryKey;autoIncrement"`
+	SubID       string `json:"subId" gorm:"column:sub_id;not null;index;uniqueIndex:idx_client_hwids_sub_hash,priority:1"`
+	HwidHash    string `json:"-" gorm:"column:hwid_hash;size:64;not null;uniqueIndex:idx_client_hwids_sub_hash,priority:2"`
+	FirstSeen   int64  `json:"firstSeen" gorm:"column:first_seen;not null"`
+	LastSeen    int64  `json:"lastSeen" gorm:"column:last_seen;not null"`
+	UserAgent   string `json:"userAgent" gorm:"column:user_agent"`
+	DeviceOS    string `json:"deviceOs" gorm:"column:device_os"`
+	OsVersion   string `json:"osVersion" gorm:"column:os_version"`
+	DeviceModel string `json:"deviceModel" gorm:"column:device_model"`
+}
+
+func (ClientHwid) TableName() string { return "client_hwids" }
+
 type ClientExternalLink struct {
 	Id        int    `json:"id" gorm:"primaryKey;autoIncrement"`
 	ClientId  int    `json:"clientId" gorm:"index;column:client_id"`
@@ -1435,3 +1453,4 @@ func MergeClientRecord(existing *ClientRecord, incoming *ClientRecord) []ClientM
 	}
 	return conflicts
 }
+

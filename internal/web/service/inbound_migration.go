@@ -205,11 +205,15 @@ func (s *InboundService) MigrationRequirements() {
 				if flow, _ := c["flow"].(string); flow == "xtls-rprx-vision" {
 					hasVisionFlow = true
 				}
-				// Backfill created_at and updated_at
+				// Backfill missing timestamps only. Never overwrite existing values:
+				// MigrateDB runs during backup restore/import and must preserve
+				// historical client timestamps exactly as they were backed up.
 				if _, ok := c["created_at"]; !ok {
 					c["created_at"] = time.Now().Unix() * 1000
 				}
-				c["updated_at"] = time.Now().Unix() * 1000
+				if _, ok := c["updated_at"]; !ok {
+					c["updated_at"] = time.Now().Unix() * 1000
+				}
 				newClients = append(newClients, any(c))
 			}
 			settings["clients"] = newClients

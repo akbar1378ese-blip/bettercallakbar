@@ -1,7 +1,19 @@
-﻿# Changelog
+# Changelog
 
 Notable bettercallakbar changes are documented here.
 
+## 3.3.22
+
+### Added
+
+- Device/app metadata section in client info: when a subscription request includes HWID and device headers (`X-HWID`, `X-Device-OS`, `X-Ver-OS`, `X-Device-Model`), the panel records and shows the reported device/app details and last-seen timestamps.
+- Automatic cleanup for clients that remain expired (time) or depleted (traffic) for 5 days. The 5-day timer starts when the panel first detects the bad state (not from old expiry timestamps), so restored backups do not trigger immediate deletion.
+
+### Fixed
+
+- Connected-IP reporting: increased the cached Xray online-snapshot freshness window so the IP-scan job can read the presence snapshot produced by the 10s presence poll. This fixes empty/stale client IP reports where connected IPs were not recorded.
+- Auto-cleanup Telegram notification: before deleting each expired/depleted client, the bot sends a full record to admins (email/name, reason, sub ID, UUID/password, traffic totals, expiry/created/updated timestamps, group/comment, inbound names, and subscription link).
+- Backup/restore timestamp preservation: migration no longer overwrites existing client `updated_at` values in inbound settings during restore/import/migration, and legacy owner backfill no longer resets client `updated_at`. Restored backups keep original timestamps.
 ## 3.3.21
 
 ### Added

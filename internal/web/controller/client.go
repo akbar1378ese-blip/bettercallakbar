@@ -1,4 +1,4 @@
-package controller
+﻿package controller
 
 import (
 	"encoding/json"
@@ -134,6 +134,7 @@ func (a *ClientController) initRouter(g *gin.RouterGroup) {
 	g.POST("/resetTraffic/:email", a.resetTrafficByEmail)
 	g.POST("/updateTraffic/:email", a.updateTrafficByEmail)
 	g.POST("/ips/:email", a.getIps)
+	g.POST("/hwids/:email", a.getHwids)
 	g.POST("/clearIps/:email", a.clearIps)
 	g.POST("/onlines", a.onlines)
 	g.POST("/onlinesByGuid", a.onlinesByGuid)
@@ -663,6 +664,15 @@ func (a *ClientController) getIps(c *gin.Context) {
 	jsonObj(c, infos, err)
 }
 
+func (a *ClientController) getHwids(c *gin.Context) {
+	email := c.Param("email")
+	if _, ok := a.requireVisibleClient(c, email); !ok {
+		return
+	}
+	rows, err := a.clientService.ListClientHwidsByEmail(email)
+	jsonObj(c, rows, err)
+}
+
 func (a *ClientController) clientIpsByGuid(c *gin.Context) {
 	data, err := a.inboundService.GetClientIpsByGuid()
 	if err != nil {
@@ -1017,3 +1027,5 @@ func (a *ClientController) getActivity(c *gin.Context) {
 
 	jsonObj(c, result, nil)
 }
+
+
