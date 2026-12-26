@@ -2,6 +2,18 @@
 
 Notable bettercallakbar changes are documented here.
 
+## 3.3.23
+
+### Added
+
+- Richer connected-IP report: IP log modal now shows unique IP count, last seen summary, known device/app metadata for the client, per-IP GeoIP lookup, and clearer node/local labels.
+- Iran direct routing rules for subscription outputs (client-side "use user's own internet", not VPN/server):
+  - JSON/Xray subscription default routing now includes direct rules for `.ir` / Iranian geosite categories and `geoip:ir` + private IPs before the proxy catch-all rule.
+  - Clash subscription output now includes default Iran direct rules (`DOMAIN-SUFFIX,ir`, `GEOSITE,category-ir`, `GEOIP,IR`, `GEOIP,PRIVATE`) before `MATCH,PROXY`.
+
+### Changed
+
+- Subscription JSON routing default `domainStrategy` set to `IPIfNonMatch` for more reliable domain/IP routing decisions.
 ## 3.3.22
 
 ### Added

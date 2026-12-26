@@ -89,6 +89,13 @@ func (s *SubClashService) GetClash(subId string, host string) (string, string, e
 	}
 	proxyNames = append(proxyNames, "DIRECT")
 
+	iranDirectRules := []string{
+		"DOMAIN-SUFFIX,ir,DIRECT",
+		"GEOSITE,category-ir,DIRECT",
+		"GEOIP,IR,DIRECT",
+		"GEOIP,PRIVATE,DIRECT",
+	}
+	rules := append(iranDirectRules, "MATCH,PROXY")
 	config := map[string]any{
 		"proxies": proxies,
 		"proxy-groups": []map[string]any{{
@@ -96,7 +103,7 @@ func (s *SubClashService) GetClash(subId string, host string) (string, string, e
 			"type":    "select",
 			"proxies": proxyNames,
 		}},
-		"rules": []string{"MATCH,PROXY"},
+		"rules": rules,
 	}
 
 	if s.enableRouting {

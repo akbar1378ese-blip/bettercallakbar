@@ -93,6 +93,9 @@ export default function ClientInfoModal({
   const [ipsLoading, setIpsLoading] = useState(false);
   const [ipsClearing, setIpsClearing] = useState(false);
   const [ipsModalOpen, setIpsModalOpen] = useState(false);
+  type GeoInfo = { status?: string; message?: string; country?: string; regionName?: string; city?: string; isp?: string; org?: string };
+  const [ipGeo, setIpGeo] = useState<Record<string, GeoInfo>>({});
+  const [ipGeoLoading, setIpGeoLoading] = useState<Record<string, boolean>>({});
   const [geoData, setGeoData] = useState<Record<string, unknown>>({});
   const [geoLoading, setGeoLoading] = useState(false);
   type HwidInfo = { id: number; firstSeen: number; lastSeen: number; userAgent: string; deviceOs: string; osVersion: string; deviceModel: string; fingerprint: string };
@@ -777,8 +780,8 @@ export default function ClientInfoModal({
 
       <Modal
         open={ipsModalOpen}
-        title={`${t('pages.inbounds.IPLimitlog')}${client?.email ? ` â€” ${client.email}` : ''}`}
-        width={440}
+        title={`${t('pages.inbounds.IPLimitlog')}${client?.email ? ` — ${client.email}` : ''}`}
+        width={620}
         onCancel={() => setIpsModalOpen(false)}
         footer={[
           <Button key="refresh" icon={<ReloadOutlined />} loading={ipsLoading} onClick={loadIps}>
@@ -792,27 +795,42 @@ export default function ClientInfoModal({
           </Button>,
         ]}
       >
+        <div style={{ marginBottom: 10, fontSize: 12, lineHeight: 1.8 }}>
+          <div><b>{t('pages.clients.connectedIps', { defaultValue: 'Connected IPs' })}:</b> {clientIps.length}</div>
+          {clientIps[0]?.time ? <div className="hint">{t('lastOnline', { defaultValue: 'Last online' })}: {clientIps[0].time}</div> : null}
+          {hwids.length > 0 ? (
+            <div className="hint">{t('pages.clients.devices', { defaultValue: 'Devices / Apps' })}: {hwids.map((h) => [h.deviceModel, h.deviceOs, h.osVersion].filter(Boolean).join(' ') || h.fingerprint).filter(Boolean).join(' | ')}</div>
+          ) : null}
+        </div>
         {clientIps.length > 0 ? (
-          <div style={{ maxHeight: 360, overflowY: 'auto' }}>
-            {clientIps.map((entry, idx) => (
-              <Tag
-                key={idx}
-                color="blue"
-                style={{
-                  display: 'block',
-                  width: 'fit-content',
-                  maxWidth: '100%',
-                  marginBottom: 6,
-                  padding: '2px 8px',
-                  fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
-                }}
-              >
-                {entry.ip}{entry.time ? ` (${entry.time})` : ''}
-                {entry.node ? (
-                  <span style={{ marginInlineStart: 6, opacity: 0.85, fontWeight: 600 }}>@ {entry.node}</span>
-                ) : null}
-              </Tag>
-            ))}
+          <div style={{ maxHeight: 420, overflowY: 'auto' }}>
+            {clientIps.map((entry, idx) => {
+              const g = ipGeo[entry.ip];
+              const gLoading = !!ipGeoLoading[entry.ip];
+              const gText = g?.status === 'success' ? [g.city, g.regionName, g.country].filter(Boolean).join(', ') : (g?.message || '');
+              return (
+                <div key={idx} style={{ marginBottom: 8, padding: '8px 10px', border: '1px solid rgba(128,128,128,0.2)', borderRadius: 8 }}>
+                  <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                    <Tag color="blue" style={{ marginInlineEnd: 0, fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' }}>{entry.ip}</Tag>
+                    {entry.time ? <span className="hint">{entry.time}</span> : null}
+                    {entry.node ? <Tag color="geekblue">@ {entry.node}</Tag> : <Tag>{t('pages.inbounds.local', { defaultValue: 'Local' })}</Tag>}
+                    <Button size="small" loading={gLoading} onClick={async () => {
+                      setIpGeoLoading((p) => ({ ...p, [entry.ip]: true }));
+                      try {
+                        const payload = await HttpUtil.get<Record<string, unknown>>(`/panel/api/server/geoip/${encodeURIComponent(entry.ip)}`);
+                        const json = (payload?.obj ?? payload) as Record<string, unknown>;
+                        setIpGeo((p) => ({ ...p, [entry.ip]: json?.status === 'success' ? json : { status: 'fail', message: (json?.message as string) || payload?.msg || 'lookup failed' } }));
+                      } catch (e) {
+                        setIpGeo((p) => ({ ...p, [entry.ip]: { status: 'fail', message: String(e) } }));
+                      } finally {
+                        setIpGeoLoading((p) => ({ ...p, [entry.ip]: false }));
+                      }
+                    }}>{t('pages.clients.geoLookup', { defaultValue: 'GeoIP' })}</Button>
+                  </div>
+                  {gText ? <div className="hint" style={{ marginTop: 4 }}>{gText}{g?.isp ? ` | ISP: ${g.isp}` : ''}{g?.org ? ` | Org: ${g.org}` : ''}</div> : null}
+                </div>
+              );
+            })}
           </div>
         ) : (
           <Tag>{t('tgbot.noIpRecord')}</Tag>

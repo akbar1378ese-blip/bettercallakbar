@@ -77,8 +77,35 @@
     }
   },
   "routing": {
-    "domainStrategy": "AsIs",
+    "domainStrategy": "IPIfNonMatch",
     "rules": [
+      {
+        "type": "field",
+        "outboundTag": "direct",
+        "domain": [
+          "domain:ir",
+          "geosite:category-ir",
+          "geosite:category-bank-ir",
+          "geosite:category-payment-ir",
+          "geosite:category-gov-ir",
+          "geosite:category-scholar-ir",
+          "geosite:category-media-ir",
+          "geosite:snapp",
+          "geosite:digikala",
+          "geosite:divar",
+          "geosite:aparat",
+          "geosite:irna",
+          "geosite:tapsi"
+        ]
+      },
+      {
+        "type": "field",
+        "outboundTag": "direct",
+        "ip": [
+          "geoip:ir",
+          "geoip:private"
+        ]
+      },
       {
         "type": "field",
         "network": "tcp,udp",
