@@ -2,6 +2,25 @@
 
 Notable bettercallakbar changes are documented here.
 
+## 3.3.21
+
+### Added
+
+- Expanded the Reality target/site list from 10 to about 78 curated TLS 1.3/HTTP2/X25519 domains and raised scan concurrency for faster discovery.
+- Telegram bot backups now send the same panel database backup as the first-page Backup button, plus a database backup from every enabled node server. Per-node failures are reported in one localized summary without stopping the remaining nodes.
+- Panel and core actions now show confirmation, a spinning progress state, and a success check mark: Stop Xray, Restart Xray, Start all cores, Restart all cores, panel restart, and the restart that follows a database restore.
+
+### Changed
+
+- Bundled Xray core updated to `v26.12.22` (`cb0b20ee851d7fd68a903756b0c6ae3cd6486349`), with the plaintext VLESS compatibility and Shadowsocks UDP buffer patches reapplied and smoke-tested.
+- Ultra theme is now a true neutral charcoal mode independent of the selected palette: near-black grayscale surfaces, neutral borders and accents, muted charts/gauges, and no blue Aero tint, glow, or gradient bleed. Aero Blue, palette selection, and all other theme modes are unchanged.
+- Added the new progress/confirmation strings to all 13 panel locales.
+
+### Fixed
+
+- Pasting an `@MTProxybot` proxy link into the MTProto client form now fills the secret field again instead of calling an undefined form reference.
+- Client GeoIP lookup failures now report a readable error instead of referencing an undefined HTTP response object.
+
 ## 3.3.20
 
 ### Fixed

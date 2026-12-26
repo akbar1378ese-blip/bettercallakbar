@@ -22,7 +22,7 @@
 .jdp-ultra .jdp-wrap input,
 .jdp-ultra input {
   color: rgba(255, 255, 255, 0.88) !important;
-  background-color: #101013 !important;
+  background-color: #111111 !important;
 }
 
 .jdp-dark input::placeholder,

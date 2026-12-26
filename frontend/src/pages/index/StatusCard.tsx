@@ -21,6 +21,7 @@ export default function StatusCard({ status, isMobile, onEditSwap }: StatusCardP
   const railColor = isDark
     ? isUltra ? 'rgba(255, 255, 255, 0.1)' : 'rgba(255, 255, 255, 0.16)'
     : 'rgba(0, 0, 0, 0.08)';
+  const gaugeColor = (fallback: string, ultraShade: string) => (isUltra ? ultraShade : fallback);
 
   return (
     <Card hoverable className="status-card">
@@ -31,7 +32,7 @@ export default function StatusCard({ status, isMobile, onEditSwap }: StatusCardP
               <Progress
                 type="dashboard"
                 status="normal"
-                strokeColor={status.cpu.color}
+                strokeColor={gaugeColor(status.cpu.color, '#d4d4d4')}
                 railColor={railColor}
                 strokeWidth={strokeWidth}
                 percent={status.cpu.percent}
@@ -61,7 +62,7 @@ export default function StatusCard({ status, isMobile, onEditSwap }: StatusCardP
               <Progress
                 type="dashboard"
                 status="normal"
-                strokeColor={status.mem.color}
+                strokeColor={gaugeColor(status.mem.color, '#bdbdbd')}
                 railColor={railColor}
                 strokeWidth={strokeWidth}
                 percent={status.mem.percent}
@@ -81,7 +82,7 @@ export default function StatusCard({ status, isMobile, onEditSwap }: StatusCardP
               <Progress
                 type="dashboard"
                 status="normal"
-                strokeColor={status.swap.color}
+                strokeColor={gaugeColor(status.swap.color, '#a3a3a3')}
                 railColor={railColor}
                 strokeWidth={strokeWidth}
                 percent={status.swap.percent}
@@ -109,7 +110,7 @@ export default function StatusCard({ status, isMobile, onEditSwap }: StatusCardP
               <Progress
                 type="dashboard"
                 status="normal"
-                strokeColor={status.disk.color}
+                strokeColor={gaugeColor(status.disk.color, '#8a8a8a')}
                 railColor={railColor}
                 strokeWidth={strokeWidth}
                 percent={status.disk.percent}

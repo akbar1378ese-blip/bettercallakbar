@@ -40,13 +40,15 @@ import {
   WarningOutlined,
 } from '@ant-design/icons';
 
-import { HttpUtil, SizeFormatter, TimeFormatter, ClipboardManager, FileManager } from '@/utils';
+import { HttpUtil, PromiseUtil, SizeFormatter, TimeFormatter, ClipboardManager, FileManager } from '@/utils';
 import { formatPanelVersion } from '@/lib/panel-version';
 import { activateOnKey } from '@/utils/a11y';
 import { useTheme } from '@/hooks/useTheme';
 import { useStatusQuery } from '@/api/queries/useStatusQuery';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { LazyMount } from '@/components/utility';
+import ActionProgressModal from '@/components/feedback/ActionProgressModal';
+import type { ActionProgressPhase } from '@/components/feedback/ActionProgressModal';
 import { setMessageInstance } from '@/utils/messageBus';
 import StatusCard from './StatusCard';
 import XrayStatusCard from './XrayStatusCard';
@@ -63,12 +65,72 @@ import SwapModal from './SwapModal';
 import type { SecuritySnapshot } from './SecurityModal';
 import './IndexPage.css';
 
+type CoreActionId = 'stopXray' | 'restartXray' | 'startAllCores' | 'restartAllCores';
+
+interface CoreActionDefinition {
+  endpoint: string;
+  titleKey: string;
+  okTextKey: string;
+  confirmTitleKey: string;
+  confirmDescKey: string;
+  progressKey: string;
+  successKey: string;
+  danger?: boolean;
+}
+
+const CORE_ACTIONS: Record<CoreActionId, CoreActionDefinition> = {
+  stopXray: {
+    endpoint: '/panel/api/server/stopXrayService',
+    titleKey: 'pages.index.xrayStatus',
+    okTextKey: 'pages.index.stopXray',
+    confirmTitleKey: 'pages.index.stopXrayConfirmTitle',
+    confirmDescKey: 'pages.index.stopXrayConfirmDesc',
+    progressKey: 'pages.index.stopXrayInProgress',
+    successKey: 'pages.xray.stopSuccess',
+    danger: true,
+  },
+  restartXray: {
+    endpoint: '/panel/api/server/restartXrayService',
+    titleKey: 'pages.index.xrayStatus',
+    okTextKey: 'pages.index.restartXray',
+    confirmTitleKey: 'pages.xray.restartConfirmTitle',
+    confirmDescKey: 'pages.xray.restartConfirmContent',
+    progressKey: 'pages.index.restartXrayInProgress',
+    successKey: 'pages.xray.restartSuccess',
+  },
+  startAllCores: {
+    endpoint: '/panel/api/server/startAllCores',
+    titleKey: 'pages.index.startAllCores',
+    okTextKey: 'pages.index.startAllCores',
+    confirmTitleKey: 'pages.index.startAllCoresConfirmTitle',
+    confirmDescKey: 'pages.index.startAllCoresConfirmDesc',
+    progressKey: 'pages.index.startAllCoresInProgress',
+    successKey: 'pages.index.startAllCoresSuccess',
+  },
+  restartAllCores: {
+    endpoint: '/panel/api/server/restartAllCores',
+    titleKey: 'pages.index.restartAllCores',
+    okTextKey: 'pages.index.restartAllCores',
+    confirmTitleKey: 'pages.index.restartAllCoresConfirmTitle',
+    confirmDescKey: 'pages.index.restartAllCoresConfirmDesc',
+    progressKey: 'pages.index.restartAllCoresInProgress',
+    successKey: 'pages.index.restartAllCoresSuccess',
+  },
+};
+
+interface ActionFeedback {
+  phase: ActionProgressPhase;
+  title: string;
+  message: string;
+}
+
 export default function IndexPage() {
   const { t } = useTranslation();
   const { isDark, isUltra, antdThemeConfig } = useTheme();
   const { status, fetched, fetchError, refresh } = useStatusQuery();
   const { isMobile } = useMediaQuery();
   const [messageApi, messageContextHolder] = message.useMessage();
+  const [modal, modalContextHolder] = Modal.useModal();
   useEffect(() => { setMessageInstance(messageApi); }, [messageApi]);
 
   const [accessLogEnable, setAccessLogEnable] = useState(false);
@@ -98,6 +160,7 @@ export default function IndexPage() {
   const [configText, setConfigText] = useState('');
   const [loading, setLoading] = useState(false);
   const [loadingTip, setLoadingTip] = useState(t('loading'));
+  const [actionFeedback, setActionFeedback] = useState<ActionFeedback | null>(null);
 
   const refreshSecuritySummary = useCallback(async () => {
     const msg = await HttpUtil.get<SecuritySnapshot>(
@@ -143,25 +206,49 @@ export default function IndexPage() {
     [],
   );
 
-  const stopXray = useCallback(async () => {
-    await HttpUtil.post('/panel/api/server/stopXrayService');
-    await refresh();
-  }, [refresh]);
+  const executeCoreAction = useCallback(
+    async (actionId: CoreActionId) => {
+      const def = CORE_ACTIONS[actionId];
+      const title = t(def.titleKey);
+      setActionFeedback({ phase: 'loading', title, message: t(def.progressKey) });
+      const msg = await HttpUtil.post(def.endpoint, undefined, { silent: true });
+      if (!msg?.success) {
+        setActionFeedback(null);
+        messageApi.error(msg?.msg || t('somethingWentWrong'));
+        return;
+      }
+      await refresh();
+      setActionFeedback({ phase: 'success', title, message: t(def.successKey) });
+      await PromiseUtil.sleep(1400);
+      setActionFeedback(null);
+    },
+    [messageApi, refresh, t],
+  );
 
-  const restartXray = useCallback(async () => {
-    await HttpUtil.post('/panel/api/server/restartXrayService');
-    await refresh();
-  }, [refresh]);
+  const requestCoreAction = useCallback(
+    (actionId: CoreActionId) => {
+      const def = CORE_ACTIONS[actionId];
+      modal.confirm({
+        title: t(def.confirmTitleKey),
+        content: t(def.confirmDescKey),
+        okText: t(def.okTextKey),
+        cancelText: t('cancel'),
+        okButtonProps: def.danger ? { danger: true } : undefined,
+        onOk: () => {
+          void executeCoreAction(actionId);
+        },
+      });
+    },
+    [executeCoreAction, modal, t],
+  );
 
-  const startAllCores = useCallback(async () => {
-    await HttpUtil.post('/panel/api/server/startAllCores');
-    await refresh();
-  }, [refresh]);
+  const stopXray = useCallback(() => requestCoreAction('stopXray'), [requestCoreAction]);
 
-  const restartAllCores = useCallback(async () => {
-    await HttpUtil.post('/panel/api/server/restartAllCores');
-    await refresh();
-  }, [refresh]);
+  const restartXray = useCallback(() => requestCoreAction('restartXray'), [requestCoreAction]);
+
+  const startAllCores = useCallback(() => requestCoreAction('startAllCores'), [requestCoreAction]);
+
+  const restartAllCores = useCallback(() => requestCoreAction('restartAllCores'), [requestCoreAction]);
 
   const handleSwapSaved = useCallback(() => {
     void refresh();
@@ -170,8 +257,8 @@ export default function IndexPage() {
 
   const confirmSwapRestart = useCallback(async () => {
     setSwapRestartOpen(false);
-    await restartAllCores();
-  }, [restartAllCores]);
+    await executeCoreAction('restartAllCores');
+  }, [executeCoreAction]);
 
   const toggleSecurityMonitor = useCallback(async (enabled: boolean) => {
     if (!securitySummary) return;
@@ -236,6 +323,7 @@ export default function IndexPage() {
   return (
     <ConfigProvider theme={antdThemeConfig}>
       {messageContextHolder}
+      {modalContextHolder}
       <Layout className={pageClass}>
 
         <Layout className="content-shell">
@@ -613,7 +701,6 @@ export default function IndexPage() {
             open={backupOpen}
             basePath={basePath}
             onClose={() => setBackupOpen(false)}
-            onBusy={setBusy}
           />
         </LazyMount>
 
@@ -639,6 +726,12 @@ export default function IndexPage() {
           />
         </LazyMount>
 
+        <ActionProgressModal
+          open={!!actionFeedback}
+          phase={actionFeedback?.phase ?? 'loading'}
+          title={actionFeedback?.title ?? ''}
+          message={actionFeedback?.message ?? ''}
+        />
         <SwapModal
           open={swapOpen}
           onClose={() => setSwapOpen(false)}

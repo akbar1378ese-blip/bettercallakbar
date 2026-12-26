@@ -45,7 +45,7 @@ makeWritable(outDir);
 
 const xrayConfPath = path.join(outDir, 'infra', 'conf', 'xray.go');
 let xrayConf = fs.readFileSync(xrayConfPath, 'utf8');
-const guard = /(if requiresTransportSecurity\(vlessCfg\.Address\) \{\r?\n(\s*))return errors\.New\("vless without TLS or other encryption is prohibited unless the server address is a private IP or domain"\)/;
+const guard = /(if requiresTransportSecurity\(&?vlessCfg\.Address\) \{\r?\n(\s*))return errors\.New\("vless without TLS or other encryption is prohibited unless the server address is a private IP or domain"\)/;
 const match = xrayConf.match(guard);
 if (!match) {
   throw new Error('plaintext VLESS transport-security guard not found in ' + xrayConfPath);
@@ -92,35 +92,26 @@ fs.writeFileSync(ssProtoPath, ssProto, 'utf8');
 
 const ssConfigPath = path.join(outDir, 'proxy', 'shadowsocks', 'config.go');
 let ssConfig = fs.readFileSync(ssConfigPath, 'utf8');
-ssConfig = replaceOrThrow(
-  ssConfig,
-  `func (c *AEADCipher) EncodePacket(key []byte, b *buf.Buffer) error {
-	ivLen := c.IVSize()
-	payloadLen := b.Len()
-	auth := c.createAuthenticator(key, b.BytesTo(ivLen))
-
-	b.Extend(int32(auth.Overhead()))
-	_, err := auth.Seal(b.BytesTo(ivLen), b.BytesRange(ivLen, payloadLen))
-	return err
-}`,
-  `func (c *AEADCipher) EncodePacket(key []byte, b *buf.Buffer) error {
-	ivLen := c.IVSize()
-	payloadLen := b.Len()
-	auth := c.createAuthenticator(key, b.BytesTo(ivLen))
-	overhead := int32(auth.Overhead())
-	if overhead > b.Available() {
+const oldEncodePacket = `	if b.Available() < int32(auth.Overhead()) {
+		return errors.New("insufficient buffer space for AEAD tag")
+	}`;
+const newEncodePacket = `	overhead := int32(auth.Overhead())
+	if b.Available() < overhead {
 		/* Defensive: UDP payloads can exceed the default buffer capacity once
-		   the AEAD tag is appended; grow instead of panicking on Extend. */
+		   the AEAD tag is appended; grow instead of rejecting/panicking on Extend. */
 		nb := buf.NewWithSize(b.Len() + overhead)
 		copy(nb.Extend(b.Len()), b.Bytes())
 		old := *b
 		*b = *nb
 		old.Release()
-	}
-	b.Extend(overhead)
-	_, err := auth.Seal(b.BytesTo(ivLen), b.BytesRange(ivLen, payloadLen))
-	return err
-}`,
+	}`;
+ssConfig = replaceOrThrow(ssConfig, oldEncodePacket, newEncodePacket, ssConfigPath);
+ssConfig = replaceOrThrow(
+  ssConfig,
+  `	b.Extend(int32(auth.Overhead()))
+	_, err := auth.Seal(b.BytesTo(ivLen), b.BytesRange(ivLen, payloadLen))`,
+  `	b.Extend(overhead)
+	_, err := auth.Seal(b.BytesTo(ivLen), b.BytesRange(ivLen, payloadLen))`,
   ssConfigPath,
 );
 fs.writeFileSync(ssConfigPath, ssConfig, 'utf8');

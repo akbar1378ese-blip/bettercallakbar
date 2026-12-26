@@ -210,8 +210,8 @@ export default function ClientFormModal({
   useEffect(() => {
     if (!open) return;
     setIpsModalOpen(false);
-    HttpUtil.get('/panel/api/admins/current')
-      .then((msg: ApiMsg<Record<string, unknown>>) => {
+    HttpUtil.get<Record<string, unknown>>('/panel/api/admins/current')
+      .then((msg) => {
         if (msg?.success && msg.obj) {
           const dataLimit = Number(msg.obj.dataLimit ?? msg.obj.data_limit ?? 0);
           const remainingBytes = Number(msg.obj.remainingBytes ?? msg.obj.remaining_bytes ?? 0);
@@ -957,10 +957,10 @@ export default function ClientFormModal({
                                   try {
                                     const normalized = v.startsWith('tg://') ? 'https://' + v.slice('tg://'.length) : v;
                                     const u = new URL(normalized);
-                                    const secret = (u.searchParams.get('secret') || '').trim();
-                                    if (secret) {
-                                      form.setFieldsValue({ secret, botProxyLink: v });
-                                      setEditingSecret(true);
+                                    const extracted = (u.searchParams.get('secret') || '').trim();
+                                    if (extracted) {
+                                      methods.setValue('secret', extracted);
+                                      methods.setValue('botProxyLink', v);
                                     }
                                   } catch {}
                                 }}

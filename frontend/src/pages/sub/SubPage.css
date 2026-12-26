@@ -11,8 +11,8 @@
 }
 
 .subscription-page.is-dark.is-ultra {
-  --bg-page: #000;
-  --bg-card: #101013;
+  --bg-page: #0a0a0a;
+  --bg-card: #111111;
 }
 
 .subscription-page .ant-layout,

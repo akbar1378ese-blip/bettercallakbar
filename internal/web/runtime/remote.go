@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"mime"
 	"net"
 	"net/http"
 	"net/url"
@@ -39,6 +40,12 @@ const zstdMinBodyBytes = 1024
 // responses (traffic snapshots, client-IP lists, inbound options) are JSON and
 // stay well under it.
 const maxRemoteResponseBytes = 64 << 20 // 64 MiB
+
+/* remoteBackupTimeout bounds one node database backup download. */
+const remoteBackupTimeout = 60 * time.Second
+
+/* remoteBackupMaxBytes caps one node database backup payload. */
+const remoteBackupMaxBytes = 128 << 20 // 128 MiB
 
 // errBodyDiagBytes bounds how much of a non-OK error body we read for a
 // diagnostic snippet (and to let small-error connections be reused) without
@@ -293,6 +300,127 @@ func (r *Remote) do(ctx context.Context, method, path string, body any) (*envelo
 		return &env, &remoteAPIError{msg: env.Msg}
 	}
 	return &env, nil
+}
+
+/* RemoteBackup is a database backup downloaded from a node panel. */
+type RemoteBackup struct {
+	Filename string
+	Data     []byte
+}
+
+/* sanitizeRemoteBackupFilename keeps only characters the download filename
+   regex allows, so a node-supplied attachment name cannot carry path
+   separators or control characters into the central panel or Telegram. */
+func sanitizeRemoteBackupFilename(name string) string {
+	name = strings.TrimSpace(name)
+	var b strings.Builder
+	for _, r := range name {
+		switch {
+		case r >= 'a' && r <= 'z', r >= 'A' && r <= 'Z', r >= '0' && r <= '9', r == '.', r == '-', r == '_':
+			b.WriteRune(r)
+		default:
+			b.WriteRune('-')
+		}
+	}
+	out := strings.Trim(b.String(), ".-")
+	if len(out) > 120 {
+		out = strings.Trim(out[:120], ".-")
+	}
+	return out
+}
+
+/* backupFilenameFromDisposition extracts filename or filename* from a
+   Content-Disposition attachment header. */
+func backupFilenameFromDisposition(header string) string {
+	if strings.TrimSpace(header) == "" {
+		return ""
+	}
+	_, params, err := mime.ParseMediaType(header)
+	if err != nil {
+		return ""
+	}
+	return sanitizeRemoteBackupFilename(params["filename"])
+}
+
+/* fallbackRemoteBackupFilename names a node backup when the node did not send
+   a Content-Disposition header, detecting pg_dump custom archives by magic. */
+func fallbackRemoteBackupFilename(nodeName string, data []byte) string {
+	base := sanitizeRemoteBackupFilename(nodeName)
+	if base == "" {
+		base = "node"
+	}
+	ext := ".db"
+	if bytes.HasPrefix(data, []byte("PGDMP")) {
+		ext = ".dump"
+	}
+	return base + "_" + time.Now().Format("2006-01-02_150405") + ext
+}
+
+/* GetDbBackup downloads the node panel's own /panel/api/server/getDb backup,
+   the same database file the node's dashboard Backup button delivers. It uses
+   the node API token (or mTLS) and the node's TLS verification mode. */
+func (r *Remote) GetDbBackup(ctx context.Context) (*RemoteBackup, error) {
+	if r.node.ApiToken == "" && r.node.TlsVerifyMode != "mtls" {
+		return nil, errors.New("node has no API token configured")
+	}
+	base, err := r.baseURL()
+	if err != nil {
+		return nil, err
+	}
+	target := base + "panel/api/server/getDb"
+	cctx, cancel := context.WithTimeout(netsafe.ContextWithAllowPrivate(ctx, r.node.AllowPrivateAddress), remoteBackupTimeout)
+	defer cancel()
+	req, err := http.NewRequestWithContext(cctx, http.MethodGet, target, nil)
+	if err != nil {
+		return nil, err
+	}
+	if r.node.ApiToken != "" {
+		req.Header.Set("Authorization", "Bearer "+r.node.ApiToken)
+	}
+	req.Header.Set("Accept", "application/octet-stream")
+	client, err := r.httpClient()
+	if err != nil {
+		return nil, err
+	}
+	resp, err := client.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("GET panel/api/server/getDb: %w", err)
+	}
+	defer resp.Body.Close()
+	r.recordCaps(resp.Header)
+
+	if resp.StatusCode != http.StatusOK {
+		snippet, _ := io.ReadAll(io.LimitReader(resp.Body, errBodyDiagBytes))
+		if msg := bytes.TrimSpace(snippet); len(msg) > 0 {
+			return nil, fmt.Errorf("GET panel/api/server/getDb: HTTP %d: %q", resp.StatusCode, msg)
+		}
+		return nil, fmt.Errorf("GET panel/api/server/getDb: HTTP %d", resp.StatusCode)
+	}
+	if resp.ContentLength > remoteBackupMaxBytes {
+		return nil, fmt.Errorf("GET panel/api/server/getDb: %w (content-length %d, cap %d)", errRemoteResponseTooLarge, resp.ContentLength, remoteBackupMaxBytes)
+	}
+	data, err := readCappedBody(resp.Body, remoteBackupMaxBytes)
+	if err != nil {
+		if errors.Is(err, errRemoteResponseTooLarge) {
+			return nil, fmt.Errorf("GET panel/api/server/getDb: %w (cap %d bytes)", err, remoteBackupMaxBytes)
+		}
+		return nil, fmt.Errorf("read backup body: %w", err)
+	}
+	filename := backupFilenameFromDisposition(resp.Header.Get("Content-Disposition"))
+	if filename == "" && strings.Contains(strings.ToLower(resp.Header.Get("Content-Type")), "json") {
+		var env envelope
+		if json.Unmarshal(data, &env) == nil && !env.Success {
+			return nil, &remoteAPIError{msg: env.Msg}
+		}
+		return nil, errors.New("GET panel/api/server/getDb: node returned JSON instead of a backup file")
+	}
+	if len(data) == 0 {
+		return nil, errors.New("GET panel/api/server/getDb: node returned an empty backup")
+	}
+	if filename == "" {
+		filename = fallbackRemoteBackupFilename(r.node.Name, data)
+	}
+	return &RemoteBackup{Filename: filename, Data: data}, nil
 }
 
 func (r *Remote) resolveRemoteID(ctx context.Context, tag string) (int, error) {

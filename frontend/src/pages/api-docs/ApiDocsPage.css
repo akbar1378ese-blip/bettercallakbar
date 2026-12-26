@@ -13,12 +13,15 @@
 }
 
 .api-docs-page.is-dark.is-ultra {
-  --sw-bg: #0a0a0d;
-  --sw-bg-soft: #131316;
-  --sw-bg-input: #050507;
-  --sw-bg-code: #000;
-  --sw-border: rgba(255, 255, 255, 0.06);
-  --sw-border-strong: rgba(255, 255, 255, 0.12);
+  --bg-page: #0a0a0a;
+  --bg-card: #111111;
+  --sw-bg: #111111;
+  --sw-bg-soft: #171717;
+  --sw-bg-input: #0c0c0c;
+  --sw-bg-code: #090909;
+  --sw-border: rgba(255, 255, 255, 0.08);
+  --sw-border-strong: rgba(255, 255, 255, 0.14);
+  --sw-accent: #bdbdbd;
 }
 
 .api-docs-page .content-shell {

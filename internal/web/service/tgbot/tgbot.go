@@ -170,6 +170,7 @@ type Tgbot struct {
 	clientService  service.ClientService
 	settingService service.SettingService
 	serverService  service.ServerService
+	nodeService    service.NodeService
 	xrayService    service.XrayService
 	lastStatus     *service.Status
 }

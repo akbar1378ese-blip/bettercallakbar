@@ -2,7 +2,9 @@ package tgbot
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"html"
 	"net"
 	"os"
 	"strconv"
@@ -401,34 +403,122 @@ func (t *Tgbot) onlineClients(chatId int64, messageID ...int) {
 	}
 }
 
-// sendBackup sends a backup of the database and configuration files.
+/* Telegram document upload timeouts and pacing for database backups. */
+const (
+	backupUploadTimeout     = 60 * time.Second
+	nodeBackupFetchTimeout  = 5 * time.Minute
+	nodeBackupSendDelay     = 500 * time.Millisecond
+	backupFailureLineLength = 300
+)
+
+/* sendBackupDocument uploads one backup payload to a Telegram chat. */
+func (t *Tgbot) sendBackupDocument(chatId int64, filename string, data []byte) error {
+	if bot == nil {
+		return errors.New("telegram bot is not initialized")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), backupUploadTimeout)
+	defer cancel()
+	document := tu.Document(
+		tu.ID(chatId),
+		tu.FileFromBytes(data, filename),
+	)
+	_, err := bot.SendDocument(ctx, document)
+	return err
+}
+
+/* backupFailureLine keeps one failure readable in the Telegram summary. */
+func backupFailureLine(label, reason string) string {
+	line := fmt.Sprintf("%s: %s", strings.TrimSpace(label), strings.TrimSpace(reason))
+	if r := []rune(line); len(r) > backupFailureLineLength {
+		line = string(r[:backupFailureLineLength]) + "..."
+	}
+	return html.EscapeString(line)
+}
+
+/* formatNodeBackupFailure localizes the node backup failure summary. */
+func (t *Tgbot) formatNodeBackupFailure(failures []string) string {
+	joined := strings.Join(failures, "\r\n")
+	if joined == "" {
+		return ""
+	}
+	msg := t.I18nBot("tgbot.messages.nodeBackupFailed", "Errors=="+joined)
+	if msg == "" {
+		msg = "⚠️ Node backup failed:\r\n" + joined
+	}
+	return msg
+}
+
+/* sendNodeBackups downloads a database backup from every enabled node server
+   and uploads it to the chat, reporting nodes that could not be backed up. */
+func (t *Tgbot) sendNodeBackups(chatId int64) {
+	ctx, cancel := context.WithTimeout(context.Background(), nodeBackupFetchTimeout)
+	defer cancel()
+	results := t.nodeService.GetBackups(ctx)
+	failures := make([]string, 0)
+	for i, result := range results {
+		if result.Skipped {
+			continue
+		}
+		label := strings.TrimSpace(result.NodeName)
+		if label == "" {
+			label = "node " + strconv.Itoa(result.NodeID)
+		}
+		if result.Err != "" || len(result.Data) == 0 {
+			reason := result.Err
+			if reason == "" {
+				reason = "empty backup"
+			}
+			logger.Error("Error in getting node backup: ", label, ": ", reason)
+			failures = append(failures, backupFailureLine(label, reason))
+			continue
+		}
+		filename := result.Filename
+		if filename == "" {
+			filename = fmt.Sprintf("node-%d.db", result.NodeID)
+		}
+		if err := t.sendBackupDocument(chatId, filename, result.Data); err != nil {
+			logger.Error("Error in uploading node backup: ", label, ": ", err)
+			failures = append(failures, backupFailureLine(label, err.Error()))
+			continue
+		}
+		if i < len(results)-1 {
+			time.Sleep(nodeBackupSendDelay)
+		}
+	}
+	if len(failures) > 0 {
+		if msg := t.formatNodeBackupFailure(failures); msg != "" {
+			t.SendMsgToTgbot(chatId, msg)
+		}
+	}
+}
+
+/* sendBackup sends the same database backup the dashboard Backup button
+   downloads, a database backup from every enabled node server, and config.json. */
 func (t *Tgbot) sendBackup(chatId int64) {
 	output := t.I18nBot("tgbot.messages.hostname", "Hostname=="+hostname)
 	output += t.I18nBot("tgbot.messages.backupTime", "Time=="+time.Now().Format("2006-01-02 15:04:05"))
 	t.SendMsgToTgbot(chatId, output)
 
-	// Send database backup (SQLite file, or a pg_dump archive on PostgreSQL)
-	dbData, err := t.serverService.GetDb()
+	/* Panel backup: same DbBackup bytes and filename contract as getDb. */
+	dbData, dbFilename, err := t.serverService.DbBackup("")
 	if err == nil {
-		dbFilename := t.serverService.BackupFilename("")
-		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-		document := tu.Document(
-			tu.ID(chatId),
-			tu.FileFromBytes(dbData, dbFilename),
-		)
-		_, err = bot.SendDocument(ctx, document)
-		cancel()
-		if err != nil {
-			logger.Error("Error in uploading backup: ", err)
+		if sendErr := t.sendBackupDocument(chatId, dbFilename, dbData); sendErr != nil {
+			logger.Error("Error in uploading backup: ", sendErr)
 		}
 	} else {
 		logger.Error("Error in getting db backup: ", err)
 	}
 
-	// Small delay between file sends
+	/* Small delay between file sends */
 	time.Sleep(500 * time.Millisecond)
 
-	// Send config.json backup
+	/* Node server backups */
+	t.sendNodeBackups(chatId)
+
+	/* Small delay between file sends */
+	time.Sleep(500 * time.Millisecond)
+
+	/* Send config.json backup */
 	file, err := os.Open(xray.GetConfigPath())
 	if err == nil {
 		defer file.Close()

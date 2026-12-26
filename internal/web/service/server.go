@@ -1613,6 +1613,17 @@ func (s *ServerService) GetDb() ([]byte, error) {
 	return fileContents, nil
 }
 
+/* DbBackup returns the database backup bytes and filename delivered by the
+   first-page Backup download and the Telegram bot. requestHost follows
+   BackupFilename's contract: the browser request host, or "" for the bot. */
+func (s *ServerService) DbBackup(requestHost string) ([]byte, string, error) {
+	data, err := s.GetDb()
+	if err != nil {
+		return nil, "", err
+	}
+	return data, s.BackupFilename(requestHost), nil
+}
+
 // BackupFilename returns the filename for a database backup, named after the
 // panel's address so a downloaded or Telegram-sent backup identifies the server
 // it came from, followed by the current date and time (_YYYY-MM-DD_HHMMSS) so

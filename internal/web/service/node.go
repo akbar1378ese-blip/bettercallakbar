@@ -780,6 +780,63 @@ func (s *NodeService) GetWebCertFiles(id int) (*runtime.WebCertFiles, error) {
 	return remote.GetWebCertFiles(ctx)
 }
 
+/* NodeBackupResult is the outcome of downloading one node's database backup. */
+type NodeBackupResult struct {
+	NodeID   int
+	NodeName string
+	Filename string
+	Data     []byte
+	Skipped  bool
+	Err      string
+}
+
+/* GetBackups downloads a database backup from every enabled node in id order.
+   Disabled nodes are returned as skipped; a failing node is reported in Err
+   without stopping the remaining nodes. */
+func (s *NodeService) GetBackups(ctx context.Context) []NodeBackupResult {
+	nodes, err := s.GetAll()
+	if err != nil {
+		logger.Warning("node backups: unable to list nodes:", err)
+		return nil
+	}
+	results := make([]NodeBackupResult, 0, len(nodes))
+	mgr := runtime.GetManager()
+	for _, n := range nodes {
+		if n == nil {
+			continue
+		}
+		res := NodeBackupResult{NodeID: n.Id, NodeName: n.Name}
+		if !n.Enable {
+			res.Skipped = true
+			results = append(results, res)
+			continue
+		}
+		var (
+			remote *runtime.Remote
+			rerr   error
+		)
+		if mgr != nil {
+			remote, rerr = mgr.RemoteFor(n)
+		} else {
+			remote = runtime.NewRemote(n, nil)
+		}
+		if rerr != nil {
+			res.Err = rerr.Error()
+			results = append(results, res)
+			continue
+		}
+		backup, berr := remote.GetDbBackup(ctx)
+		if berr != nil {
+			res.Err = berr.Error()
+		} else if backup != nil {
+			res.Filename = backup.Filename
+			res.Data = backup.Data
+		}
+		results = append(results, res)
+	}
+	return results
+}
+
 // NodeUpdateResult reports the outcome of triggering a panel self-update on one
 // node so the UI can show per-node success/failure for a bulk request.
 type NodeUpdateResult struct {

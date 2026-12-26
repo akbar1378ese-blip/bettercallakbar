@@ -215,7 +215,7 @@ export default function ClientInfoModal({
             if (json?.status === 'success') {
               results[ip] = json;
             } else {
-              results[ip] = { status: 'fail', message: json?.message || payload?.msg || `HTTP ${res.status}` };
+              results[ip] = { status: 'fail', message: json?.message || payload?.msg || 'GeoIP lookup failed' };
             }
           } catch (e) { results[ip] = { status: 'fail', message: String(e) }; }
         }
@@ -418,7 +418,7 @@ export default function ClientInfoModal({
                             if (json?.status === 'success') {
                               results[ip] = json;
                             } else {
-                              results[ip] = { status: 'fail', message: json?.message || payload?.msg || `HTTP ${res.status}` };
+                              results[ip] = { status: 'fail', message: json?.message || payload?.msg || 'GeoIP lookup failed' };
                             }
                           } catch (e) {
                             results[ip] = { status: 'fail', message: String(e) };

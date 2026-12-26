@@ -2,8 +2,33 @@ package service
 
 import (
 	"crypto/tls"
+	"net"
 	"testing"
 )
+
+func TestDefaultRealityScanCandidatesAreValidAndUnique(t *testing.T) {
+	if len(defaultRealityScanCandidates) < 50 {
+		t.Fatalf("defaultRealityScanCandidates has %d entries, want at least 50", len(defaultRealityScanCandidates))
+	}
+	seen := make(map[string]bool, len(defaultRealityScanCandidates))
+	for _, target := range defaultRealityScanCandidates {
+		host, port, err := splitRealityTarget(target)
+		if err != nil {
+			t.Errorf("splitRealityTarget(%q) unexpected error: %v", target, err)
+			continue
+		}
+		if port != 443 {
+			t.Errorf("splitRealityTarget(%q) port = %d, want 443", target, port)
+		}
+		if net.ParseIP(host) != nil {
+			t.Errorf("default candidate %q must be a domain, not an IP", target)
+		}
+		if seen[host] {
+			t.Errorf("duplicate default candidate host %q", host)
+		}
+		seen[host] = true
+	}
+}
 
 func TestTLSVersionName(t *testing.T) {
 	cases := map[uint16]string{

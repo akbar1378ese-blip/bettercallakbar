@@ -41,18 +41,20 @@
 }
 
 .login-app.is-dark.is-ultra {
-  --bg-page: #000;
-  --bg-card: rgba(15, 17, 28, 0.6);
-  --bg-card-solid: #101013;
-  --color-border: rgba(255, 255, 255, 0.06);
-  --blob-1: rgba(99, 102, 241, 0.30);
-  --blob-2: rgba(236, 72, 153, 0.22);
-  --blob-3: rgba(34, 211, 238, 0.20);
-  --blob-4: rgba(251, 146, 60, 0.15);
-  --blob-5: rgba(168, 85, 247, 0.25);
+  --bg-page: #0a0a0a;
+  --bg-card: rgba(18, 18, 18, 0.9);
+  --bg-card-solid: #121212;
+  --color-accent: #a3a3a3;
+  --color-border: rgba(255, 255, 255, 0.08);
+  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.55), 0 24px 64px rgba(0, 0, 0, 0.45);
+  --blob-1: rgba(255, 255, 255, 0.035);
+  --blob-2: rgba(255, 255, 255, 0.03);
+  --blob-3: rgba(255, 255, 255, 0.025);
+  --blob-4: rgba(255, 255, 255, 0.02);
+  --blob-5: rgba(255, 255, 255, 0.025);
   --grid-color: rgba(255, 255, 255, 0.025);
-  --vignette: radial-gradient(ellipse at center, transparent 20%, rgba(0, 0, 0, 0.8) 100%);
-  background: radial-gradient(ellipse at 25% 20%, #0a0a1a 0%, #000 60%);
+  --vignette: radial-gradient(ellipse at center, transparent 20%, rgba(0, 0, 0, 0.75) 100%);
+  background: linear-gradient(180deg, #0d0d0d 0%, #0a0a0a 50%, #080808 100%);
 }
 
 .login-app::before,
@@ -324,6 +326,31 @@
 
 .login-app.is-dark .brand-accent {
   background: linear-gradient(90deg, #60a5fa, #1d4ed8);
+}
+
+.login-app.is-dark.is-ultra .login-card {
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+}
+
+.login-app.is-dark.is-ultra .login-card::before {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.14),
+    rgba(255, 255, 255, 0) 40%,
+    rgba(255, 255, 255, 0.08) 80%
+  );
+}
+
+.login-app.is-dark.is-ultra .brand-name {
+  background: linear-gradient(135deg, #f0f0f0, #8a8a8a);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.login-app.is-dark.is-ultra .brand-accent {
+  background: linear-gradient(90deg, #d4d4d4, #525252);
 }
 
 .welcome {

@@ -35,8 +35,8 @@
 .nodes-page.is-dark.is-ultra,
 .groups-page.is-dark.is-ultra,
 .api-docs-page.is-dark.is-ultra {
-  --bg-page: #000;
-  --bg-card: #101013;
+  --bg-page: #0a0a0a;
+  --bg-card: #111111;
 }
 
 .index-page .ant-layout,
@@ -195,8 +195,8 @@ body.dark .ant-dropdown-menu-item-divider {
 }
 
 .hosts-page.is-dark.is-ultra {
-  --bg-page: #000;
-  --bg-card: #101013;
+  --bg-page: #0a0a0a;
+  --bg-card: #111111;
 }
 
 .hosts-page .ant-layout,

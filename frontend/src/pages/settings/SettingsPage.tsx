@@ -22,6 +22,8 @@ import { useTheme } from '@/hooks/useTheme';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useAllSettings } from '@/api/queries/useAllSettings';
 import { AllSettingSchema } from '@/schemas/setting';
+import ActionProgressModal from '@/components/feedback/ActionProgressModal';
+import type { ActionProgressPhase } from '@/components/feedback/ActionProgressModal';
 import GeneralTab from './GeneralTab';
 import SecurityTab from './SecurityTab';
 import TelegramTab from './TelegramTab';
@@ -30,8 +32,10 @@ import SubscriptionGeneralTab from './SubscriptionGeneralTab';
 import SubscriptionFormatsTab from './SubscriptionFormatsTab';
 import './SettingsPage.css';
 
-interface ApiMsg {
-  success?: boolean;
+interface ActionFeedback {
+  phase: ActionProgressPhase;
+  title: string;
+  message: string;
 }
 
 const tabSlugs = ['general', 'security', 'telegram', 'email', 'subscription', 'subscription-formats'];
@@ -72,12 +76,12 @@ export default function SettingsPage() {
     updateSetting,
     fetched,
     spinning,
-    setSpinning,
     saveDisabled,
     saveAll,
     savePayload,
   } = useAllSettings();
 
+  const [restartFeedback, setRestartFeedback] = useState<ActionFeedback | null>(null);
   const [entryHost, setEntryHost] = useState('');
   const [entryPort, setEntryPort] = useState('');
   const [entryIsIP, setEntryIsIP] = useState(false);
@@ -133,6 +137,29 @@ export default function SettingsPage() {
     await saveAll();
   }
 
+  async function runRestartPanel() {
+    const title = t('pages.settings.restartPanel');
+    setRestartFeedback({
+      phase: 'loading',
+      title,
+      message: t('pages.settings.restartPanelInProgress'),
+    });
+    const msg = await HttpUtil.post('/panel/api/setting/restartPanel', undefined, { silent: true });
+    if (!msg?.success) {
+      setRestartFeedback(null);
+      messageApi.error(msg?.msg || t('somethingWentWrong'));
+      return;
+    }
+    await PromiseUtil.sleep(5000);
+    setRestartFeedback({
+      phase: 'success',
+      title,
+      message: t('pages.settings.restartPanelSuccess'),
+    });
+    await PromiseUtil.sleep(1500);
+    window.location.replace(rebuildUrlAfterRestart());
+  }
+
   function restartPanel() {
     modal.confirm({
       title: t('pages.settings.restartPanel'),
@@ -140,16 +167,8 @@ export default function SettingsPage() {
       okText: t('pages.settings.restartPanel'),
       okButtonProps: { danger: true },
       cancelText: t('cancel'),
-      onOk: async () => {
-        setSpinning(true);
-        try {
-          const msg = await HttpUtil.post('/panel/api/setting/restartPanel') as ApiMsg;
-          if (!msg?.success) return;
-          await PromiseUtil.sleep(5000);
-          window.location.replace(rebuildUrlAfterRestart());
-        } finally {
-          setSpinning(false);
-        }
+      onOk: () => {
+        void runRestartPanel();
       },
     });
   }
@@ -270,6 +289,12 @@ export default function SettingsPage() {
           </Layout.Content>
         </Layout>
       </Layout>
+      <ActionProgressModal
+        open={!!restartFeedback}
+        phase={restartFeedback?.phase ?? 'loading'}
+        title={restartFeedback?.title ?? ''}
+        message={restartFeedback?.message ?? ''}
+      />
     </ConfigProvider>
   );
 }

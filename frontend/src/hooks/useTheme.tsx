@@ -150,6 +150,53 @@ const STATISTIC_TOKENS = {
 
 export function buildAntdThemeConfig(isDark: boolean, isUltra: boolean, colorTheme: ColorTheme = 'aero'): ThemeConfig {
   const palette = PALETTES[colorTheme] ?? PALETTES.aero;
+  if (isDark && isUltra) {
+    return {
+      algorithm: antdTheme.darkAlgorithm,
+      token: {
+        colorBgBase: '#0a0a0a',
+        colorBgLayout: '#0a0a0a',
+        colorBgContainer: '#111111',
+        colorBgElevated: '#181818',
+        colorPrimary: '#a3a3a3',
+        colorInfo: '#a3a3a3',
+        colorLink: '#c4c4c4',
+        colorLinkHover: '#e5e5e5',
+        colorTextLightSolid: '#0a0a0a',
+        colorBorder: '#2a2a2a',
+        colorBorderSecondary: '#1f1f1f',
+        borderRadius: 12,
+        borderRadiusLG: 16,
+        fontFamily: "'Vazirmatn', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+        boxShadowSecondary: '0 10px 30px rgba(0, 0, 0, 0.6)',
+      },
+      components: {
+        Layout: {
+          bodyBg: '#0a0a0a',
+          headerBg: '#101010',
+          headerColor: '#f5f5f5',
+          footerBg: '#0a0a0a',
+          siderBg: '#0d0d0d',
+          triggerBg: '#151515',
+          triggerColor: '#f5f5f5',
+        },
+        Menu: {
+          darkItemBg: '#0d0d0d',
+          darkSubMenuItemBg: '#0a0a0a',
+          darkPopupBg: '#161616',
+          itemBorderRadius: 10,
+          itemMarginInline: 8,
+          itemMarginBlock: 4,
+          activeBarBorderWidth: 0,
+        },
+        Card: {
+          colorBorderSecondary: '#1f1f1f',
+          headerBg: 'transparent',
+        },
+        Statistic: STATISTIC_TOKENS,
+      },
+    };
+  }
   if (!isDark) {
     return {
       algorithm: antdTheme.defaultAlgorithm,
