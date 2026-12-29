@@ -2,6 +2,11 @@
 
 Notable bettercallakbar changes are documented here.
 
+## 3.3.25
+
+### Fixed
+
+- Missing `blocked` blackhole outbound no longer produces repeated `app/dispatcher: non existing outTag: blocked` warnings. When a routing rule references the reserved `blocked` outbound tag but the generated outbounds array has no such outbound, the panel now appends `{"protocol":"blackhole","settings":{},"tag":"blocked"}` during config generation, so the blocked rules resolve and traffic that should be dropped is dropped.
 ## 3.3.24
 
 ### Added

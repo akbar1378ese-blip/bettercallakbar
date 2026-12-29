@@ -450,6 +450,7 @@ func (s *XrayService) GetXrayConfig() (*xray.Config, error) {
 		return nil, err
 	}
 	xrayConfig.SharedPortPlan = xrayConfig.SharedPortPlan.Canonical()
+	ensureBlockedOutbound(xrayConfig)
 	xrayConfig.OutboundConfigs = xray.NormalizeLegacyOutboundConfigs(xrayConfig.OutboundConfigs)
 
 	return xrayConfig, nil
@@ -1892,6 +1893,56 @@ func liftOutboundsXhttpSessionIDKeys(raw json_util.RawMessage) json_util.RawMess
 		return rewritten
 	}
 	return raw
+}
+
+/* ensureBlockedOutbound appends the reserved "blocked" blackhole outbound when a routing rule references it but the outbounds array has no such tag. */
+func ensureBlockedOutbound(cfg *xray.Config) {
+	if cfg == nil {
+		return
+	}
+	var outbounds []map[string]any
+	if len(cfg.OutboundConfigs) > 0 {
+		if err := json.Unmarshal(cfg.OutboundConfigs, &outbounds); err != nil {
+			return
+		}
+	}
+	hasBlocked := false
+	for _, ob := range outbounds {
+		if tag, _ := ob["tag"].(string); tag == "blocked" {
+			hasBlocked = true
+		}
+	}
+	if hasBlocked {
+		return
+	}
+	routing := map[string]any{}
+	if len(cfg.RouterConfig) > 0 {
+		_ = json.Unmarshal(cfg.RouterConfig, &routing)
+	}
+	rules, _ := routing["rules"].([]any)
+	needs := false
+	for _, r := range rules {
+		m, ok := r.(map[string]any)
+		if !ok {
+			continue
+		}
+		if out, _ := m["outboundTag"].(string); out == "blocked" {
+			needs = true
+		}
+	}
+	if !needs {
+		return
+	}
+	outbounds = append(outbounds, map[string]any{
+		"protocol": "blackhole",
+		"settings": map[string]any{},
+		"tag":      "blocked",
+	})
+	rewritten, err := json.Marshal(outbounds)
+	if err != nil {
+		return
+	}
+	cfg.OutboundConfigs = json_util.RawMessage(rewritten)
 }
 
 func wireguardHasLocalAddress(settings map[string]any) bool {
