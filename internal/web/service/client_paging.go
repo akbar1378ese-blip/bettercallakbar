@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"github.com/mhsanaei/3x-ui/v3/internal/database"
-	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
 	"github.com/mhsanaei/3x-ui/v3/internal/xray"
 )
 
@@ -315,40 +314,12 @@ func (s *ClientService) summaryAdminDataQuota(scope ClientAccessScope, owner str
 		return 0, 0, 0, 0, false
 	}
 
-	db := database.GetDB()
-	if db == nil {
+	quota, err := ComputeAdminQuota(database.GetDB(), adminID)
+	if err != nil || quota.DataLimit <= 0 {
 		return 0, 0, 0, 0, false
 	}
 
-	var user model.User
-	if err := db.Model(&model.User{}).Select("data_limit", "used_bytes").Where("id = ?", adminID).First(&user).Error; err != nil {
-		return 0, 0, 0, 0, false
-	}
-	if user.DataLimit <= 0 {
-		return 0, 0, 0, 0, false
-	}
-	usedBytes := user.UsedBytes
-	if usedBytes < 0 {
-		usedBytes = 0
-	}
-
-	var allocatedBytes int64
-	if err := db.Model(&model.ClientRecord{}).
-		Where("owner_admin_id = ?", adminID).
-		Select("COALESCE(SUM(total_gb), 0)").
-		Scan(&allocatedBytes).Error; err != nil {
-		return 0, 0, 0, 0, false
-	}
-	if allocatedBytes < 0 {
-		allocatedBytes = 0
-	}
-
-	activeLiveUsedBytes, err := adminLiveUsedBytesForOwner(db, adminID)
-	if err != nil {
-		return 0, 0, 0, 0, false
-	}
-
-	return user.DataLimit, usedBytes, allocatedBytes, activeLiveUsedBytes, true
+	return quota.DataLimit, quota.UsedBytes, quota.AllocatedBytes, quota.ActiveLiveUsedBytes, true
 }
 
 func applyAdminTrafficQuota(summary *ClientsSummary, dataLimit, usedBytes, allocatedBytes, activeLiveUsedBytes int64) {
@@ -359,9 +330,6 @@ func applyAdminTrafficQuota(summary *ClientsSummary, dataLimit, usedBytes, alloc
 	if usedBytes < 0 {
 		usedBytes = 0
 	}
-	if allocatedBytes < 0 {
-		allocatedBytes = 0
-	}
 	if activeLiveUsedBytes < 0 {
 		activeLiveUsedBytes = 0
 	}
@@ -370,19 +338,13 @@ func applyAdminTrafficQuota(summary *ClientsSummary, dataLimit, usedBytes, alloc
 	}
 	summary.TrafficTotal = dataLimit
 
-	// Remaining allocation pool must not shrink when active clients consume
-	// traffic inside their own allocated total_gb. Only permanently-consumed
-	// traffic (e.g. from deleted clients, kept in usedBytes ledger) and the
-	// currently reserved allocations reduce the free pool.
-	deletedOrphanUsed := usedBytes - activeLiveUsedBytes
-	if deletedOrphanUsed < 0 {
-		deletedOrphanUsed = 0
-	}
-	remaining := dataLimit - deletedOrphanUsed - allocatedBytes
-	if remaining < 0 {
-		remaining = 0
-	}
-	summary.TrafficRemaining = remaining
+	/*
+		Remaining allocation pool must not shrink when active clients consume
+		traffic inside their own allocated total_gb. Only permanently-consumed
+		traffic (e.g. from deleted clients, kept in usedBytes ledger) and the
+		currently reserved allocations reduce the free pool.
+	*/
+	summary.TrafficRemaining = freeAllocatableQuota(dataLimit, usedBytes, allocatedBytes, activeLiveUsedBytes)
 }
 
 func buildClientsSummary(all []ClientWithAttachments, onlineSet map[string]struct{}, nowMs, expireDiffMs, trafficDiffBytes int64) ClientsSummary {

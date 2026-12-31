@@ -4,8 +4,10 @@ import (
 	"strconv"
 
 	"github.com/mhsanaei/3x-ui/v3/internal/database"
-	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
+	"github.com/mhsanaei/3x-ui/v3/internal/logger"
+	core "github.com/mhsanaei/3x-ui/v3/internal/web/service"
 	"github.com/mhsanaei/3x-ui/v3/internal/web/service/panel"
+	"github.com/mhsanaei/3x-ui/v3/internal/web/session"
 
 	"github.com/gin-gonic/gin"
 )
@@ -28,6 +30,7 @@ func (a *AdminController) initRouter(g *gin.RouterGroup) {
 
 	g.POST("/add", requireAdminPermission("admins", "create"), a.add)
 	g.POST("/update/:id", requireAdminPermission("admins", "update"), a.update)
+	g.POST("/adjustDataLimit/:id", requireOwnerAdminMiddleware(), a.adjustDataLimit)
 	g.POST("/del/:id", requireAdminPermission("admins", "delete"), a.del)
 	g.POST("/enable/:id", requireAdminPermission("admins", "update"), a.enable)
 	g.POST("/disable/:id", requireAdminPermission("admins", "update"), a.disable)
@@ -43,39 +46,34 @@ func (a *AdminController) current(c *gin.Context) {
 		return
 	}
 
-	var allocatedBytes int64
-	_ = database.GetDB().Model(&model.ClientRecord{}).Where("owner_admin_id = ?", user.Id).Select("COALESCE(SUM(total_gb), 0)").Scan(&allocatedBytes).Error
-	usedBytes := user.UsedBytes
-	if usedBytes < 0 {
-		usedBytes = 0
-	}
-	remainingBytes := int64(0)
-	if user.DataLimit > 0 {
-		remainingBytes = user.DataLimit - usedBytes - allocatedBytes
-		if remainingBytes < 0 {
-			remainingBytes = 0
-		}
+	quota, quotaErr := core.ComputeAdminQuota(database.GetDB(), user.Id)
+	if quotaErr != nil {
+		jsonMsg(c, "get current admin", quotaErr)
+		return
 	}
 	jsonObj(c, gin.H{
-		"id":              user.Id,
-		"username":        user.Username,
-		"status":          user.Status,
-		"roleId":          user.RoleId,
-		"role_id":         user.RoleId,
-		"dataLimit":       user.DataLimit,
-		"data_limit":      user.DataLimit,
-		"usedBytes":       usedBytes,
-		"used_bytes":      usedBytes,
-		"allocatedBytes":  allocatedBytes,
-		"allocated_bytes": allocatedBytes,
-		"remainingBytes":  remainingBytes,
-		"remaining_bytes": remainingBytes,
-		"profileTitle":    user.ProfileTitle,
-		"profile_title":   user.ProfileTitle,
-		"permissions":     role.PermissionsJSON,
-		"limits":          role.LimitsJSON,
-		"features":        role.FeaturesJSON,
-		"access":          role.AccessJSON,
+		"id":                        user.Id,
+		"username":                  user.Username,
+		"status":                    user.Status,
+		"roleId":                    user.RoleId,
+		"role_id":                   user.RoleId,
+		"dataLimit":                 quota.DataLimit,
+		"data_limit":                quota.DataLimit,
+		"usedBytes":                 quota.UsedBytes,
+		"used_bytes":                quota.UsedBytes,
+		"allocatedBytes":            quota.AllocatedBytes,
+		"allocated_bytes":           quota.AllocatedBytes,
+		"remainingBytes":            quota.RemainingBytes,
+		"remaining_bytes":           quota.RemainingBytes,
+		"deletedOrphanUsedBytes":    quota.DeletedOrphanUsedBytes,
+		"deleted_orphan_used_bytes": quota.DeletedOrphanUsedBytes,
+		"unlimited":                 quota.Unlimited,
+		"profileTitle":              user.ProfileTitle,
+		"profile_title":             user.ProfileTitle,
+		"permissions":               role.PermissionsJSON,
+		"limits":                    role.LimitsJSON,
+		"features":                  role.FeaturesJSON,
+		"access":                    role.AccessJSON,
 		"role": gin.H{
 			"id":          role.Id,
 			"name":        role.Name,
@@ -142,6 +140,32 @@ func (a *AdminController) update(c *gin.Context) {
 		return
 	}
 	jsonMsgObj(c, "update admin", row, nil)
+}
+
+func (a *AdminController) adjustDataLimit(c *gin.Context) {
+	id, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		jsonMsg(c, I18nWeb(c, "get"), err)
+		return
+	}
+	var payload struct {
+		DeltaBytes int64 `json:"deltaBytes" form:"deltaBytes"`
+	}
+	if err := c.ShouldBindJSON(&payload); err != nil {
+		jsonMsg(c, "adjust admin data limit", err)
+		return
+	}
+	actorName := ""
+	if actor := session.GetLoginUser(c); actor != nil {
+		actorName = actor.Username
+	}
+	row, err := a.adminService.AdjustDataLimit(id, payload.DeltaBytes)
+	if err != nil {
+		jsonMsg(c, "adjust admin data limit", err)
+		return
+	}
+	logger.Infof("admin data limit adjusted: actor=%s targetId=%d deltaBytes=%d dataLimit=%d", actorName, id, payload.DeltaBytes, row.DataLimit)
+	jsonMsgObj(c, "adjust admin data limit", row, nil)
 }
 
 func (a *AdminController) del(c *gin.Context) {

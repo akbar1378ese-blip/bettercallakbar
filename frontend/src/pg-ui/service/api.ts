@@ -115,6 +115,8 @@ export interface AdminDetails {
   data_limit?: number | null;
   used_traffic?: number;
   lifetime_used_traffic?: number;
+  allocated_bytes?: number;
+  remaining_bytes?: number;
   total_users?: number;
   telegram_id?: string | number;
   discord_webhook?: string;
@@ -198,6 +200,8 @@ function normalizeAdmin(value: unknown): AdminDetails {
     data_limit: row.dataLimit === undefined ? toNumber(row.data_limit) : toNumber(row.dataLimit),
     used_traffic: row.usedBytes === undefined ? toNumber(row.used_traffic) : toNumber(row.usedBytes),
     lifetime_used_traffic: row.lifetimeUsedTraffic === undefined ? toNumber(row.lifetime_used_traffic) : toNumber(row.lifetimeUsedTraffic),
+    allocated_bytes: row.allocatedBytes === undefined ? toNumber(row.allocated_bytes) : toNumber(row.allocatedBytes),
+    remaining_bytes: row.remainingBytes === undefined ? toNumber(row.remaining_bytes) : toNumber(row.remainingBytes),
     total_users: row.totalUsers === undefined ? toNumber(row.total_users) : toNumber(row.totalUsers),
     telegram_id: toString(row.telegramId ?? row.telegram_id),
     discord_webhook: toString(row.discordWebhook ?? row.discord_webhook),
@@ -434,6 +438,20 @@ export function useResetAdminUsageById() {
         const adminId = toNumber(input.adminId ?? input.id ?? arg);
       await apiPost(`/panel/api/admins/resetUsage/${adminId}`);
       const updated = await apiGet(`/panel/api/admins/get/${adminId}`);
+      return normalizeAdmin(updated ?? { id: adminId });
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['pg-ui', 'admins'] }),
+  });
+}
+
+export function useAdjustAdminDataLimit() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (arg: unknown) => {
+      const input = asRecord(arg);
+      const adminId = toNumber(input.adminId ?? input.id);
+      const deltaBytes = toNumber(input.deltaBytes ?? input.delta_bytes);
+      const updated = await apiPost(`/panel/api/admins/adjustDataLimit/${adminId}`, { deltaBytes });
       return normalizeAdmin(updated ?? { id: adminId });
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['pg-ui', 'admins'] }),

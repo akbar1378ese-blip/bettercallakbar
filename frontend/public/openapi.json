@@ -1268,6 +1268,11 @@
           "auth": {
             "type": "string"
           },
+          "badStateSince": {
+            "description": "BadStateSince is the first time the panel observed this client as\nexpired-by-time or depleted-by-volume. Used for delayed auto-cleanup.\nZero means the client is not currently in a bad state (or not observed).",
+            "format": "int64",
+            "type": "integer"
+          },
           "clientGuid": {
             "type": "string"
           },
@@ -1369,6 +1374,7 @@
           "adTag",
           "allowedIPs",
           "auth",
+          "badStateSince",
           "clientGuid",
           "comment",
           "createdAt",
@@ -2247,7 +2253,7 @@
             "type": "boolean"
           },
           "guid": {
-            "description": "Guid is the remote panel's stable self-identifier (its panelGuid),\nlearned from each heartbeat. It is the globally stable node identity used\nto attribute online clients/inbounds to the physical node across a chain\nof nodes (#4983); panel-local autoincrement ids don't survive a hop.\nObserved-state only — never user-edited.",
+            "description": "Guid is the remote panel's stable self-identifier (its panelGuid),\nlearned from each heartbeat. It is the globally stable node identity used\nto attribute online clients/inbounds to the physical node across a chain\nof nodes (#4983); panel-local autoincrement ids don't survive a hop.\nObserved-state only â€” never user-edited.",
             "type": "string"
           },
           "id": {
@@ -2314,7 +2320,7 @@
             "type": "string"
           },
           "parentGuid": {
-            "description": "ParentGuid + Transitive are set only when a node is surfaced as part of a\nnode tree (#4983): direct nodes carry the master panel's own GUID, a\ntransitive sub-node carries its parent node's GUID. Transitive nodes are\nread-only projections (Id == 0, not persisted) — never edited or deployed.",
+            "description": "ParentGuid + Transitive are set only when a node is surfaced as part of a\nnode tree (#4983): direct nodes carry the master panel's own GUID, a\ntransitive sub-node carries its parent node's GUID. Transitive nodes are\nread-only projections (Id == 0, not persisted) â€” never edited or deployed.",
             "type": "string"
           },
           "pinnedCertSha256": {
@@ -7386,6 +7392,91 @@
         }
       }
     },
+    "/panel/api/clients/cleanup": {
+      "get": {
+        "tags": [
+          "Clients"
+        ],
+        "summary": "Read the automatic expired/depleted client cleanup toggle. Requires settings.update permission plus all-client view scope. When enabled, clients that stay expired or out of quota for 5 days are deleted by the hourly cleanup job.",
+        "operationId": "get_panel_api_clients_cleanup",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": {
+                    "enabled": true,
+                    "delayDays": 5
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Clients"
+        ],
+        "summary": "Enable or disable automatic cleanup of expired/depleted clients. Requires settings.update permission plus all-client delete scope. Disabling stops automatic deletion and resets pending 5-day markers. The manual /delDepleted endpoint still deletes expired/depleted clients immediately.",
+        "operationId": "post_panel_api_clients_cleanup",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "enabled": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": {
+                    "enabled": true,
+                    "delayDays": 5
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/panel/api/clients/delOrphans": {
       "post": {
         "tags": [
@@ -9796,6 +9887,109 @@
             }
           }
         ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Browser login required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "example": {
+                  "success": false,
+                  "msg": "login required"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Browser session or required administrator permission is missing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "example": {
+                  "success": false,
+                  "msg": "browser session required"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/admins/adjustDataLimit/{id}": {
+      "post": {
+        "tags": [
+          "Admins"
+        ],
+        "summary": "Owner-only manual volume adjustment for a non-owner admin. Adds or subtracts deltaBytes from the admin dataLimit; the resulting quota must stay above zero, unlimited admins and owner targets are rejected, and the change is audit-logged.",
+        "operationId": "post_panel_api_admins_adjustDataLimit_id",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Admin ID.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "deltaBytes": 10737418240
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Successful response",

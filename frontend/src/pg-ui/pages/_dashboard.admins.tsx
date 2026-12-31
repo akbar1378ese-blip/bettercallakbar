@@ -8,6 +8,7 @@ import { Separator } from '@/pg-ui/components/ui/separator';
 import { toast } from 'sonner';
 import AdminsTable from '@/pg-ui/features/admins/components/admins-table'
 import AdminModal from '@/pg-ui/features/admins/dialogs/admin-modal'
+import AdminVolumeDialog from '@/pg-ui/features/admins/dialogs/admin-volume-dialog'
 import { adminFormDefaultValues, adminFormSchema, adminPermissionOverridesDefaultValues } from '@/pg-ui/features/admins/forms/admin-form';
 import type { AdminFormValuesInput } from '@/pg-ui/features/admins/forms/admin-form';
 import { useModifyAdminById, useRemoveAdminById, useResetAdminUsageById } from '@/pg-ui/service/api';
@@ -29,6 +30,8 @@ export default function AdminsPage() {
   const canUpdateAdmins = hasPermission(currentAdmin, 'admins', 'update')
   const [editingAdmin, setEditingAdmin] = useState<Partial<AdminDetails> | null>(null)
   const [isDialogOpen, setIsDialogOpen] = useState(false)
+  const [volumeAdmin, setVolumeAdmin] = useState<AdminDetails | null>(null)
+  const [isVolumeDialogOpen, setIsVolumeDialogOpen] = useState(false)
   const [adminCounts, setAdminCounts] = useState<{ total: number; active: number; disabled: number; limited: number } | null>(null)
   const form = useForm<AdminFormValuesInput>({
     resolver: zodResolver(adminFormSchema),
@@ -109,9 +112,10 @@ export default function AdminsPage() {
           defaultValue: `Admin "{name}" has been ${disabled ? 'enabled' : 'disabled'} successfully`,
         }),
       })
-    } catch (error: any) {
-      const status = error?.status ?? error?.response?.status
-      const backendDetail = error?.data?.detail ?? error?.response?._data?.detail ?? error?.response?.data?.detail
+    } catch (error: unknown) {
+      const err = error as { status?: number; response?: { status?: number; _data?: { detail?: string }; data?: { detail?: string } }; data?: { detail?: string } } | null | undefined
+      const status = err?.status ?? err?.response?.status
+      const backendDetail = err?.data?.detail ?? err?.response?._data?.detail ?? err?.response?.data?.detail
       const disabled = isAdminDisabled(admin)
       const defaultDescription = t(disabled ? 'admins.enableFailed' : 'admins.disableFailed', {
         name: admin.username,
@@ -181,6 +185,11 @@ export default function AdminsPage() {
     setIsDialogOpen(true)
   }
 
+  const openAdjustVolume = (admin: AdminDetails) => {
+    setVolumeAdmin(admin)
+    setIsVolumeDialogOpen(true)
+  }
+
   const resetUsage = async (admin: AdminDetails) => {
     const adminId = getAdminId(admin)
     if (adminId == null) return
@@ -197,7 +206,7 @@ export default function AdminsPage() {
           defaultValue: `Admin "{name}" user usage has been reset successfully`,
         }),
       })
-    } catch (error) {
+    } catch (_error) {
       toast.error(t('error', { defaultValue: 'Error' }), {
         description: t('admins.resetUsageFailed', {
           name: admin.username,
@@ -234,7 +243,14 @@ export default function AdminsPage() {
         </div>
 
         <div className="animate-slide-up transform-gpu" style={{ animationDuration: '500ms', animationDelay: '250ms', animationFillMode: 'both' }}>
-          <AdminsTable onEdit={handleEdit} onDelete={handleDelete} onToggleStatus={handleToggleStatus} onResetUsage={resetUsage} onTotalAdminsChange={setAdminCounts} />
+          <AdminsTable
+            onEdit={handleEdit}
+            onDelete={handleDelete}
+            onToggleStatus={handleToggleStatus}
+            onResetUsage={resetUsage}
+            onAdjustVolume={openAdjustVolume}
+            onTotalAdminsChange={setAdminCounts}
+          />
         </div>
 
         {(canCreateAdmins || canUpdateAdmins) && (
@@ -254,6 +270,15 @@ export default function AdminsPage() {
             editingAdminId={editingAdmin?.id}
           />
         )}
+
+        <AdminVolumeDialog
+          admin={volumeAdmin}
+          open={isVolumeDialogOpen}
+          onOpenChange={open => {
+            if (!open) setVolumeAdmin(null)
+            setIsVolumeDialogOpen(open)
+          }}
+        />
       </div>
     </div>
   )

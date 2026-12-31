@@ -1,10 +1,10 @@
 import { TableBody, TableCell, TableHead, TableHeader, TableRow, Table } from '@/pg-ui/components/ui/table';
-﻿import { flexRender, getCoreRowModel, useReactTable } from '@tanstack/react-table';
+import { flexRender, getCoreRowModel, useReactTable } from '@tanstack/react-table';
 import type { ColumnDef, RowSelectionState } from '@tanstack/react-table';
 import { cn } from '@/pg-ui/lib/utils';
 import useDirDetection from '@/pg-ui/hooks/use-dir-detection'
 import React, { useState, useMemo, memo, useCallback, useEffect } from 'react';
-import { ChevronDown, Edit2, Power, PowerOff, RefreshCw, Trash2, UserCheck, UserMinus, UserRound, UserRoundKey, UserX, MoreVertical, Users } from 'lucide-react';
+import { ChevronDown, Edit2, Gauge, Power, PowerOff, RefreshCw, Trash2, UserCheck, UserMinus, UserRound, UserRoundKey, UserX, MoreVertical, Users } from 'lucide-react';
 import { Button } from '@/pg-ui/components/ui/button';
 import type { AdminDetails } from '@/pg-ui/service/api';
 import { useTranslation } from 'react-i18next';
@@ -14,7 +14,7 @@ import { isOwner, roleLabel } from '@/pg-ui/utils/rbac';
 import UsageSliderCompact from '@/pg-ui/components/common/usage-slider-compact'
 
 interface DataTableProps<TData extends AdminDetails> {
-  columns: ColumnDef<TData, any>[]
+  columns: ColumnDef<TData, unknown>[]
   data: TData[]
   currentAdminUsername?: string
   onEdit?: (admin: AdminDetails) => void
@@ -22,6 +22,7 @@ interface DataTableProps<TData extends AdminDetails> {
   onToggleStatus?: (admin: AdminDetails) => void
   setStatusToggleDialogOpen: (isOpen: boolean) => void
   onResetUsage?: (admin: AdminDetails) => void
+  onAdjustVolume?: (admin: AdminDetails) => void
   onDisableAllActiveUsers?: (admin: AdminDetails) => void
   onActivateAllDisabledUsers?: (admin: AdminDetails) => void
   onRemoveAllUsers?: (admin: AdminDetails) => void
@@ -41,6 +42,7 @@ const ExpandedRowContent = memo(
     onDelete,
     onToggleStatus,
     onResetUsage,
+    onAdjustVolume,
     onDisableAllActiveUsers,
     onActivateAllDisabledUsers,
     onRemoveAllUsers,
@@ -51,6 +53,7 @@ const ExpandedRowContent = memo(
     onDelete?: (admin: AdminDetails) => void
     onToggleStatus?: (admin: AdminDetails) => void
     onResetUsage?: (admin: AdminDetails) => void
+    onAdjustVolume?: (admin: AdminDetails) => void
     onDisableAllActiveUsers?: (admin: AdminDetails) => void
     onActivateAllDisabledUsers?: (admin: AdminDetails) => void
     onRemoveAllUsers?: (admin: AdminDetails) => void
@@ -62,6 +65,7 @@ const ExpandedRowContent = memo(
     const nonDestructiveActionCount =
       (!isOwnerTarget && row.username !== currentAdminUsername && onToggleStatus ? 1 : 0) +
       (onResetUsage ? 1 : 0) +
+      (!isOwnerTarget && onAdjustVolume ? 1 : 0) +
       (!isOwnerTarget && onDisableAllActiveUsers ? 1 : 0) +
       (!isOwnerTarget && onActivateAllDisabledUsers ? 1 : 0) +
       (!isOwnerTarget && onRemoveAllUsers ? 1 : 0)
@@ -127,6 +131,18 @@ const ExpandedRowContent = memo(
                     >
                       <RefreshCw className="mr-2 h-4 w-4" />
                       {t('admins.reset')}
+                    </DropdownMenuItem>
+                  )}
+                  {!isOwnerTarget && onAdjustVolume && (
+                    <DropdownMenuItem
+                      onSelect={e => {
+                        e.preventDefault()
+                        e.stopPropagation()
+                        onAdjustVolume(row)
+                      }}
+                    >
+                      <Gauge className="mr-2 h-4 w-4" />
+                      {t('admins.adjustVolume')}
                     </DropdownMenuItem>
                   )}
                   {!isOwnerTarget && onDisableAllActiveUsers && (
@@ -201,6 +217,7 @@ export function DataTable<TData extends AdminDetails>({
   onDelete,
   onToggleStatus,
   onResetUsage,
+  onAdjustVolume,
   onDisableAllActiveUsers,
   onActivateAllDisabledUsers,
   onRemoveAllUsers,
@@ -443,9 +460,18 @@ export function DataTable<TData extends AdminDetails>({
                             {cell.column.id === 'chevron' ? (
                               <div
                                 className="chevron flex cursor-pointer items-center justify-center"
+                                role="button"
+                                tabIndex={0}
                                 onClick={e => {
                                   e.stopPropagation()
                                   handleRowToggle(row.id)
+                                }}
+                                onKeyDown={e => {
+                                  if (e.key === 'Enter' || e.key === ' ') {
+                                    e.preventDefault()
+                                    e.stopPropagation()
+                                    handleRowToggle(row.id)
+                                  }
                                 }}
                               >
                                 <ChevronDown className={cn('h-3.5 w-3.5', expandedRow === row.id && 'rotate-180')} />
@@ -465,6 +491,7 @@ export function DataTable<TData extends AdminDetails>({
                               onDelete={onDelete}
                               onToggleStatus={onToggleStatus}
                               onResetUsage={onResetUsage}
+                              onAdjustVolume={onAdjustVolume}
                               onDisableAllActiveUsers={onDisableAllActiveUsers}
                               onActivateAllDisabledUsers={onActivateAllDisabledUsers}
                               onRemoveAllUsers={onRemoveAllUsers}

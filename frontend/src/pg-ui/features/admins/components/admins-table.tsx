@@ -17,7 +17,7 @@ import { BulkActionsBar } from '@/pg-ui/features/users/components/bulk-actions-b
 import type { BulkActionItem } from '@/pg-ui/features/users/components/bulk-actions-bar';
 import { BulkActionAlertDialog } from '@/pg-ui/features/users/components/bulk-action-alert-dialog';
 import { Power, PowerOff, RefreshCw, Trash2, UserCheck, UserMinus, UserX } from 'lucide-react';
-import { hasPermission, hasScopeAll } from '@/pg-ui/utils/rbac';
+import { hasPermission, hasScopeAll, isOwner } from '@/pg-ui/utils/rbac';
 
 interface AdminFilters {
   sort?: string
@@ -31,6 +31,7 @@ interface AdminsTableProps {
   onDelete: (admin: AdminDetails) => void
   onToggleStatus: (admin: AdminDetails) => void
   onResetUsage: (admin: AdminDetails) => void
+  onAdjustVolume?: (admin: AdminDetails) => void
   onTotalAdminsChange?: (counts: { total: number; active: number; disabled: number; limited: number } | null) => void
 }
 
@@ -184,10 +185,11 @@ const BulkUsersStatusConfirmationDialog = ({
   )
 }
 
-export default function AdminsTable({ onEdit, onDelete, onToggleStatus, onResetUsage, onTotalAdminsChange }: AdminsTableProps) {
+export default function AdminsTable({ onEdit, onDelete, onToggleStatus, onResetUsage, onAdjustVolume, onTotalAdminsChange }: AdminsTableProps) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   const { admin: currentAdmin } = useAdmin()
+  const canAdjustVolume = isOwner(currentAdmin) && !!onAdjustVolume
   const canUpdateAdmins = hasPermission(currentAdmin, 'admins', 'update')
   const canDeleteAdmins = hasPermission(currentAdmin, 'admins', 'delete')
   const canResetAdmins = hasPermission(currentAdmin, 'admins', 'reset_usage')
@@ -404,7 +406,7 @@ export default function AdminsTable({ onEdit, onDelete, onToggleStatus, onResetU
         }),
       })
       closeBulkUsersStatusDialog()
-    } catch (error) {
+    } catch (_error) {
       toast.error(t('error', { defaultValue: 'Error' }), {
         description: t(actionType === 'disable' ? 'admins.disableAllActiveUsersFailed' : 'admins.activateAllDisabledUsersFailed', {
           name: admin.username,
@@ -432,7 +434,7 @@ export default function AdminsTable({ onEdit, onDelete, onToggleStatus, onResetU
         patchAdminInAdminsCache(queryClient, adminId, { total_users: 0 })
         setRemoveAllUsersDialogOpen(false)
         setAdminToRemoveAllUsers(null)
-      } catch (error) {
+      } catch (_error) {
         toast.error(t('error', { defaultValue: 'Error' }), {
           description: t('admins.removeAllUsersFailed', {
             name: adminToRemoveAllUsers.username,
@@ -505,6 +507,11 @@ export default function AdminsTable({ onEdit, onDelete, onToggleStatus, onResetU
     }
   }
 
+  const getApiErrorMessage = (error: unknown) => {
+    const err = error as { data?: { detail?: string }; message?: string } | null | undefined
+    return err?.data?.detail || err?.message
+  }
+
   const handleBulkDelete = async () => {
     if (!selectedAdminIds.length) return
 
@@ -523,11 +530,10 @@ export default function AdminsTable({ onEdit, onDelete, onToggleStatus, onResetU
       clearSelection()
       setBulkAction(null)
       invalidateAdminQueries()
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast.error(t('error', { defaultValue: 'Error' }), {
         description:
-          error?.data?.detail ||
-          error?.message ||
+          getApiErrorMessage(error) ||
           t('admins.bulkDeleteFailed', {
             defaultValue: 'Failed to delete selected admins.',
           }),
@@ -553,9 +559,9 @@ export default function AdminsTable({ onEdit, onDelete, onToggleStatus, onResetU
       clearSelection()
       setBulkAction(null)
       invalidateAdminQueries()
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast.error(t('error', { defaultValue: 'Error' }), {
-        description: error?.data?.detail || error?.message || t('admins.bulkResetFailed', { defaultValue: 'Failed to reset usage for selected admins.' }),
+        description: getApiErrorMessage(error) || t('admins.bulkResetFailed', { defaultValue: 'Failed to reset usage for selected admins.' }),
       })
     }
   }
@@ -578,9 +584,9 @@ export default function AdminsTable({ onEdit, onDelete, onToggleStatus, onResetU
       clearSelection()
       setBulkAction(null)
       invalidateAdminQueries()
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast.error(t('error', { defaultValue: 'Error' }), {
-        description: error?.data?.detail || error?.message || t('admins.bulkDisableFailed', { defaultValue: 'Failed to disable selected admins.' }),
+        description: getApiErrorMessage(error) || t('admins.bulkDisableFailed', { defaultValue: 'Failed to disable selected admins.' }),
       })
     }
   }
@@ -603,9 +609,9 @@ export default function AdminsTable({ onEdit, onDelete, onToggleStatus, onResetU
       clearSelection()
       setBulkAction(null)
       invalidateAdminQueries()
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast.error(t('error', { defaultValue: 'Error' }), {
-        description: error?.data?.detail || error?.message || t('admins.bulkEnableFailed', { defaultValue: 'Failed to enable selected admins.' }),
+        description: getApiErrorMessage(error) || t('admins.bulkEnableFailed', { defaultValue: 'Failed to enable selected admins.' }),
       })
     }
   }
@@ -628,9 +634,9 @@ export default function AdminsTable({ onEdit, onDelete, onToggleStatus, onResetU
       clearSelection()
       setBulkAction(null)
       invalidateAdminQueries()
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast.error(t('error', { defaultValue: 'Error' }), {
-        description: error?.data?.detail || error?.message || t('admins.bulkDisableUsersFailed', { defaultValue: 'Failed to disable active users for selected admins.' }),
+        description: getApiErrorMessage(error) || t('admins.bulkDisableUsersFailed', { defaultValue: 'Failed to disable active users for selected admins.' }),
       })
     }
   }
@@ -653,9 +659,9 @@ export default function AdminsTable({ onEdit, onDelete, onToggleStatus, onResetU
       clearSelection()
       setBulkAction(null)
       invalidateAdminQueries()
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast.error(t('error', { defaultValue: 'Error' }), {
-        description: error?.data?.detail || error?.message || t('admins.bulkActivateUsersFailed', { defaultValue: 'Failed to activate disabled users for selected admins.' }),
+        description: getApiErrorMessage(error) || t('admins.bulkActivateUsersFailed', { defaultValue: 'Failed to activate disabled users for selected admins.' }),
       })
     }
   }
@@ -678,9 +684,9 @@ export default function AdminsTable({ onEdit, onDelete, onToggleStatus, onResetU
       clearSelection()
       setBulkAction(null)
       invalidateAdminQueries()
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast.error(t('error', { defaultValue: 'Error' }), {
-        description: error?.data?.detail || error?.message || t('admins.bulkRemoveUsersFailed', { defaultValue: 'Failed to remove users for selected admins.' }),
+        description: getApiErrorMessage(error) || t('admins.bulkRemoveUsersFailed', { defaultValue: 'Failed to remove users for selected admins.' }),
       })
     }
   }
@@ -846,6 +852,7 @@ export default function AdminsTable({ onEdit, onDelete, onToggleStatus, onResetU
     onDelete: canDeleteAdmins ? handleDeleteClick : undefined,
     toggleStatus: canUpdateAdmins ? handleStatusToggleClick : undefined,
     onResetUsage: canResetAdmins ? handleResetUsersUsageClick : undefined,
+    onAdjustVolume: canAdjustVolume ? onAdjustVolume : undefined,
     onDisableAllActiveUsers: canUpdateAllUsers ? handleDisableAllActiveUsersClick : undefined,
     onActivateAllDisabledUsers: canUpdateAllUsers ? handleActivateAllDisabledUsersClick : undefined,
     onRemoveAllUsers: canDeleteAllUsers ? handleRemoveAllUsersClick : undefined,
@@ -865,6 +872,7 @@ export default function AdminsTable({ onEdit, onDelete, onToggleStatus, onResetU
         onDelete={canDeleteAdmins ? handleDeleteClick : undefined}
         onToggleStatus={canUpdateAdmins ? handleStatusToggleClick : undefined}
         onResetUsage={canResetAdmins ? handleResetUsersUsageClick : undefined}
+        onAdjustVolume={canAdjustVolume ? onAdjustVolume : undefined}
         onDisableAllActiveUsers={canUpdateAllUsers ? handleDisableAllActiveUsersClick : undefined}
         onActivateAllDisabledUsers={canUpdateAllUsers ? handleActivateAllDisabledUsersClick : undefined}
         onRemoveAllUsers={canDeleteAllUsers ? handleRemoveAllUsersClick : undefined}

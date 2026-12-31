@@ -3,7 +3,28 @@ package logger
 import (
 	"fmt"
 	"testing"
+
+	"github.com/op/go-logging"
 )
+
+func TestSyslogThresholdKeepsWarningsAndErrors(t *testing.T) {
+	cases := []struct {
+		in   logging.Level
+		want logging.Level
+	}{
+		{logging.DEBUG, logging.WARNING},
+		{logging.INFO, logging.WARNING},
+		{logging.NOTICE, logging.WARNING},
+		{logging.WARNING, logging.WARNING},
+		{logging.ERROR, logging.ERROR},
+		{logging.CRITICAL, logging.CRITICAL},
+	}
+	for _, tc := range cases {
+		if got := syslogThreshold(tc.in); got != tc.want {
+			t.Fatalf("syslogThreshold(%v) = %v, want %v", tc.in, got, tc.want)
+		}
+	}
+}
 
 // TestGetLogs_ReturnsAtMostC guards the documented "up to c entries" contract.
 // The loop condition must cap output at c (ERROR entries are queried at "debug"

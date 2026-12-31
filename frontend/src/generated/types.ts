@@ -8,6 +8,7 @@ export type presenceLookup = unknown;
 export type remoteClientDeleter = unknown;
 export type staticEgressResolver = string;
 export type transportBits = number;
+export type xrayLogSeverity = number;
 
 export interface AllSetting {
   datepicker: string;
@@ -287,6 +288,7 @@ export interface ClientRecord {
   adTag: string;
   allowedIPs: string;
   auth: string;
+  badStateSince: number;
   clientGuid: string;
   comment: string;
   createdAt: number;

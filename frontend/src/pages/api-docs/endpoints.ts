@@ -933,6 +933,19 @@ export const sections: readonly Section[] = [
         response: '{\n  "success": true,\n  "obj": {\n    "deleted": 0\n  }\n}',
       },
       {
+        method: 'GET',
+        path: '/panel/api/clients/cleanup',
+        summary: 'Read the automatic expired/depleted client cleanup toggle. Requires settings.update permission plus all-client view scope. When enabled, clients that stay expired or out of quota for 5 days are deleted by the hourly cleanup job.',
+        response: '{\n  "success": true,\n  "obj": {\n    "enabled": true,\n    "delayDays": 5\n  }\n}',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/clients/cleanup',
+        summary: 'Enable or disable automatic cleanup of expired/depleted clients. Requires settings.update permission plus all-client delete scope. Disabling stops automatic deletion and resets pending 5-day markers. The manual /delDepleted endpoint still deletes expired/depleted clients immediately.',
+        body: '{\n  "enabled": true\n}',
+        response: '{\n  "success": true,\n  "obj": {\n    "enabled": true,\n    "delayDays": 5\n  }\n}',
+      },
+      {
         method: 'POST',
         path: '/panel/api/clients/delOrphans',
         summary: 'Delete every client that is not attached to any inbound, along with its traffic record, IP log, and external links. Useful for clearing clients left unattached after their inbounds were removed. Returns the deleted count. Cannot be undone.',
@@ -1258,6 +1271,16 @@ export const sections: readonly Section[] = [
         params: [
           { name: 'id', in: 'path', type: 'number', desc: 'Admin ID.' },
         ],
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/admins/adjustDataLimit/:id',
+        summary: 'Owner-only manual volume adjustment for a non-owner admin. Adds or subtracts deltaBytes from the admin dataLimit; the resulting quota must stay above zero, unlimited admins and owner targets are rejected, and the change is audit-logged.',
+        params: [
+          { name: 'id', in: 'path', type: 'number', desc: 'Admin ID.' },
+          { name: 'deltaBytes', in: 'body (json)', type: 'integer', desc: 'Signed byte delta. Positive adds volume, negative subtracts volume.' },
+        ],
+        body: '{\n  "deltaBytes": 10737418240\n}',
       },
       {
         method: 'POST',

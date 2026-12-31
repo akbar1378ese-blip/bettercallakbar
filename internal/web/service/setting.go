@@ -116,6 +116,7 @@ var defaultValueMap = map[string]string{
 	"externalTrafficInformEnable": "false",
 	"externalTrafficInformURI":    "",
 	"restartXrayOnClientDisable":  "true",
+	"clientCleanupEnabled":        "true",
 	"xrayOutboundTestUrl":         "https://www.google.com/generate_204",
 	"panelOutbound":               "",
 	"devChannelEnable":            "false",
@@ -926,6 +927,27 @@ func (s *SettingService) GetRestartXrayOnClientDisable() (bool, error) {
 
 func (s *SettingService) SetRestartXrayOnClientDisable(value bool) error {
 	return s.setBool("restartXrayOnClientDisable", value)
+}
+
+/* GetClientCleanupEnabled reports whether expired/depleted clients are
+   automatically deleted after the cleanup grace period. */
+func (s *SettingService) GetClientCleanupEnabled() (bool, error) {
+	return s.getBool("clientCleanupEnabled")
+}
+
+/* SetClientCleanupEnabled persists the automatic cleanup toggle. Turning it
+   off resets pending bad-state markers so re-enabling starts a fresh grace
+   period instead of deleting clients immediately. */
+func (s *SettingService) SetClientCleanupEnabled(value bool) error {
+	if err := s.setBool("clientCleanupEnabled", value); err != nil {
+		return err
+	}
+	if !value {
+		return database.GetDB().Model(&model.ClientRecord{}).
+			Where("bad_state_since <> 0").
+			Update("bad_state_since", 0).Error
+	}
+	return nil
 }
 
 // GetDevChannelEnable reports whether the panel self-update tracks the rolling

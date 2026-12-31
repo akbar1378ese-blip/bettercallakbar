@@ -25,6 +25,12 @@ const DISABLED_STROKE = {
 
 const UNLIMITED_STROKE = '#722ed1';
 
+export function clientRemainingBytes(total: number, up: number, down: number): number | null {
+  const totalBytes = total || 0;
+  if (totalBytes <= 0) return null;
+  return Math.max(0, totalBytes - (up || 0) - (down || 0));
+}
+
 export function computeTrafficDisplay(
   input: TrafficDisplayInput,
   isDark: boolean,

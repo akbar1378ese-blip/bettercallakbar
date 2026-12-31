@@ -1,6 +1,6 @@
 import type { AdminDetails } from '@/pg-ui/service/api';
 import type { ColumnDef, Row, Table } from '@tanstack/react-table';
-import { ChevronDown, MoreVertical, Pen, Power, PowerOff, RefreshCw, Trash2, Users, UserCheck, UserMinus, UserRound, UserRoundKey, UserX } from 'lucide-react';
+import { ChevronDown, Gauge, MoreVertical, Pen, Power, PowerOff, RefreshCw, Trash2, Users, UserCheck, UserMinus, UserRound, UserRoundKey, UserX } from 'lucide-react';
 import { Button } from '@/pg-ui/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/pg-ui/components/ui/dropdown-menu';
 import { AdminStatusBadge } from './admin-status-badge';
@@ -18,6 +18,7 @@ interface ColumnSetupProps {
   onDelete?: (admin: AdminDetails) => void
   toggleStatus?: (admin: AdminDetails) => void
   onResetUsage?: (admin: AdminDetails) => void
+  onAdjustVolume?: (admin: AdminDetails) => void
   onDisableAllActiveUsers?: (admin: AdminDetails) => void
   onActivateAllDisabledUsers?: (admin: AdminDetails) => void
   onRemoveAllUsers?: (admin: AdminDetails) => void
@@ -72,6 +73,7 @@ export const setupColumns = ({
   onDelete,
   toggleStatus,
   onResetUsage,
+  onAdjustVolume,
   onDisableAllActiveUsers,
   onActivateAllDisabledUsers,
   onRemoveAllUsers,
@@ -191,6 +193,7 @@ export const setupColumns = ({
       const nonDestructiveActionCount =
         (onEdit ? 1 : 0) +
         (onResetUsage ? 1 : 0) +
+        (!isOwnerTarget && onAdjustVolume ? 1 : 0) +
         (!isOwnerTarget && toggleStatus ? 1 : 0) +
         (!isOwnerTarget && onDisableAllActiveUsers ? 1 : 0) +
         (!isOwnerTarget && onActivateAllDisabledUsers ? 1 : 0) +
@@ -231,6 +234,18 @@ export const setupColumns = ({
                 >
                   <RefreshCw className="mr-2 h-4 w-4" />
                   {t('admins.reset')}
+                </DropdownMenuItem>
+              )}
+              {!isOwnerTarget && onAdjustVolume && (
+                <DropdownMenuItem
+                  onSelect={e => {
+                    e.preventDefault()
+                    e.stopPropagation()
+                    onAdjustVolume(row.original)
+                  }}
+                >
+                  <Gauge className="mr-2 h-4 w-4" />
+                  {t('admins.adjustVolume')}
                 </DropdownMenuItem>
               )}
               {!isOwnerTarget && toggleStatus && (

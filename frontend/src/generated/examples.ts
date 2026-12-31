@@ -277,6 +277,7 @@ export const EXAMPLES: Record<string, unknown> = {
     "adTag": "",
     "allowedIPs": "",
     "auth": "",
+    "badStateSince": 0,
     "clientGuid": "",
     "comment": "",
     "createdAt": 0,

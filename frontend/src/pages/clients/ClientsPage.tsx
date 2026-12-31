@@ -54,11 +54,13 @@ import { activateOnKey } from '@/utils/a11y';
 
 import { useTheme } from '@/hooks/useTheme';
 import { formatInboundLabel } from '@/lib/inbounds/label';
+import { clientRemainingBytes } from '@/lib/clients/traffic-display';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useWebSocket } from '@/hooks/useWebSocket';
 import { useClients } from '@/hooks/useClients';
+import { useClientCleanup } from '@/hooks/useClientCleanup';
 import { useAdmin } from '@/pg-ui/hooks/use-admin';
-import { hasPermission } from '@/pg-ui/utils/rbac';
+import { hasPermission, isOwner } from '@/pg-ui/utils/rbac';
 import { useNodesQuery } from '@/api/queries/useNodesQuery';
 import { useDatepicker } from '@/hooks/useDatepicker';
 import type { ClientRecord, InboundOption, ExternalLink, ExternalLinkInput } from '@/hooks/useClients';
@@ -228,6 +230,8 @@ export default function ClientsPage() {
       currentAdmin?.role?.owner_role ||
       hasPermission(currentAdmin, 'users', 'admin_filter'),
   );
+  const canManageClientCleanup =
+    hasPermission(currentAdmin, 'settings', 'update') && isOwner(currentAdmin);
   const [ownerAdmins, setOwnerAdmins] = useState<Array<{ id: number; username: string }>>([]);
   useEffect(() => { setMessageInstance(messageApi); }, [messageApi]);
 
@@ -245,6 +249,11 @@ export default function ClientsPage() {
     refresh,
     hydrate,
   } = useClients();
+  const {
+    cleanupSettings,
+    cleanupTogglePending,
+    setCleanupEnabled,
+  } = useClientCleanup(canManageClientCleanup);
 
   useEffect(() => {
     if (!canFilterClientOwners) {
@@ -496,11 +505,8 @@ export default function ClientsPage() {
   const sortedClients = filteredClients;
 
   function remainingLabel(row: ClientRecord) {
-    const total = row.totalGB || 0;
-    if (total <= 0) return '∞';
-    const used = (row.traffic?.up || 0) + (row.traffic?.down || 0);
-    const r = total - used;
-    return r > 0 ? SizeFormatter.sizeFormat(r) : '0';
+    const remaining = clientRemainingBytes(row.totalGB || 0, row.traffic?.up || 0, row.traffic?.down || 0);
+    return remaining === null ? '∞' : SizeFormatter.sizeFormat(remaining);
   }
 
   function remainingColor(row: ClientRecord): string {
@@ -703,6 +709,19 @@ export default function ClientsPage() {
         }
       },
     });
+  }
+
+  async function onToggleAutoCleanup(next: boolean) {
+    try {
+      const msg = await setCleanupEnabled(next);
+      if (msg?.success) {
+        messageApi.success(t(next ? 'pages.clients.toasts.autoCleanupEnabled' : 'pages.clients.toasts.autoCleanupDisabled'));
+      } else if (msg?.msg) {
+        messageApi.error(msg.msg);
+      }
+    } catch (err) {
+      messageApi.error(err instanceof Error ? err.message : t('somethingWentWrong'));
+    }
   }
 
   function onDeleteOrphans() {
@@ -1420,6 +1439,38 @@ const getLimitMessage = (message: string) => {
                     </Card>
                   </Col>
 
+                  {canManageClientCleanup && cleanupSettings && (
+                    <Col span={24}>
+                      <Card size="small" hoverable className="cleanup-card">
+                        <div className="cleanup-controls">
+                          <Space size={8} wrap>
+                            <Switch
+                              checked={cleanupSettings.enabled}
+                              loading={cleanupTogglePending}
+                              onChange={(next) => { void onToggleAutoCleanup(next); }}
+                              aria-label={t('pages.clients.autoCleanup')}
+                            />
+                            <span className="cleanup-title">{t('pages.clients.autoCleanup')}</span>
+                            <Tooltip title={t('pages.clients.autoCleanupDesc')}>
+                              <InfoCircleOutlined className="cleanup-info" />
+                            </Tooltip>
+                            <Tag color={cleanupSettings.enabled ? 'green' : 'default'}>
+                              {cleanupSettings.enabled ? t('enabled') : t('disabled')}
+                            </Tag>
+                          </Space>
+                          <Button
+                            danger
+                            icon={<RestOutlined />}
+                            onClick={onDelDepleted}
+                            aria-label={t('pages.clients.runCleanupTest')}
+                          >
+                            {!isMobile && t('pages.clients.runCleanupTest')}
+                          </Button>
+                        </div>
+                      </Card>
+                    </Col>
+                  )}
+
                   <Col span={24}>
                     <Card
                       size="small"
@@ -1547,18 +1598,18 @@ const getLimitMessage = (message: string) => {
                             </Button>
                           </Dropdown>
             <Popover
-              title="Traffic details"
+              title={t('pages.clients.trafficDetails', { defaultValue: 'Traffic details' })}
               content={(
                 <Space direction="vertical" size={2}>
-                  <div>Upload: {SizeFormatter.sizeFormat(summary.trafficUp || 0)}</div>
-                  <div>Download: {SizeFormatter.sizeFormat(summary.trafficDown || 0)}</div>
-                  <div>Admin quota: {summary.trafficTotal > 0 ? SizeFormatter.sizeFormat(summary.trafficTotal) : '∞'}</div>
-                  <div>Remaining: {summary.trafficTotal > 0 ? SizeFormatter.sizeFormat(summary.trafficRemaining || 0) : '∞'}</div>
+                  <div>{t('pages.clients.upload', { defaultValue: 'Upload' })}: {SizeFormatter.sizeFormat(summary.trafficUp || 0)}</div>
+                  <div>{t('pages.clients.download', { defaultValue: 'Download' })}: {SizeFormatter.sizeFormat(summary.trafficDown || 0)}</div>
+                  <div>{t('pages.clients.adminQuota', { defaultValue: 'Admin quota' })}: {summary.trafficTotal > 0 ? SizeFormatter.sizeFormat(summary.trafficTotal) : '∞'}</div>
+                  <div>{t('pages.clients.remaining', { defaultValue: 'Remaining' })}: {summary.trafficTotal > 0 ? SizeFormatter.sizeFormat(summary.trafficRemaining || 0) : '∞'}</div>
                 </Space>
               )}
             >
               <Button icon={<RetweetOutlined />}>
-                Used Traffic: {SizeFormatter.sizeFormat(summary.trafficUsed || 0)}
+                {t('pages.clients.usedTraffic', { defaultValue: 'Used Traffic' })}: {SizeFormatter.sizeFormat(summary.trafficUsed || 0)}
               </Button>
             </Popover>
                           {selectedRowKeys.length > 0 && (

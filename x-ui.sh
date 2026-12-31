@@ -289,6 +289,14 @@ uninstall() {
     rm /etc/x-ui/ -rf
     rm ${xui_folder}/ -rf
     rm -f "$db_env_file"
+    rm -f /etc/logrotate.d/x-ui
+    rm -f /etc/systemd/journald.conf.d/60-x-ui-limits.conf
+    rm -f /etc/systemd/system/x-ui.service.d/10-performance.conf
+    rm -rf "${log_folder}"
+    if [[ -d /run/systemd/system ]] && command -v systemctl > /dev/null 2>&1; then
+        systemctl daemon-reload > /dev/null 2>&1 || true
+        systemctl restart systemd-journald > /dev/null 2>&1 || true
+    fi
 
     if [[ "$panel_used_postgres" == "true" ]] && postgresql_installed; then
         purge_postgresql
@@ -717,15 +725,25 @@ show_log() {
                 show_menu
                 ;;
             1)
-                journalctl -u x-ui -e --no-pager -f -p debug
+                if [[ -f "${log_folder}/3xui.log" ]]; then
+                    tail -n 200 -f "${log_folder}/3xui.log"
+                else
+                    journalctl -u x-ui -e --no-pager -f -p warning
+                fi
                 if [[ $# == 0 ]]; then
                     before_show_menu
                 fi
                 ;;
             2)
-                sudo journalctl --rotate
-                sudo journalctl --vacuum-time=1s
-                echo "All Logs cleared."
+                if [[ -d "${log_folder}" ]]; then
+                    for f in "${log_folder}"/*.log.*; do
+                        [[ -f "$f" ]] && rm -f "$f"
+                    done
+                    for f in "${log_folder}"/*.log; do
+                        [[ -f "$f" ]] && : > "$f"
+                    done
+                fi
+                echo "Panel log files cleared. System journal was left intact."
                 restart
                 ;;
             *)

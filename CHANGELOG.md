@@ -2,6 +2,25 @@
 
 Notable bettercallakbar changes are documented here.
 
+## 3.3.26
+
+### Added
+
+- Clients page: owner toggle for automatic cleanup of expired/depleted clients (`clientCleanupEnabled`, enabled by default to preserve existing behavior). Disabling auto-cleanup stops scheduled deletions and clears pending 5-day markers so re-enabling starts a fresh grace period.
+- Clients page: one-click “Delete expired now (test)” action that immediately removes clients whose quota is exhausted or whose expiry has passed, and reports how many clients were deleted.
+- Admins page: owner quick volume adjustment dialog (`+/- GB`) for representative/reseller admins, with validation (quota must remain above zero and within limits) and audit logging.
+
+### Changed
+
+- Client/admin remaining traffic display is unified across panel header tooltip and add/edit client modal using the same free allocatable pool (`data limit - allocated bytes - deleted/orphan used`, clamped to zero).
+- Manual “delete depleted clients” now uses the same client+traffic eligibility view as scheduled cleanup (including `total_gb` fallback / missing traffic-row cases), keeping immediate and delayed cleanup behavior consistent.
+- Xray/panel logging defaults hardened: access log disabled by default (`none`), log level normalized to `warning`, legacy noisy stored Xray log templates migrated, routine Xray INFO/connection lines kept out of syslog/journald, and syslog console output floored at warning while file logs remain detailed.
+- Install/update scripts now install log limits (logrotate for `/var/log/x-ui/*.log` and journald size/retention caps). `x-ui` log cleanup clears panel log files only and no longer wipes the whole system journal.
+
+### Fixed
+
+- Scheduled expired/depleted client cleanup now marks Xray restart when deleted clients were attached to running inbounds.
+
 ## 3.3.25
 
 ### Fixed

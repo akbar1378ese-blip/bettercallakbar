@@ -27,6 +27,9 @@ export type staticEgressResolver = z.infer<typeof staticEgressResolverSchema>;
 export const transportBitsSchema = z.number().int();
 export type transportBits = z.infer<typeof transportBitsSchema>;
 
+export const xrayLogSeveritySchema = z.number().int();
+export type xrayLogSeverity = z.infer<typeof xrayLogSeveritySchema>;
+
 export const AllSettingSchema = z.object({
   datepicker: z.string(),
   expireDiff: z.number().int().min(0),
@@ -311,6 +314,7 @@ export const ClientRecordSchema = z.object({
   adTag: z.string(),
   allowedIPs: z.string(),
   auth: z.string(),
+  badStateSince: z.number().int(),
   clientGuid: z.string(),
   comment: z.string(),
   createdAt: z.number().int(),

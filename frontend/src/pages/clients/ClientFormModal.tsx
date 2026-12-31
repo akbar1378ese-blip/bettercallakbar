@@ -25,7 +25,7 @@ import dayjs from 'dayjs';
 import type { Dayjs } from 'dayjs';
 import { FormProvider, useForm, useWatch, useFieldArray } from 'react-hook-form';
 
-import { ClipboardManager, HttpUtil, RandomUtil, Wireguard } from '@/utils';
+import { ClipboardManager, HttpUtil, RandomUtil, SizeFormatter, Wireguard } from '@/utils';
 import { formatInboundLabel } from '@/lib/inbounds/label';
 import { generateMtprotoSecret } from '@/lib/xray/inbound-defaults';
 import { normalizeClientIps, type ClientIpInfo } from '@/lib/clients/ip-log';
@@ -687,7 +687,7 @@ export default function ClientFormModal({
                           </FormField>
                           {adminQuota ? (
                             <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                              {t('pages.clients.remainingQuota', { defaultValue: 'Remaining quota' })}: {(adminQuota.remainingBytes / (1024 * 1024 * 1024)).toFixed(2)} GB
+                              {t('pages.clients.remainingQuota', { defaultValue: 'Remaining quota' })}: {SizeFormatter.sizeFormat(adminQuota.remainingBytes)}
                             </Typography.Text>
                           ) : null}
                         </Col>

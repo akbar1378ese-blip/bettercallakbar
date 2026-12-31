@@ -1074,17 +1074,61 @@ func ensureStatsPolicy(policy json_util.RawMessage) json_util.RawMessage {
 	return out
 }
 
+func findXrayLogKeyFold(m map[string]any, target string) (string, any, bool) {
+	for k, v := range m {
+		if strings.EqualFold(k, target) {
+			return k, v, true
+		}
+	}
+	return target, nil, false
+}
+
 func resolveXrayLogPaths(logCfg json_util.RawMessage) json_util.RawMessage {
-	if len(logCfg) == 0 {
-		return logCfg
+	defaults := map[string]any{
+		"access":   xray.DefaultXrayLogAccess,
+		"loglevel": xray.DefaultXrayLogLevel,
+	}
+	defaultRaw, defaultErr := json.Marshal(defaults)
+	if defaultErr != nil {
+		defaultRaw = json_util.RawMessage(`{"access":"none","loglevel":"warning"}`)
+	}
+	trimmedRaw := strings.TrimSpace(string(logCfg))
+	if trimmedRaw == "" || trimmedRaw == "null" {
+		return defaultRaw
 	}
 	var parsed map[string]any
 	if err := json.Unmarshal(logCfg, &parsed); err != nil {
 		return logCfg
 	}
+	if parsed == nil {
+		return defaultRaw
+	}
 	changed := false
+
+	accessKey, accessVal, hasAccess := findXrayLogKeyFold(parsed, "access")
+	access, _ := accessVal.(string)
+	trimmedAccess := strings.TrimSpace(access)
+	accessLower := strings.ToLower(trimmedAccess)
+	if !hasAccess || trimmedAccess == "" || accessLower == "none" || accessLower == "stdout" || accessLower == "stderr" {
+		if !hasAccess || access != xray.DefaultXrayLogAccess {
+			parsed[accessKey] = xray.DefaultXrayLogAccess
+			changed = true
+		}
+	}
+
+	levelKey, levelVal, hasLevel := findXrayLogKeyFold(parsed, "loglevel")
+	level, _ := levelVal.(string)
+	if !hasLevel || strings.TrimSpace(level) == "" {
+		parsed[levelKey] = xray.DefaultXrayLogLevel
+		changed = true
+	}
+
 	for _, key := range []string{"access", "error"} {
-		v, ok := parsed[key].(string)
+		actualKey, val, ok := findXrayLogKeyFold(parsed, key)
+		if !ok {
+			continue
+		}
+		v, ok := val.(string)
 		if !ok {
 			continue
 		}
@@ -1092,15 +1136,20 @@ func resolveXrayLogPaths(logCfg json_util.RawMessage) json_util.RawMessage {
 		if trimmed == "" || strings.EqualFold(trimmed, "none") {
 			continue
 		}
+		if key == "error" && (strings.EqualFold(trimmed, "stdout") || strings.EqualFold(trimmed, "stderr")) {
+			parsed[actualKey] = ""
+			changed = true
+			continue
+		}
 		base := path.Base(filepath.ToSlash(trimmed))
 		if base == "" || base == "." || base == ".." || base == "/" {
 			continue
 		}
 		confined := filepath.Join(config.GetLogFolder(), base)
-		if confined == trimmed {
+		if confined == v {
 			continue
 		}
-		parsed[key] = confined
+		parsed[actualKey] = confined
 		changed = true
 	}
 	if !changed {

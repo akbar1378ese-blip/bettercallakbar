@@ -45,16 +45,35 @@ var (
 	}
 )
 
+/*
+syslogThreshold keeps syslog/console output at WARNING or higher even when
+
+	the panel log level is info/debug, so routine lifecycle and connection
+	messages cannot flood syslog/journald. The file backend and UI ring buffer
+	still receive every level.
+*/
+func syslogThreshold(level logging.Level) logging.Level {
+	if level > logging.WARNING {
+		return logging.WARNING
+	}
+	return level
+}
+
 // InitLogger initializes dual logging backends: console/syslog and file.
 // Console logging uses the specified level, file logging always uses DEBUG level.
 func InitLogger(level logging.Level) {
 	newLogger := logging.MustGetLogger("x-ui")
 	backends := make([]logging.Backend, 0, 2)
 
-	// Console/syslog backend with configurable level
+	/* Console/syslog backend with configurable level, floored at WARNING on
+	   Unix so syslog/journald only receives actionable warnings and errors. */
+	consoleLevel := level
+	if runtime.GOOS != "windows" {
+		consoleLevel = syslogThreshold(level)
+	}
 	consoleBackend := initDefaultBackend()
 	leveledBackend := logging.AddModuleLevel(consoleBackend)
-	leveledBackend.SetLevel(level, "x-ui")
+	leveledBackend.SetLevel(consoleLevel, "x-ui")
 	backends = append(backends, leveledBackend)
 
 	// File backend with DEBUG level for comprehensive logging
@@ -81,8 +100,8 @@ func initDefaultBackend() logging.Backend {
 		backend = logging.NewLogBackend(os.Stderr, "", 0)
 		includeTime = true
 	} else {
-		// Unix-like: Try syslog, fallback to stderr
-		if syslogBackend, err := logging.NewSyslogBackend(""); err != nil {
+		/* Unix-like: Try syslog (daemon facility), fallback to stderr */
+		if syslogBackend, err := newSyslogBackend(); err != nil {
 			fmt.Fprintf(os.Stderr, "syslog backend disabled: %v\n", err)
 			backend = logging.NewLogBackend(os.Stderr, "", 0)
 			includeTime = os.Getppid() > 0

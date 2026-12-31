@@ -1,4 +1,4 @@
-﻿package controller
+package controller
 
 import (
 	"encoding/json"
@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
+	"github.com/mhsanaei/3x-ui/v3/internal/logger"
 	"github.com/mhsanaei/3x-ui/v3/internal/web/service"
 	"github.com/mhsanaei/3x-ui/v3/internal/web/session"
 	"github.com/mhsanaei/3x-ui/v3/internal/web/websocket"
@@ -123,6 +124,8 @@ func (a *ClientController) initRouter(g *gin.RouterGroup) {
 	g.POST("/delOrphans", a.delOrphans)
 	g.POST("/resetAllTraffics", a.resetAllTraffics)
 	g.POST("/delDepleted", a.delDepleted)
+	g.GET("/cleanup", requirePanelPermission("settings", "update"), a.getCleanupSettings)
+	g.POST("/cleanup", requirePanelPermission("settings", "update"), a.setCleanupSettings)
 	g.POST("/bulkAdjust", a.bulkAdjust)
 	g.POST("/bulkEnable", a.bulkEnable)
 	g.POST("/bulkDisable", a.bulkDisable)
@@ -540,6 +543,47 @@ func (a *ClientController) delDepleted(c *gin.Context) {
 		a.xrayService.SetToNeedRestart()
 	}
 	notifyClientsChanged()
+}
+
+type clientCleanupSettingsForm struct {
+	Enabled *bool `json:"enabled" form:"enabled"`
+}
+
+func (a *ClientController) getCleanupSettings(c *gin.Context) {
+	if !a.requireAllClientScope(c, "view") {
+		return
+	}
+	enabled, err := a.settingService.GetClientCleanupEnabled()
+	if err != nil {
+		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
+		return
+	}
+	jsonObj(c, gin.H{"enabled": enabled, "delayDays": 5}, nil)
+}
+
+func (a *ClientController) setCleanupSettings(c *gin.Context) {
+	if !a.requireAllClientScope(c, "delete") {
+		return
+	}
+	var form clientCleanupSettingsForm
+	if err := c.ShouldBindJSON(&form); err != nil || form.Enabled == nil {
+		bindErr := err
+		if bindErr == nil {
+			bindErr = errors.New("enabled is required")
+		}
+		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), bindErr)
+		return
+	}
+	if err := a.settingService.SetClientCleanupEnabled(*form.Enabled); err != nil {
+		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
+		return
+	}
+	actor := "unknown"
+	if user := a.loginUser(c); user != nil {
+		actor = user.Username
+	}
+	logger.Infof("client cleanup: auto-delete set to %t by %s", *form.Enabled, actor)
+	jsonObj(c, gin.H{"enabled": *form.Enabled, "delayDays": 5}, nil)
 }
 
 // export returns every client as a {client, inboundIds} list in the standard
@@ -1027,5 +1071,3 @@ func (a *ClientController) getActivity(c *gin.Context) {
 
 	jsonObj(c, result, nil)
 }
-
-

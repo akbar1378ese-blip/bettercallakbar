@@ -42,6 +42,8 @@ type AdminView struct {
 	Status                   string `json:"status"`
 	DataLimit                int64  `json:"dataLimit"`
 	UsedBytes                int64  `json:"usedBytes"`
+	AllocatedBytes           int64  `json:"allocatedBytes"`
+	RemainingBytes           int64  `json:"remainingBytes"`
 	TotalUsers               int64  `json:"totalUsers"`
 	TelegramID               string `json:"telegramId"`
 	DiscordWebhook           string `json:"discordWebhook"`
@@ -231,6 +233,12 @@ func (s *AdminService) List() ([]*AdminView, error) {
 		if used, ok := usageByAdmin[users[i].Id]; ok {
 			view.UsedBytes = used
 		}
+		quota, quotaErr := core.ComputeAdminQuota(db, users[i].Id)
+		if quotaErr != nil {
+			return nil, quotaErr
+		}
+		view.AllocatedBytes = quota.AllocatedBytes
+		view.RemainingBytes = quota.RemainingBytes
 		out = append(out, view)
 	}
 	return out, nil
@@ -282,6 +290,12 @@ func (s *AdminService) Get(id int) (*AdminView, error) {
 	if used, ok := usageByAdmin[id]; ok {
 		view.UsedBytes = used
 	}
+	quota, err := core.ComputeAdminQuota(db, id)
+	if err != nil {
+		return nil, err
+	}
+	view.AllocatedBytes = quota.AllocatedBytes
+	view.RemainingBytes = quota.RemainingBytes
 	return view, nil
 }
 
@@ -424,23 +438,93 @@ func (s *AdminService) Update(id int, payload AdminPayload) (*AdminView, error) 
 	}
 
 	if payload.DataLimit != existing.DataLimit && status == model.AdminStatusActive {
-		inboundSvc := &core.InboundService{}
-		usageByAdmin, usageErr := inboundSvc.SyncAdminUsedBytes()
-		if usageErr != nil {
-			return nil, usageErr
+		if err := s.reactivateAfterQuotaIncrease(id, payload.DataLimit); err != nil {
+			return nil, err
 		}
-		usedBytes := usageByAdmin[id]
-		if payload.DataLimit <= 0 || usedBytes < payload.DataLimit {
-			needRestart, enabledCount, enableErr := inboundSvc.EnableEligibleClientsByOwnerAdminID(id)
-			if enableErr != nil {
-				return nil, enableErr
-			}
-			if enabledCount > 0 && needRestart {
-				xraySvc := &core.XrayService{}
-				if restartErr := xraySvc.RestartXray(true); restartErr != nil {
-					xraySvc.SetToNeedRestart()
-				}
-			}
+	}
+	return s.Get(id)
+}
+
+func (s *AdminService) reactivateAfterQuotaIncrease(id int, dataLimit int64) error {
+	inboundSvc := &core.InboundService{}
+	usageByAdmin, usageErr := inboundSvc.SyncAdminUsedBytes()
+	if usageErr != nil {
+		return usageErr
+	}
+	usedBytes := usageByAdmin[id]
+	if dataLimit > 0 && usedBytes >= dataLimit {
+		return nil
+	}
+	needRestart, enabledCount, enableErr := inboundSvc.EnableEligibleClientsByOwnerAdminID(id)
+	if enableErr != nil {
+		return enableErr
+	}
+	if enabledCount > 0 && needRestart {
+		xraySvc := &core.XrayService{}
+		if restartErr := xraySvc.RestartXray(true); restartErr != nil {
+			xraySvc.SetToNeedRestart()
+		}
+	}
+	return nil
+}
+
+func (s *AdminService) AdjustDataLimit(id int, deltaBytes int64) (*AdminView, error) {
+	if id <= 0 {
+		return nil, common.NewError("invalid admin id")
+	}
+	if deltaBytes == 0 {
+		return nil, common.NewError("volume change must not be zero")
+	}
+	if deltaBytes > core.MaxAdminDataLimitBytes || deltaBytes < -core.MaxAdminDataLimitBytes {
+		return nil, common.NewError("volume change is out of range")
+	}
+
+	db := database.GetDB()
+	var updatedLimit int64
+	err := db.Transaction(func(tx *gorm.DB) error {
+		var existing model.User
+		if err := tx.Where("id = ?", id).First(&existing).Error; err != nil {
+			return err
+		}
+		ownerRoleID, err := s.ownerRoleID(tx)
+		if err != nil {
+			return err
+		}
+		if existing.RoleId == ownerRoleID {
+			return common.NewError("owner admin quota cannot be adjusted here")
+		}
+		if existing.DataLimit <= 0 {
+			return common.NewError("admin has unlimited quota; set a data limit first")
+		}
+		if deltaBytes > 0 && existing.DataLimit > core.MaxAdminDataLimitBytes-deltaBytes {
+			return common.NewError("resulting quota exceeds the maximum allowed limit")
+		}
+		nextLimit := existing.DataLimit + deltaBytes
+		if nextLimit <= 0 {
+			return common.NewError("resulting quota must stay above zero")
+		}
+		if nextLimit > core.MaxAdminDataLimitBytes {
+			return common.NewError("resulting quota exceeds the maximum allowed limit")
+		}
+		res := tx.Model(&model.User{}).
+			Where("id = ? AND data_limit = ?", id, existing.DataLimit).
+			Update("data_limit", nextLimit)
+		if res.Error != nil {
+			return res.Error
+		}
+		if res.RowsAffected == 0 {
+			return common.NewError("admin quota changed concurrently; retry")
+		}
+		updatedLimit = nextLimit
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	if deltaBytes > 0 {
+		if err := s.reactivateAfterQuotaIncrease(id, updatedLimit); err != nil {
+			return nil, err
 		}
 	}
 	return s.Get(id)

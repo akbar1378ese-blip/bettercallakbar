@@ -206,7 +206,38 @@ LimitNOFILE=1048576
 EOF
         systemctl daemon-reload > /dev/null 2>&1 || true
     fi
+    configure_log_limits
     echo -e "${green}Network stack tuned for higher throughput (BBR/fq, larger queues).${plain}"
+}
+
+configure_log_limits() {
+    if command -v logrotate > /dev/null 2>&1 && [[ -d /etc/logrotate.d ]]; then
+        cat > /etc/logrotate.d/x-ui <<'EOF'
+/var/log/x-ui/*.log {
+    daily
+    rotate 7
+    maxsize 20M
+    missingok
+    notifempty
+    compress
+    delaycompress
+    copytruncate
+}
+EOF
+        chmod 644 /etc/logrotate.d/x-ui > /dev/null 2>&1 || true
+    fi
+    if [[ -d /run/systemd/system ]] && command -v systemctl > /dev/null 2>&1; then
+        mkdir -p /etc/systemd/journald.conf.d
+        cat > /etc/systemd/journald.conf.d/60-x-ui-limits.conf <<'EOF'
+[Journal]
+SystemMaxUse=200M
+SystemMaxFileSize=50M
+MaxRetentionSec=7day
+EOF
+        chmod 644 /etc/systemd/journald.conf.d/60-x-ui-limits.conf > /dev/null 2>&1 || true
+        systemctl restart systemd-journald > /dev/null 2>&1 || true
+        journalctl --vacuum-size=200M > /dev/null 2>&1 || true
+    fi
 }
 
 gen_random_string() {

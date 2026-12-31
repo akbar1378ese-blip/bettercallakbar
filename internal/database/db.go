@@ -1,4 +1,4 @@
-﻿package database
+package database
 
 import (
 	"bytes"
@@ -1210,7 +1210,7 @@ func runSeeders(isUsersEmpty bool) error {
 	}
 
 	if empty && isUsersEmpty {
-		seeders := []string{"UserPasswordHash", "ClientsTable", "ClientGuidBackfill", "InboundClientsArrayFix", "InboundClientTgIdFix", "InboundClientSubIdFix", "FreedomFinalRulesReverseFix", "ApiTokensHash", "LegacyProxySettingsCleanup", "WireguardPeersToClients", "MtprotoSecretsToClients", "NodeInboundsAdopted"}
+		seeders := []string{"UserPasswordHash", "ClientsTable", "ClientGuidBackfill", "InboundClientsArrayFix", "InboundClientTgIdFix", "InboundClientSubIdFix", "FreedomFinalRulesReverseFix", "XrayLogDefaultsHardening", "ApiTokensHash", "LegacyProxySettingsCleanup", "WireguardPeersToClients", "MtprotoSecretsToClients", "NodeInboundsAdopted"}
 		for _, name := range seeders {
 			if err := db.Create(&model.HistoryOfSeeders{SeederName: name}).Error; err != nil {
 				return err
@@ -1309,6 +1309,12 @@ func runSeeders(isUsersEmpty bool) error {
 
 	if !slices.Contains(seedersHistory, "FreedomFinalRulesReverseFix") {
 		if err := normalizeFreedomFinalRules(); err != nil {
+			return err
+		}
+	}
+
+	if !slices.Contains(seedersHistory, "XrayLogDefaultsHardening") {
+		if err := hardenXrayLogDefaults(); err != nil {
 			return err
 		}
 	}
@@ -1678,6 +1684,33 @@ func normalizeFreedomFinalRules() error {
 			}
 		}
 		return tx.Create(&model.HistoryOfSeeders{SeederName: "FreedomFinalRulesReverseFix"}).Error
+	})
+}
+
+func hardenXrayLogDefaults() error {
+	var setting model.Setting
+	err := db.Model(model.Setting{}).Where("key = ?", "xrayTemplateConfig").First(&setting).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return db.Create(&model.HistoryOfSeeders{SeederName: "XrayLogDefaultsHardening"}).Error
+	}
+	if err != nil {
+		return err
+	}
+
+	updated, changed, rErr := xray.HardenXrayLogTemplate(setting.Value)
+	if rErr != nil {
+		log.Printf("XrayLogDefaultsHardening: skip (invalid xrayTemplateConfig json): %v", rErr)
+		return db.Create(&model.HistoryOfSeeders{SeederName: "XrayLogDefaultsHardening"}).Error
+	}
+
+	return db.Transaction(func(tx *gorm.DB) error {
+		if changed {
+			if err := tx.Model(&model.Setting{}).Where("key = ?", "xrayTemplateConfig").
+				Update("value", updated).Error; err != nil {
+				return err
+			}
+		}
+		return tx.Create(&model.HistoryOfSeeders{SeederName: "XrayLogDefaultsHardening"}).Error
 	})
 }
 
@@ -2243,4 +2276,3 @@ func ValidateSQLiteDB(dbPath string) error {
 	}
 	return nil
 }
-

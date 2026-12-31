@@ -3,6 +3,27 @@
   min-width: 100px;
 }
 
+.cleanup-card .ant-card-body {
+  padding: 10px 12px;
+}
+
+.cleanup-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.cleanup-title {
+  font-weight: 500;
+}
+
+.cleanup-info {
+  color: var(--ant-color-text-tertiary);
+  cursor: help;
+}
+
 .client-email-list {
   max-height: 280px;
   min-width: 160px;

@@ -16,6 +16,34 @@ var (
 	logLineRegex = regexp.MustCompile(`^(\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2}\.\d{6}) \[([^\]]+)\] (.+)$`)
 )
 
+type xrayLogSeverity int
+
+const (
+	xrayLogDebug xrayLogSeverity = iota
+	xrayLogWarning
+	xrayLogError
+)
+
+/*
+classifyXrayLogLine keeps routine Info output at Debug so connection and
+
+	lifecycle messages never reach syslog/journald as warnings or errors. Only
+	Warning/Error lines that mention failure are promoted to Error.
+*/
+func classifyXrayLogLine(level, msgBody string) xrayLogSeverity {
+	if strings.Contains(strings.ToLower(msgBody), "failed") && (level == "Error" || level == "Warning") {
+		return xrayLogError
+	}
+	switch level {
+	case "Warning":
+		return xrayLogWarning
+	case "Error":
+		return xrayLogError
+	default:
+		return xrayLogDebug
+	}
+}
+
 // NewLogWriter returns a new LogWriter for processing Xray log output.
 func NewLogWriter() *LogWriter {
 	return &LogWriter{}
@@ -88,21 +116,13 @@ func (lw *LogWriter) Write(m []byte) (n int, err error) {
 				continue
 			}
 
-			if strings.Contains(msgBodyLower, "failed") {
+			switch classifyXrayLogLine(level, msgBody) {
+			case xrayLogError:
 				logger.Error("XRAY: " + msgBody)
-			} else {
-				switch level {
-				case "Debug":
-					logger.Debug("XRAY: " + msgBody)
-				case "Info":
-					logger.Info("XRAY: " + msgBody)
-				case "Warning":
-					logger.Warning("XRAY: " + msgBody)
-				case "Error":
-					logger.Error("XRAY: " + msgBody)
-				default:
-					logger.Debug("XRAY: " + msg)
-				}
+			case xrayLogWarning:
+				logger.Warning("XRAY: " + msgBody)
+			default:
+				logger.Debug("XRAY: " + msgBody)
 			}
 			lw.setLastLine("")
 		} else if msg != "" {

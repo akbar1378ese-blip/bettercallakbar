@@ -1242,6 +1242,11 @@ export const SCHEMAS: Record<string, unknown> = {
       "auth": {
         "type": "string"
       },
+      "badStateSince": {
+        "description": "BadStateSince is the first time the panel observed this client as\nexpired-by-time or depleted-by-volume. Used for delayed auto-cleanup.\nZero means the client is not currently in a bad state (or not observed).",
+        "format": "int64",
+        "type": "integer"
+      },
       "clientGuid": {
         "type": "string"
       },
@@ -1343,6 +1348,7 @@ export const SCHEMAS: Record<string, unknown> = {
       "adTag",
       "allowedIPs",
       "auth",
+      "badStateSince",
       "clientGuid",
       "comment",
       "createdAt",
@@ -2221,7 +2227,7 @@ export const SCHEMAS: Record<string, unknown> = {
         "type": "boolean"
       },
       "guid": {
-        "description": "Guid is the remote panel's stable self-identifier (its panelGuid),\nlearned from each heartbeat. It is the globally stable node identity used\nto attribute online clients/inbounds to the physical node across a chain\nof nodes (#4983); panel-local autoincrement ids don't survive a hop.\nObserved-state only — never user-edited.",
+        "description": "Guid is the remote panel's stable self-identifier (its panelGuid),\nlearned from each heartbeat. It is the globally stable node identity used\nto attribute online clients/inbounds to the physical node across a chain\nof nodes (#4983); panel-local autoincrement ids don't survive a hop.\nObserved-state only â€” never user-edited.",
         "type": "string"
       },
       "id": {
@@ -2288,7 +2294,7 @@ export const SCHEMAS: Record<string, unknown> = {
         "type": "string"
       },
       "parentGuid": {
-        "description": "ParentGuid + Transitive are set only when a node is surfaced as part of a\nnode tree (#4983): direct nodes carry the master panel's own GUID, a\ntransitive sub-node carries its parent node's GUID. Transitive nodes are\nread-only projections (Id == 0, not persisted) — never edited or deployed.",
+        "description": "ParentGuid + Transitive are set only when a node is surfaced as part of a\nnode tree (#4983): direct nodes carry the master panel's own GUID, a\ntransitive sub-node carries its parent node's GUID. Transitive nodes are\nread-only projections (Id == 0, not persisted) â€” never edited or deployed.",
         "type": "string"
       },
       "pinnedCertSha256": {

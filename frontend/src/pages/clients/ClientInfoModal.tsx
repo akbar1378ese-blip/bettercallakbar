@@ -6,6 +6,7 @@ import { CopyOutlined, EyeOutlined, QrcodeOutlined, ReloadOutlined } from '@ant-
 import { ClipboardManager, HttpUtil, IntlUtil, SizeFormatter } from '@/utils';
 import { formatInboundLabel } from '@/lib/inbounds/label';
 import { normalizeClientIps, type ClientIpInfo } from '@/lib/clients/ip-log';
+import { clientRemainingBytes } from '@/lib/clients/traffic-display';
 import { useDatepicker } from '@/hooks/useDatepicker';
 import type { ClientRecord, InboundOption } from '@/hooks/useClients';
 import { isPostQuantumLink } from '@/lib/xray/inbound-link';
@@ -77,7 +78,7 @@ export default function ClientInfoModal({
   const { datepicker } = useDatepicker();
   const { t } = useTranslation();
   const expiryLabel = (ts?: number) => {
-    if (!ts) return 'âˆž';
+    if (!ts) return '∞';
     if (ts < 0) {
       const days = Math.round(ts / -86400000);
       return `${t('pages.clients.delayedStart')}: ${days}d`;
@@ -181,11 +182,10 @@ export default function ClientInfoModal({
   const traffic = client?.traffic || null;
   const totalBytes = client?.totalGB || 0;
   const used = (traffic?.up || 0) + (traffic?.down || 0);
-  const remaining = useMemo(() => {
-    if (totalBytes <= 0) return -1;
-    const r = totalBytes - used;
-    return r > 0 ? r : 0;
-  }, [totalBytes, used]);
+  const remaining = useMemo(
+    () => clientRemainingBytes(totalBytes, traffic?.up || 0, traffic?.down || 0),
+    [totalBytes, traffic?.up, traffic?.down],
+  );
 
   const subLink = useMemo(() => {
     if (!client?.subId || !subSettings?.subURI) return '';
@@ -281,7 +281,7 @@ export default function ClientInfoModal({
       <Modal
         className="client-info-modal"
         open={open}
-        title={client ? `${t('pages.clients.clientInfo')} â€” ${client.email}` : t('pages.clients.clientInfo')}
+        title={client ? `${t('pages.clients.clientInfo')} — ${client.email}` : t('pages.clients.clientInfo')}
         footer={null}
         width={640}
         onCancel={() => onOpenChange(false)}
@@ -374,19 +374,19 @@ export default function ClientInfoModal({
                   <td>{t('pages.inbounds.traffic')}</td>
                   <td>
                     <Tag>
-                      â†‘ {SizeFormatter.sizeFormat(traffic?.up || 0)}
-                      {' '}/ â†“ {SizeFormatter.sizeFormat(traffic?.down || 0)}
+                      ↑ {SizeFormatter.sizeFormat(traffic?.up || 0)}
+                      {' '}/ ↓ {SizeFormatter.sizeFormat(traffic?.down || 0)}
                     </Tag>
                     <span className="hint">
-                      {SizeFormatter.sizeFormat(used)} / {totalBytes > 0 ? SizeFormatter.sizeFormat(totalBytes) : 'âˆž'}
+                      {SizeFormatter.sizeFormat(used)} / {totalBytes > 0 ? SizeFormatter.sizeFormat(totalBytes) : '∞'}
                     </span>
                   </td>
                 </tr>
                 <tr>
                   <td>{t('remained')}</td>
                   <td>
-                    {remaining < 0
-                      ? <Tag color="purple">âˆž</Tag>
+                    {remaining === null
+                      ? <Tag color="purple">∞</Tag>
                       : <Tag color={remaining > 0 ? '' : 'red'}>{SizeFormatter.sizeFormat(remaining)}</Tag>}
                   </td>
                 </tr>
@@ -394,7 +394,7 @@ export default function ClientInfoModal({
                   <td>{t('pages.inbounds.expireDate')}</td>
                   <td>
                     {!client.expiryTime
-                      ? <Tag color="purple">âˆž</Tag>
+                      ? <Tag color="purple">∞</Tag>
                       : <Tag color={client.expiryTime < 0 ? 'blue' : undefined}>{expiryLabel(client.expiryTime)}</Tag>}
                     {(client.expiryTime ?? 0) > 0 && (
                       <span className="hint">{IntlUtil.formatRelativeTime(client.expiryTime)}</span>
@@ -403,7 +403,7 @@ export default function ClientInfoModal({
                 </tr>
                 <tr>
                   <td>{t('pages.clients.ipLimit')}</td>
-                  <td>{!client.limitIp ? <Tag>âˆž</Tag> : <Tag>{client.limitIp}</Tag>}</td>
+                  <td>{!client.limitIp ? <Tag>∞</Tag> : <Tag>{client.limitIp}</Tag>}</td>
                 </tr>
                 <tr>
                   <td>{t('pages.inbounds.IPLimitlog')}</td>
@@ -487,7 +487,7 @@ export default function ClientInfoModal({
                           const coords = (typeof d.lat === 'number' && typeof d.lon === 'number') ? `${d.lat}, ${d.lon}` : '';
                           return (
                             <div key={ip} style={{ padding: '6px 0', borderBottom: '1px solid rgba(128,128,128,0.2)' }}>
-                              <div><b>{ip}</b>{place ? ` â€” ${place}` : ''}</div>
+                              <div><b>{ip}</b>{place ? ` — ${place}` : ''}</div>
                               {coords && <div>Coords (approx): {coords}</div>}
                               {d.timezone && <div>Timezone: {d.timezone}</div>}
                               {d.isp && <div>ISP: {d.isp}</div>}
@@ -526,7 +526,7 @@ export default function ClientInfoModal({
                   <td>
                     {(() => {
                       const ids = client.inboundIds || [];
-                      if (ids.length === 0) return <span className="hint">â€”</span>;
+                      if (ids.length === 0) return <span className="hint">—</span>;
                       const visible = ids.slice(0, INBOUND_CHIP_LIMIT);
                       const overflow = ids.slice(INBOUND_CHIP_LIMIT);
                       const inboundChip = (id: number) => {
@@ -588,7 +588,7 @@ export default function ClientInfoModal({
                       trigger="click"
                       placement="left"
                       destroyOnHidden
-                      content={<QrPanel value={subLink} remark={`${client.email} â€” ${t('subscription.title')}`} size={220} />}
+                      content={<QrPanel value={subLink} remark={`${client.email} — ${t('subscription.title')}`} size={220} />}
                     >
                       <Tooltip title={t('pages.clients.qrCode')}>
                         <Button size="small" icon={<QrcodeOutlined />} aria-label={t('pages.clients.qrCode')} />
@@ -616,7 +616,7 @@ export default function ClientInfoModal({
                         trigger="click"
                         placement="left"
                         destroyOnHidden
-                        content={<QrPanel value={subJsonLink} remark={`${client.email} â€” JSON`} size={220} />}
+                        content={<QrPanel value={subJsonLink} remark={`${client.email} — JSON`} size={220} />}
                       >
                         <Tooltip title={t('pages.clients.qrCode')}>
                           <Button size="small" icon={<QrcodeOutlined />} aria-label={t('pages.clients.qrCode')} />
@@ -647,7 +647,7 @@ export default function ClientInfoModal({
                         trigger="click"
                         placement="left"
                         destroyOnHidden
-                        content={<QrPanel value={subClashLink} remark={`${client.email} â€” Clash / Mihomo`} size={220} />}
+                        content={<QrPanel value={subClashLink} remark={`${client.email} — Clash / Mihomo`} size={220} />}
                       >
                         <Tooltip title={t('pages.clients.qrCode')}>
                           <Button size="small" icon={<QrcodeOutlined />} aria-label={t('pages.clients.qrCode')} />

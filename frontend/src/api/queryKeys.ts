@@ -16,6 +16,7 @@ export const keys = {
     root: () => ['settings'] as const,
     all: () => ['settings', 'all'] as const,
     defaults: () => ['settings', 'defaults'] as const,
+    clientCleanup: () => ['settings', 'clientCleanup'] as const,
   },
   inbounds: {
     root: () => ['inbounds'] as const,

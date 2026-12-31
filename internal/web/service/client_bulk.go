@@ -1383,20 +1383,39 @@ func (s *ClientService) BulkCreate(inboundSvc *InboundService, payloads []Client
 func (s *ClientService) DelDepleted(inboundSvc *InboundService) (int, bool, error) {
 	db := database.GetDB()
 	now := time.Now().UnixMilli()
-	depletedClause := "reset = 0 and ((total > 0 and up + down >= total) or (expiry_time > 0 and expiry_time <= ?))"
 
-	var rows []xray.ClientTraffic
-	if err := db.Where(depletedClause, now).Find(&rows).Error; err != nil {
-		return 0, false, err
+	type row struct {
+		model.ClientRecord
+		Up    int64 `gorm:"column:traffic_up"`
+		Down  int64 `gorm:"column:traffic_down"`
+		Total int64 `gorm:"column:traffic_total"`
 	}
-	if len(rows) == 0 {
-		return 0, false, nil
+	var rows []row
+	/* Use the same client-plus-traffic view as ClientCleanupJob so clients
+	   without a traffic row (or with only clients.total_gb set) are handled
+	   consistently by both the manual button and the delayed auto-cleanup. */
+	err := db.Table("clients").
+		Select("clients.*, COALESCE(SUM(client_traffics.up),0) AS traffic_up, COALESCE(SUM(client_traffics.down),0) AS traffic_down, COALESCE(MAX(client_traffics.total),0) AS traffic_total").
+		Joins("LEFT JOIN client_traffics ON client_traffics.email = clients.email").
+		Group("clients.id").
+		Scan(&rows).Error
+	if err != nil {
+		return 0, false, err
 	}
 
 	seen := make(map[string]struct{}, len(rows))
 	emails := make([]string, 0, len(rows))
 	for _, r := range rows {
-		if r.Email == "" {
+		if r.Reset != 0 || strings.TrimSpace(r.Email) == "" {
+			continue
+		}
+		expired := r.ExpiryTime > 0 && r.ExpiryTime <= now
+		total := r.Total
+		if total <= 0 {
+			total = r.TotalGB
+		}
+		depleted := total > 0 && r.Up+r.Down >= total
+		if !expired && !depleted {
 			continue
 		}
 		if _, ok := seen[r.Email]; ok {

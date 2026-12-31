@@ -1,4 +1,4 @@
-﻿package job
+package job
 
 import (
 	"fmt"
@@ -25,13 +25,34 @@ type ClientCleanupJob struct {
 	clientService  service.ClientService
 	inboundService service.InboundService
 	tgService      tgbot.Tgbot
+	xrayService    service.XrayService
 }
 
 func NewClientCleanupJob() *ClientCleanupJob {
 	return &ClientCleanupJob{}
 }
 
+func shouldRunClientCleanup(enabled bool, err error) bool {
+	return err == nil && enabled
+}
+
 func (j *ClientCleanupJob) Run() {
+	enabled, enabledErr := j.settingService.GetClientCleanupEnabled()
+	if !shouldRunClientCleanup(enabled, enabledErr) {
+		if enabledErr != nil {
+			logger.Warning("client cleanup: read enabled setting failed:", enabledErr)
+			return
+		}
+		/* Keep pending markers from aging while auto-cleanup is disabled so
+		   re-enabling starts a fresh 5-day grace period. */
+		if err := database.GetDB().Model(&model.ClientRecord{}).
+			Where("bad_state_since <> 0").
+			Update("bad_state_since", 0).Error; err != nil {
+			logger.Warning("client cleanup: clear disabled markers failed:", err)
+		}
+		return
+	}
+
 	now := time.Now()
 	nowMs := now.UnixMilli()
 	cutoff := now.Add(-expiredDepletedCleanupAfter).UnixMilli()
@@ -117,8 +138,14 @@ func (j *ClientCleanupJob) Run() {
 	// Stable order for predictable logs/messages.
 	sort.Slice(toDelete, func(i, j int) bool { return toDelete[i].Email < toDelete[j].Email })
 
+	needRestart := false
 	for _, r := range toDelete {
-		j.deleteAndNotify(r, now)
+		if j.deleteAndNotify(r, now) {
+			needRestart = true
+		}
+	}
+	if needRestart {
+		j.xrayService.SetToNeedRestart()
 	}
 }
 
@@ -127,7 +154,7 @@ func (j *ClientCleanupJob) deleteAndNotify(r struct {
 	Up    int64 `gorm:"column:traffic_up"`
 	Down  int64 `gorm:"column:traffic_down"`
 	Total int64 `gorm:"column:traffic_total"`
-}, now time.Time) {
+}, now time.Time) bool {
 	client := r.ClientRecord
 	used := r.Up + r.Down
 	total := r.Total
@@ -161,10 +188,10 @@ func (j *ClientCleanupJob) deleteAndNotify(r struct {
 		logger.Warningf("client cleanup: delete %q failed: %v", client.Email, err)
 		fallback := fmt.Sprintf("⚠️ حذف خودکار کلاینت ناموفق بود\nنام/ایمیل: %s\nسبب: %s\nخطا: %v", client.Email, reason, err)
 		j.tgService.SendMsgToTgbotAdmins(fallback)
-		return
+		return false
 	}
 	logger.Infof("client cleanup: deleted expired/depleted client %q (reason=%s, needRestart=%v)", client.Email, reason, needRestart)
-	_ = needRestart
+	return needRestart
 }
 
 func (j *ClientCleanupJob) clientInboundLabels(clientId int) []string {

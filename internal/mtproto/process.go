@@ -98,7 +98,7 @@ func (w *procLogWriter) emitLocked(line string) {
 		return
 	}
 	w.lastLine = trimmed
-	logger.Infof("mtproto: mtg %s | %s", w.label, trimmed)
+	logger.Debugf("mtproto: mtg %s | %s", w.label, trimmed)
 }
 
 func (w *procLogWriter) LastLine() string {

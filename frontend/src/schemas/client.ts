@@ -161,6 +161,13 @@ export const DelDepletedResultSchema = z.object({
   deleted: z.number().optional(),
 });
 
+export const ClientCleanupSettingsSchema = z.object({
+  enabled: z.boolean(),
+  delayDays: z.number().int().positive().optional(),
+});
+
+export type ClientCleanupSettings = z.infer<typeof ClientCleanupSettingsSchema>;
+
 export const BulkAttachResultSchema = z.object({
   attached: z
     .array(z.string())
